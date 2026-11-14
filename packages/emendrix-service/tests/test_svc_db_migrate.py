@@ -9,6 +9,7 @@ import anyio
 import psycopg
 import pytest
 from alembic import command
+from sqlalchemy.engine import make_url
 from typer.testing import CliRunner
 
 from emendrix_service.cli import app
@@ -51,7 +52,7 @@ def test_svc_migrate_upgrades_an_empty_database(
     result = runner.invoke(app, ["migrate"])
     assert result.exit_code == 0, result.output
     last = json.loads(result.stdout.strip().splitlines()[-1])
-    assert last == {"emendrix_service": "migrate", "status": "complete", "head": "0002"}
+    assert last == {"emendrix_service": "migrate", "status": "complete", "head": "0003"}
     assert anyio.run(at_head, empty_url)
     again = runner.invoke(app, ["migrate"])
     assert again.exit_code == 0, again.output
@@ -94,3 +95,30 @@ def test_svc_migrate_brings_a_0001_database_with_items_to_0002(empty_url: str) -
             "('00000000-0000-4000-8000-000000000005', '00000000-0000-4000-8000-000000000002', "
             "'substance', 'cas:50-00-0', now())",
         )
+
+
+def test_svc_migrate_brings_a_0002_database_with_items_to_0003(empty_url: str) -> None:
+    config = alembic_config(service_settings(empty_url))
+    command.upgrade(config, "0002")
+    execute(
+        empty_url,
+        "INSERT INTO app.users (id, email, status, created_at, verified_at, last_signin_at, "
+        "last_seen_at) VALUES ('00000000-0000-4000-8000-000000000001', 'old@example.org', "
+        "'active', now(), now(), now(), now())",
+        "INSERT INTO app.watchlists (id, user_id, name, cadence, date_alerts, created_at) VALUES "
+        "('00000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000001', "
+        "'list', 'weekly', true, now())",
+        "INSERT INTO app.watch_items (id, watchlist_id, kind, identifier, created_at) VALUES "
+        "('00000000-0000-4000-8000-000000000003', '00000000-0000-4000-8000-000000000002', "
+        "'substance', 'cas:50-00-0', now())",
+    )
+    command.upgrade(config, "head")
+    assert anyio.run(at_head, empty_url)
+    url = make_url(empty_url).set(drivername="postgresql").render_as_string(hide_password=False)
+    with psycopg.connect(url) as connection:
+        items = connection.execute("SELECT kind::text, identifier FROM app.watch_items").fetchall()
+        tables = connection.execute(
+            "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'search'"
+        ).fetchone()
+    assert items == [("substance", "cas:50-00-0")]
+    assert tables == (11,)

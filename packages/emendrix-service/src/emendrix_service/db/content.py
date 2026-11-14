@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 from datetime import datetime
-from typing import Final
+from typing import Final, cast
 
 from sqlalchemy import (
     Table,
@@ -27,6 +27,7 @@ from sqlalchemy.dialects.postgresql import JSONB, insert
 from emendrix_service.db.base import Base
 from emendrix_service.db.engine import Tx
 from emendrix_service.db.tables_content import Act, Change, Event, Load, Provision, TableHit
+from emendrix_service.db.tables_search import ChangeDoc
 from emendrix_service.load.models import (
     ActLoad,
     ChangeLoad,
@@ -63,6 +64,9 @@ DUMPED: Final[tuple[Table, ...]] = tuple(
 )
 """Every table the record is projected into; `loads` is the loader's own history."""
 
+CHANGE_DOCS: Final = cast(Table, ChangeDoc.__table__)
+"""The search documents of stored changes, which go with the changes they describe."""
+
 HIT_BATCH: Final = 4000
 """Table hits written per statement."""
 
@@ -75,8 +79,9 @@ async def lock_content(tx: Tx) -> None:
 
 
 async def truncate_content(tx: Tx) -> None:
-    """Empty every projected table; the history in `loads` is kept."""
-    names = ", ".join(table.fullname for table in DUMPED)
+    """Empty every projected table and the change documents keyed on its changes; the history in
+    `loads` is kept."""
+    names = ", ".join(table.fullname for table in (*DUMPED, CHANGE_DOCS))
     await tx.execute(text(f"TRUNCATE {names}"))
 
 

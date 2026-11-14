@@ -91,10 +91,12 @@ SHELL_HTML = f"""<!doctype html>
 test builds can render a page without a site build."""
 
 POSTGRES_IMAGE = (
-    "postgres:17-alpine@sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24"
+    "pgvector/pgvector:pg17@sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd"
 )
-"""Resolved with `docker buildx imagetools inspect postgres:17-alpine` on 2026-10-09. The
-deployment runs the same digest, so the tests exercise the server the service meets."""
+"""Resolved with `docker buildx imagetools inspect pgvector/pgvector:pg17` on 2026-11-14, the
+multi-architecture index; it carries Postgres 17.12 and pgvector 0.8.7, and the search index needs
+0.7.0 or later. The reference compose file runs the same digest, so the tests exercise the server
+the service meets."""
 
 TEST_DATABASE = f"{ENV_PREFIX}TEST_DATABASE_URL"
 
@@ -108,7 +110,7 @@ TRUNCATE = (
     + ", ".join(table.fullname for table in Base.metadata.sorted_tables)
     + " RESTART IDENTITY CASCADE"
 )
-"""Every table of the three schemas, schema-qualified in one statement, so no foreign key's
+"""Every table of the four schemas, schema-qualified in one statement, so no foreign key's
 order matters."""
 
 

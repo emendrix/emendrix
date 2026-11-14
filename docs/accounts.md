@@ -323,7 +323,8 @@ complete for 26 hours.
 service without backups loses its readers' watchlists with its disk. `notify` is backed up too: it
 holds which events were announced and the schema's migration version, so a restored deployment
 picks up where it stopped. `content` is not: it is rebuilt from the changelogs by
-`load --rebuild`.
+`load --rebuild`. Nor is `search`, the search index: like `content` it is derived, from the text
+store, the site's catalogue and `content`, and is rebuilt rather than restored.
 
 Each night:
 
@@ -349,7 +350,7 @@ manual, quarterly, with the offline key, into a throwaway database:
 ```bash
 age --decrypt -i offline.key emendrix-app-YYYYMMDD.dump.age > app.dump
 docker network create drill
-docker run -d --name drill-db --network drill -e POSTGRES_PASSWORD=drill postgres:17-alpine
+docker run -d --name drill-db --network drill -e POSTGRES_PASSWORD=drill pgvector/pgvector:pg17
 docker run --rm --network drill \
   -e EMENDRIX_SERVICE_DATABASE_URL=postgresql+psycopg://postgres:drill@drill-db:5432/postgres \
   -e EMENDRIX_SERVICE_SITE_URL=https://example.org -e EMENDRIX_SERVICE_ALLOWED_HOSTS=example.org \
@@ -361,9 +362,9 @@ docker exec drill-db psql -U postgres -c 'SELECT count(*) FROM app.users' -c 'SE
 docker rm -f drill-db && docker network rm drill
 ```
 
-`migrate` comes first because the dump holds `app` and `notify` only: it creates the `citext`
-extension and the `content` schema the dump does not carry, and `--clean` then replaces the two
-schemas it does. Restoring a deployment is the same three moves against its own database:
+`migrate` comes first because the dump holds `app` and `notify` only: it creates the `citext` and
+`vector` extensions and the `content` and `search` schemas the dump does not carry, and `--clean`
+then replaces the two schemas it does. Restoring a deployment is the same three moves against its own database:
 `migrate`, `pg_restore --clean --if-exists`, then `load --rebuild` to refill `content`.
 
 ## Self-hosting with compose
@@ -394,6 +395,15 @@ client-address header of its own, put that header's variable there instead. Both
 their own headers and no Content-Security-Policy, because the service sends one that allows its
 own forms, and a second policy inherited from an enclosing level would also be enforced. `/u/`
 paths carry secrets and are not written to the access log.
+
+The database image is `pgvector/pgvector:pg17`, Postgres 17 with the `vector` extension the
+`search` schema needs; `postgres:17-alpine` cannot run `migrate` from revision `0003` on. A
+compose database created on the Alpine image moves to it by dump and restore, never by pointing
+the new image at the old volume: the Debian-based image runs Postgres as another user and sorts
+text through another C library, so a data directory carried across would need its ownership
+changed and every text index rebuilt with `REINDEX`. Dump `app` and `notify` as the nightly
+backup does, stop `db`, remove the `pgdata` volume, start `db` on the new image, run `migrate`,
+restore the dump with `pg_restore --clean --if-exists`, then `load --rebuild`.
 
 Any other container platform runs the same image the same way: `serve` as a long-running process
 behind a proxy that routes only `/account/` and `/u/` to it, and `tick`, `retention`,

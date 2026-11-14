@@ -79,7 +79,7 @@ address, a token or a request body.
 | Command | What it does | Marker counts |
 |---|---|---|
 | `serve` | the web process: `/account/`, `/u/`, `/healthz`, `/readyz` | |
-| `migrate` | creates or upgrades the three schemas to the current revision (`0002`) | `head` |
+| `migrate` | creates or upgrades the four schemas to the current revision (`0003`) | `head` |
 | `load [--rebuild]` | reads the published record into `content`; `--rebuild` empties it first | `upserted`, `removed`, `skipped`, `unsettled` |
 | `notify` | judges each new event once and writes what it owes each watchlist; queues instant email | `announced`, `eligible`, `deferred`, `matches`, `deliveries`, `failed` |
 | `digest [--now ISO]` | queues the daily, weekly and monthly emails that are due | `daily`, `weekly`, `heartbeat`, `failed` |
@@ -99,6 +99,15 @@ moved, so a change loaded before `0002` gains its table hits only when its paylo
 as `emendrix repair tables` rewrites every payload it gives table entries. A record repaired
 before the service was upgraded needs one `load --rebuild` after `migrate`.
 
+Revision `0003` adds the `search` schema, the index search ranks over: every row in it is derived
+from the text store, the site's catalogue and `content`, so it is not backed up and can be
+rebuilt at any time. It needs the `vector` extension, pgvector 0.7.0 or later, which the
+`pgvector/pgvector:pg17` image carries and `postgres:17-alpine` does not. It also creates the
+group role `emendrix_search_reader` (no login), which may read `content` and `search` and append
+to `search.queries`, and nothing in `app` or `notify`; a login role that is a member of it is
+the deployment's to create. A change's search document goes with the change: deleting an event
+or `load --rebuild` removes it.
+
 `tick` needs `CHANGELOGS`, `CATALOGUE`, `LIVE_SINCE` and complete SMTP settings. `/healthz` says
 the process is up; `/readyz` says the database answers, the schema is current and the shell
 reads. Neither is meant to be proxied.
@@ -112,14 +121,15 @@ reads. Neither is meant to be proxied.
 - **Any container platform.** One long-running `serve` behind a proxy that routes only
   `/account/` and `/u/` to it and sets the client-address header; `tick` every five minutes,
   `retention` and the backup nightly, and `status --email` daily as scheduled jobs; a
-  PostgreSQL 17 the service owns three schemas in. The image holds no state, host or key.
+  PostgreSQL 17 with pgvector 0.7.0 or later, which the service owns four schemas in. The image
+  holds no state, host or key.
 - **None.** The site, the feeds, the JSON API and the MCP server need nothing from it. Build the
   site without `--accounts` and nothing links to it.
 
 ## Quick start against a local Postgres
 
 ```bash
-docker run -d --name svc-db -p 5432:5432 -e POSTGRES_PASSWORD=local postgres:17-alpine
+docker run -d --name svc-db -p 5432:5432 -e POSTGRES_PASSWORD=local pgvector/pgvector:pg17
 uv run emendrix site build --out /tmp/site --changelogs <changelogs> --site-url https://example.org --accounts
 
 export EMENDRIX_SERVICE_DATABASE_URL=postgresql+psycopg://postgres:local@localhost:5432/postgres
@@ -144,7 +154,7 @@ notice here only; a real deployment fills it in.
 
 ## Tests
 
-The member's tests run in the root suite (`uv run pytest`) and start one `postgres:17-alpine`
+The member's tests run in the root suite (`uv run pytest`) and start one `pgvector/pgvector:pg17`
 container per session through Docker; `EMENDRIX_SERVICE_TEST_DATABASE_URL` points them at a server
 instead. Without either they fail, naming both. They never send mail or reach the internet: mail
 goes to a recording double, and the backup upload is tested against an SFTP server inside the

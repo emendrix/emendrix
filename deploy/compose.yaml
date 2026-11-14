@@ -204,13 +204,14 @@ services:
       - "${EMENDRIX_ACCOUNTS_FLAG:---no-accounts}"
 
   # The account service's database: `app` (accounts and watchlists, backed up), `notify` (which
-  # events were announced, backed up) and `content` (the record, reloaded at will). No port is
-  # published; only the compose network reaches it. Pinned by digest, resolved 2026-10-09 with
-  # `docker buildx imagetools inspect postgres:17-alpine`, the same image the service's tests run
-  # against. The image refuses to initialise without `POSTGRES_PASSWORD`.
+  # events were announced, backed up), `content` (the record, reloaded at will) and `search` (the
+  # search index, rebuilt at will). No port is published; only the compose network reaches it.
+  # Postgres 17 with the pgvector extension the search index needs, pinned by digest, resolved
+  # 2026-11-14 with `docker buildx imagetools inspect pgvector/pgvector:pg17`, the same image the
+  # service's tests run against. The image refuses to initialise without `POSTGRES_PASSWORD`.
   db:
     profiles: ["accounts"]
-    image: postgres:17-alpine@sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24
+    image: pgvector/pgvector:pg17@sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd
     restart: unless-stopped
     environment:
       POSTGRES_USER: emendrix

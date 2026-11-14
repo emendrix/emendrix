@@ -16,7 +16,11 @@ dependencies = [
     # The one reader of the published record; the service reads the record through it only.
     "emendrix-record",
     "fastapi>=0.143.0",
+    # The client of the embedding server search asks for vectors.
+    "httpx>=0.28.1",
     "jinja2>=3.1.6",
+    # The `halfvec` column type; imported under `db/` only, where the column is declared.
+    "pgvector>=0.5.1",
     # The SQLAlchemy dialect `postgresql+psycopg`, with its compiled build and connection pool.
     "psycopg[binary,pool]>=3.2",
     "pydantic>=2.13.4",

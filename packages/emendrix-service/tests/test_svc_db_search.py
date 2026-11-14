@@ -1,0 +1,275 @@
+"""The `search` schema: its tables, its indexes, the extension it needs and the reader's role."""
+
+from __future__ import annotations
+
+import pytest
+from sqlalchemy import func, select, text
+
+from emendrix_service.db import Db
+from emendrix_service.db.content import truncate_content
+from emendrix_service.db.tables import ChangeDoc, Embedding
+from tests.test_svc_db_cascade import EVENT_KEY, an_event
+
+pytestmark = pytest.mark.anyio
+
+READER = "emendrix_search_reader"
+
+TABLES = {
+    "anchors",
+    "change_docs",
+    "embeddings",
+    "pages",
+    "queries",
+    "runs",
+    "texts",
+    "trees",
+    "units",
+    "verbatim",
+    "versions",
+}
+
+INDEXES = {
+    ("change_docs", "ix_change_docs_digest", "btree"),
+    ("change_docs", "ix_change_docs_tsv", "gin"),
+    ("embeddings", "ix_embeddings_vector", "hnsw"),
+    ("queries", "ix_queries_day", "btree"),
+    ("texts", "ix_texts_tsv", "gin"),
+    ("trees", "ix_trees_digest", "btree"),
+    ("trees", "ix_trees_heading_tsv", "gin"),
+    ("units", "ix_units_tree_key", "btree"),
+    ("versions", "ix_versions_corpus_act_key_current", "btree"),
+}
+"""Every secondary index of the schema, with the access method it is built with."""
+
+GENERATED = {("change_docs", "tsv"), ("texts", "tsv"), ("trees", "heading_tsv")}
+
+
+def vector(position: int) -> list[float]:
+    """A unit vector along one axis, which `halfvec` holds exactly."""
+    return [1.0 if index == position else 0.0 for index in range(768)]
+
+
+async def test_svc_the_vector_extension_is_0_7_0_or_later(db: Db) -> None:
+    async with db.transaction() as tx:
+        version: str = (
+            await tx.execute(text("SELECT extversion FROM pg_extension WHERE extname = 'vector'"))
+        ).scalar_one()
+    assert tuple(int(part) for part in version.split(".")[:2]) >= (0, 7)
+
+
+async def test_svc_the_search_schema_holds_its_eleven_tables_and_their_indexes(db: Db) -> None:
+    async with db.transaction() as tx:
+        tables: set[str] = set(
+            (
+                await tx.execute(
+                    text(
+                        "SELECT table_name FROM information_schema.tables "
+                        "WHERE table_schema = 'search'"
+                    )
+                )
+            ).scalars()
+        )
+        indexes = (
+            await tx.execute(
+                text(
+                    "SELECT t.relname, i.relname, a.amname FROM pg_index x "
+                    "JOIN pg_class i ON i.oid = x.indexrelid "
+                    "JOIN pg_class t ON t.oid = x.indrelid "
+                    "JOIN pg_am a ON a.oid = i.relam "
+                    "JOIN pg_namespace n ON n.oid = t.relnamespace "
+                    "WHERE n.nspname = 'search' AND NOT x.indisprimary"
+                )
+            )
+        ).all()
+        operators: list[str] = list(
+            (
+                await tx.execute(
+                    text(
+                        "SELECT o.opcname FROM pg_index x "
+                        "JOIN pg_class i ON i.oid = x.indexrelid "
+                        "JOIN pg_opclass o ON o.oid = x.indclass[0] "
+                        "WHERE i.relname = 'ix_embeddings_vector'"
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        generated = (
+            await tx.execute(
+                text(
+                    "SELECT table_name, column_name FROM information_schema.columns "
+                    "WHERE table_schema = 'search' AND is_generated = 'ALWAYS'"
+                )
+            )
+        ).all()
+    assert tables == TABLES
+    assert {tuple(row) for row in indexes} == INDEXES
+    assert operators == ["halfvec_cosine_ops"]
+    assert {tuple(row) for row in generated} == GENERATED
+
+
+async def test_svc_the_reader_role_has_no_login_and_exactly_its_grants(db: Db) -> None:
+    async with db.transaction() as tx:
+        can_login: bool = (
+            await tx.execute(
+                text("SELECT rolcanlogin FROM pg_roles WHERE rolname = :role"), {"role": READER}
+            )
+        ).scalar_one()
+        grants = (
+            await tx.execute(
+                text(
+                    "SELECT table_schema, table_name, privilege_type "
+                    "FROM information_schema.table_privileges WHERE grantee = :role"
+                ),
+                {"role": READER},
+            )
+        ).all()
+        everything = (
+            await tx.execute(
+                text(
+                    "SELECT table_schema, table_name FROM information_schema.tables "
+                    "WHERE table_schema IN ('content', 'search')"
+                )
+            )
+        ).all()
+        schemas: dict[str, bool] = {
+            schema: (
+                await tx.execute(
+                    text("SELECT has_schema_privilege(:role, :schema, 'USAGE')"),
+                    {"role": READER, "schema": schema},
+                )
+            ).scalar_one()
+            for schema in ("app", "content", "notify", "search")
+        }
+        sequence: bool = (
+            await tx.execute(
+                text("SELECT has_sequence_privilege(:role, 'search.queries_id_seq', 'USAGE')"),
+                {"role": READER},
+            )
+        ).scalar_one()
+    assert can_login is False
+    expected = {(schema, table, "SELECT") for schema, table in everything}
+    expected.add(("search", "queries", "INSERT"))
+    assert {tuple(row) for row in grants} == expected
+    assert schemas == {"app": False, "content": True, "notify": False, "search": True}
+    assert sequence is True
+
+
+@pytest.mark.parametrize(
+    ("table", "privilege", "held"),
+    [
+        ("app.users", "SELECT", False),
+        ("notify.announced", "SELECT", False),
+        ("content.changes", "SELECT", True),
+        ("search.texts", "SELECT", True),
+        ("search.texts", "INSERT", False),
+        ("search.queries", "INSERT", True),
+        ("search.queries", "DELETE", False),
+    ],
+)
+async def test_svc_the_reader_may_read_the_record_and_the_index_only(
+    db: Db, table: str, privilege: str, held: bool
+) -> None:
+    async with db.transaction() as tx:
+        found: bool = (
+            await tx.execute(
+                text("SELECT has_table_privilege(:role, :table, :privilege)"),
+                {"role": READER, "table": table, "privilege": privilege},
+            )
+        ).scalar_one()
+    assert found is held
+
+
+async def test_svc_the_reader_can_log_a_query(db: Db) -> None:
+    async with db.transaction() as tx:
+        await tx.execute(text(f"SET LOCAL ROLE {READER}"))
+        await tx.execute(
+            text(
+                "INSERT INTO search.queries (day, surface, kind, query, results) "
+                "VALUES ('2026-10-12', 'mcp', 'provisions', 'deepfake labelling', 3)"
+            )
+        )
+    async with db.transaction() as tx:
+        logged = (await tx.execute(text("SELECT surface, query FROM search.queries"))).all()
+    assert [tuple(row) for row in logged] == [("mcp", "deepfake labelling")]
+
+
+async def a_change_document(db: Db) -> None:
+    async with db.transaction() as tx:
+        event, change = an_event()
+        tx.add(event)
+        await tx.flush()
+        tx.add(change)
+        await tx.flush()
+        tx.add(
+            ChangeDoc(
+                event_key=EVENT_KEY,
+                location="AR 6",
+                occurrence=1,
+                corpus="eu",
+                act_key="32017R0745",
+                version="20260101",
+                unit="AR 6",
+                event_sha256="0" * 64,
+                doc="Article 6 is replaced by a labelling duty.",
+                digest="1" * 64,
+            )
+        )
+
+
+async def change_documents(db: Db) -> int:
+    async with db.transaction() as tx:
+        found: int = (await tx.execute(select(func.count()).select_from(ChangeDoc))).scalar_one()
+    return found
+
+
+async def test_svc_deleting_an_event_removes_its_change_documents(db: Db) -> None:
+    await a_change_document(db)
+    async with db.transaction() as tx:
+        stored: str = (
+            await tx.execute(text("SELECT tsv::text FROM search.change_docs"))
+        ).scalar_one()
+        await tx.execute(
+            text("DELETE FROM content.events WHERE event_key = :key"), {"key": EVENT_KEY}
+        )
+    assert "'label'" in stored
+    assert await change_documents(db) == 0
+
+
+async def test_svc_emptying_content_for_a_rebuild_empties_the_change_documents(db: Db) -> None:
+    await a_change_document(db)
+    async with db.transaction() as tx:
+        await truncate_content(tx)
+    assert await change_documents(db) == 0
+
+
+async def test_svc_a_halfvec_round_trips_and_a_cosine_query_uses_it(db: Db) -> None:
+    async with db.transaction() as tx:
+        for position in range(3):
+            tx.add(
+                Embedding(
+                    digest=str(position) * 64,
+                    model="embeddinggemma",
+                    revision="test",
+                    vector=vector(position),
+                )
+            )
+    async with db.transaction() as tx:
+        stored: list[float] = (
+            await tx.execute(select(Embedding.vector).where(Embedding.digest == "1" * 64))
+        ).scalar_one()
+        nearest = (
+            (
+                await tx.execute(
+                    select(Embedding.digest)
+                    .order_by(Embedding.vector.cosine_distance(vector(2)))
+                    .limit(5)
+                )
+            )
+            .scalars()
+            .all()
+        )
+    assert stored == vector(1)
+    assert len(nearest) == 3
+    assert nearest[0] == "2" * 64

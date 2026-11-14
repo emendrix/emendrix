@@ -1,9 +1,9 @@
-"""How Alembic connects: asynchronously, over psycopg, to the three schemas only.
+"""How Alembic connects: asynchronously, over psycopg, to the four schemas only.
 
 Alembic runs this module for every command. The URL and the version table's schema come from the
 configuration `db/migrate.py` builds (or, for a developer, from `alembic.ini`). Autogenerate
-compares against `Base.metadata` and looks only at `app`, `content` and `notify`, so an object in
-`public` is never proposed for removal.
+compares against `Base.metadata` and looks only at `app`, `content`, `notify` and `search`, so an
+object in `public` is never proposed for removal.
 """
 
 from __future__ import annotations

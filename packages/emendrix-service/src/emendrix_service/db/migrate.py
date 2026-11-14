@@ -45,7 +45,7 @@ def script_location() -> str:
 
 
 def include_name(name: str | None, type_: str, parent_names: object) -> bool:
-    """Whether autogenerate looks at an object: only the three schemas, never `public`."""
+    """Whether autogenerate looks at an object: only the four schemas, never `public`."""
     if type_ == "schema":
         return name in SCHEMAS
     return True

@@ -11,6 +11,8 @@ dependencies = [
     # Every model of the published record and the reader of its files; a workspace member that
     # depends on `pydantic` only.
     "emendrix-record",
+    # The one HTTP client, admitted in one module, that asks the service's search for answers.
+    "httpx>=0.28.1",
     # Capped below 2.3 because 2.3.0 requires `httpx2>=2.10`, which would move a package the
     # pipeline's model stage resolves (through `genai-prices`) and its pinned figures run on.
     "mcp>=2.2.0,<2.3",

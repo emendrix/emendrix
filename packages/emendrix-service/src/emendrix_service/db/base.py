@@ -24,8 +24,9 @@ from emendrix_service.db import enums
 
 __all__ = ["NAMING", "SCHEMAS", "Base", "enum_type"]
 
-SCHEMAS: Final = ("app", "content", "notify")
-"""The three schemas the service owns: user data, the derived record, the notifier's ledger."""
+SCHEMAS: Final = ("app", "content", "notify", "search")
+"""The four schemas the service owns: user data, the derived record, the notifier's ledger and
+the search index derived from the text store and the record."""
 
 NAMING: Final = {
     "ix": "ix_%(table_name)s_%(column_0_N_name)s",
@@ -77,7 +78,7 @@ TYPES: Final[dict[Any, TypeEngine[Any]]] = {
 
 
 class Base(DeclarativeBase):
-    """The base of every table in the three schemas."""
+    """The base of every table in the four schemas."""
 
     metadata = MetaData(naming_convention=NAMING)
     type_annotation_map = TYPES
