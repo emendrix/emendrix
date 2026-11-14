@@ -10,10 +10,18 @@ exports the reader's data and one deletes it. The account is three tabs: Watchin
 what is watched and its newest change), Delivery (`/account/delivery`, how the reader hears) and
 Account (`/account/settings`, the sign-in, the data and deleting it).
 
-It filters what the record already states and never re-derives it. It reads the record only
-through `emendrix-record`, makes no model call, and the pipeline imports nothing of it and does
-not know it exists. [`docs/accounts.md`](../../docs/accounts.md) is what it does, the data it
-holds, the operator's duties, the security checklist and the backups; this file is how to run it.
+It also serves search, from a second process: provisions and recorded changes found by keyword
+and by wording similarity, as a JSON API under `/search/v1/`, the answers the MCP server's search
+tools relay, and a `/search` page that stays closed until the operator opens it. Ranking decides
+what is relevant to a query and nothing else; a result resting on similarity alone says so.
+[`docs/search.md`](../../docs/search.md) is what it searches, how it ranks, what it stores and how
+it is measured.
+
+It filters what the record already states and never re-derives it. It reads the record only through
+`emendrix-record` and the text store through the same member, makes no generative model call (search
+may ask an embedding server to order results), and the pipeline imports nothing of it and does not
+know it exists. [`docs/accounts.md`](../../docs/accounts.md) is what it does, the data it holds, the
+operator's duties, the security checklist and the backups; this file is how to run it.
 
 > Not legal advice: this output is machine-computed from published texts, carries no lawyer's
 > review, and is engineering assistance only.
@@ -51,8 +59,8 @@ secret types and never print.
 | `SITE_URL` | everything | the public base, `https://...` with no trailing slash; every emailed link is built on it |
 | `ALLOWED_HOSTS` | everything | comma-separated `Host` values the web process answers |
 | `SECRET_KEY` | everything | base64 of at least 32 bytes; the root of every signed token. Changing it signs everyone out and voids every unsubscribe link |
-| `CHANGELOGS` | `load`, `tick` | the changelogs repository's directory, read-only |
-| `CATALOGUE` | `load`, `tick` | a built site's `api/v1/catalogue.json` |
+| `CHANGELOGS` | `load`, `tick`, `search index`, `search measure` | the changelogs repository's directory, read-only |
+| `CATALOGUE` | `load`, `tick`, `search index` | a built site's `api/v1/catalogue.json` |
 | `SHELL` | `serve`, `search serve` | a built site's `account-shell.html`, which every page fills |
 | `PRIVACY_NOTICE` | sign-up | the operator's privacy notice as an HTML fragment (`docs/privacy-notice.template.html`); without it sign-up refuses |
 | `SIGNUP_OPEN` | | `false` refuses new addresses; sign-in keeps working. Default `true` |
@@ -69,12 +77,12 @@ secret types and never print.
 | `BACKUP_KNOWN_HOSTS` | `backup ship` | a known-hosts file listing the storage host's key; for a port other than 22 the host is written `[host]:port` |
 | `BACKUP_AGE_RECIPIENT` | `backup ship` | the `age` public key (`age1...`) every backup is encrypted to |
 | `BIND`, `PORT` | `serve`, `search serve` | the listener; default `0.0.0.0` and `8000` |
-| `TEXT_STORE` | `search index` | the text store's directory (the one `emendrix texts build` writes), read-only |
-| `EMBEDDER_URL` | `search index`, `search serve` | the embedder's base address, `http` or `https` with no query and no trailing slash. Unset, search is keyword-only and nothing is embedded |
-| `EMBEDDER_API` | `search index`, `search serve` | `c1` (default) posts to `<base>/embed` with a prompt name; `openai` posts to `<base>/v1/embeddings` with the prompt written into each text and normalises the vectors itself |
-| `EMBEDDER_MODEL` | `search index`, `search serve` | the model every vector is filed under and, for `openai`, the `model` sent; default `embeddinggemma` |
-| `EMBEDDER_REVISION` | `search index`, `search serve` | the model revision every vector is filed under; required when `EMBEDDER_URL` is set, because the embedder's answer does not name it |
-| `EMBEDDER_KEY` | `search index`, `search serve` | sent as `Authorization: Bearer <key>` when set; unset, no header |
+| `TEXT_STORE` | `search index`, `search measure` | the text store's directory (the one `emendrix texts build` writes), read-only |
+| `EMBEDDER_URL` | `search index`, `search serve`, `search measure` | the embedder's base address, `http` or `https` with no query and no trailing slash. Unset, search is keyword-only and nothing is embedded |
+| `EMBEDDER_API` | `search index`, `search serve`, `search measure` | `c1` (default) posts to `<base>/embed` with a prompt name; `openai` posts to `<base>/v1/embeddings` with the prompt written into each text and normalises the vectors itself |
+| `EMBEDDER_MODEL` | `search index`, `search serve`, `search measure` | the model every vector is filed under and, for `openai`, the `model` sent; default `embeddinggemma` |
+| `EMBEDDER_REVISION` | `search index`, `search serve`, `search measure` | the model revision every vector is filed under; required when `EMBEDDER_URL` is set, because the embedder's answer does not name it |
+| `EMBEDDER_KEY` | `search index`, `search serve`, `search measure` | sent as `Authorization: Bearer <key>` when set; unset, no header |
 | `SEARCH_PAGE_OPEN` | `search serve` | `true` serves the `/search` page; default `false`, which answers 404 |
 
 ## Commands
@@ -86,8 +94,9 @@ address, a token or a request body.
 | Command | What it does | Marker counts |
 |---|---|---|
 | `serve` | the web process: `/account/`, `/u/`, `/healthz`, `/readyz` | |
-| `search index [--rebuild] [--act corpus:key] [--embed-limit N]` | fills the search index from the text store, the record and the embedder; purges logged queries older than 90 days | `versions_added`, `trees_added`, `texts_added`, `change_docs`, `embedded`, `left`, `failed`, `truncated`, `purged_queries` |
-| `search serve` | the search process: the JSON API under `/search/v1/`, `/healthz`, `/readyz`; no account route | |
+| `search index [--rebuild] [--act corpus:key] [--embed-limit N]` | fills the search index from the text store, the record, the catalogue and the embedder, incrementally; `--rebuild` empties it first (the query log and run history kept, the vectors not); purges logged queries older than 90 days; leaves a row in `search.runs` | `versions_added`, `trees_added`, `texts_added`, `undated_acts`, `unreadable`, `pages`, `unread_catalogue`, `change_docs`, `skipped_changes`, `embedded`, `left`, `failed`, `truncated`, `purged_queries`, `embedder` |
+| `search serve` | the search process: the JSON API under `/search/v1/`, the `/search` page when `SEARCH_PAGE_OPEN` is `true`, `/healthz`, `/readyz`; no account route | |
+| `search measure --out DIR [--on YYYY-MM-DD] [--sample N]` | runs the four proxies over the index as it stands and writes `search-measure.json` and `search-measure.md` into `DIR`; refuses, writing nothing, when a configured embedder does not answer | `embedder`, each proxy's hybrid recall@10 (`p1_heading`, `p2_explanation`, `p3_twin`) and `p4_coordinate`'s rate |
 | `migrate` | creates or upgrades the four schemas to the current revision (`0003`) | `head` |
 | `load [--rebuild]` | reads the published record into `content`; `--rebuild` empties it first | `upserted`, `removed`, `skipped`, `unsettled` |
 | `notify` | judges each new event once and writes what it owes each watchlist; queues instant email | `announced`, `eligible`, `deferred`, `matches`, `deliveries`, `failed` |
@@ -132,7 +141,8 @@ successful API answer carries `Cache-Control: public, max-age=300`, because no a
 who asked, and every other answer `private, no-store`. Each client address (`CLIENT_IP_HEADER`)
 may ask 60 times a minute; beyond that the answer is `429` with `Retry-After`. Each answered
 search, not a text lookup, appends one row to `search.queries`: the day, the surface
-(`mcp` when the request carries `X-Emendrix-Surface: mcp`, else `api`), the kind, the query
+(`site` for the page, `mcp` when the request carries `X-Emendrix-Surface: mcp`, else `api`), the
+kind, the query
 normalised (NFKC, case-folded, whitespace collapsed, cut at 200) and the number of results on
 the page served. No address, account or other header is kept, and a log that fails never fails
 the search. It may connect as a login role in `emendrix_search_reader`; that role cannot read
@@ -141,17 +151,21 @@ and `search` table is there and usable (and the shell reads), rather than naming
 
 ## Three ways to deploy it
 
-- **The compose profile.** `deploy/compose.yaml` runs a Postgres, the web process and a job
-  container under the profile `accounts`, with nginx routing `/account/` and `/u/` to it and the
-  cron lines in its header. Without the profile, the deployment runs exactly as it does without
+- **The compose profile.** `deploy/compose.yaml` runs a Postgres, the web process, the search
+  process and a job container under the profile `accounts`, with nginx routing `/account/` and `/u/`
+  to the first and `/search` and `/search/v1/` to the second, and the cron lines in its header and
+  above the `search` service. Without the profile, the deployment runs exactly as it does without
   the service. [`docs/accounts.md`](../../docs/accounts.md) §"Self-hosting with compose" walks it.
 - **Any container platform.** One long-running `serve` behind a proxy that routes only
   `/account/` and `/u/` to it and sets the client-address header; `tick` every five minutes,
-  `retention` and the backup nightly, and `status --email` daily as scheduled jobs; a
-  PostgreSQL 17 with pgvector 0.7.0 or later, which the service owns four schemas in. The image
+  `retention` and the backup nightly, and `status --email` daily as scheduled jobs; for search,
+  a long-running `search serve` behind the same proxy for `/search` and `/search/v1/`, and
+  `search index` hourly as a job that mounts the text store read-only; a PostgreSQL 17 with
+  pgvector 0.7.0 or later, which the service owns four schemas in. The image
   holds no state, host or key.
-- **None.** The site, the feeds, the JSON API and the MCP server need nothing from it. Build the
-  site without `--accounts` and nothing links to it.
+- **None.** The site, the feeds, the JSON API and the MCP server need nothing from it; without it
+  the MCP server's search tools and `provision_text` answer `unavailable`. Build the site without
+  `--accounts` and `--search` and nothing links to it.
 
 ## Quick start against a local Postgres
 
@@ -184,5 +198,7 @@ notice here only; a real deployment fills it in.
 The member's tests run in the root suite (`uv run pytest`) and start one `pgvector/pgvector:pg17`
 container per session through Docker; `EMENDRIX_SERVICE_TEST_DATABASE_URL` points them at a server
 instead. Without either they fail, naming both. They never send mail or reach the internet: mail
-goes to a recording double, and the backup upload is tested against an SFTP server inside the
-test process on `127.0.0.1`.
+goes to a recording double, the backup upload is tested against an SFTP server inside the test
+process on `127.0.0.1`, and search runs against a deterministic fake embedder
+(`search/fake.py`) or an `httpx.MockTransport`. A figure a test computes over the fake embedder
+measures nothing and is never published.

@@ -12,8 +12,8 @@ opinions, the eval harness that scores all three over a committed corpus, the wa
 an amendment in the first place, the one stage where a model is allowed to speak, the
 deterministic gate that decides whether what it said may ship, the graph that assembles all of it
 into the loop, the changelog the loop exists to produce, and the static site that publishes a
-rendering of it. Two packages sit beside that loop, the text store and the twin map, and are
-described below.
+rendering of it. Two packages sit beside that loop, the text store and the twin map, and search
+sits in a workspace member beyond them; all three are described below.
 
 `emendrix.core` is the typed vocabulary of the whole system (provision locations, provision trees,
 versions, changes, citations, the two clocks and the first-class states), and it is deliberately
@@ -159,7 +159,7 @@ The two second opinions the diff is held against are in
 [`./evaluation.md`](./evaluation.md); the stages that run after it are in
 [`./pipeline.md`](./pipeline.md).
 
-## Beside the loop: the text store and the twin map
+## Beside the loop: the text store, the twin map and search
 
 Two packages sit beside the loop rather than in it. No stage of `WATCH → FETCH → DELTA →
 CORROBORATE → EXPLAIN → GATE → EMIT` reads either, `emendrix run` behaves the same without them,
@@ -184,6 +184,32 @@ watchlist, builds the adapter through `emendrix.session` and names the one sanct
 the date the states are stamped with; `twins/cli.py` reads the watchlist and decides which stored
 version is newest, which takes reading the corpus's version identifiers. Neither location has a
 platform default: the store is named by a flag, an environment variable or the watchlist.
+
+**Search sits further out, in a workspace member.** The pipeline package publishes; three
+separate members under `packages/` serve what it published, and none is a stage of the loop:
+`emendrix-record` is the pydantic reader of the record and the text store, `emendrix-mcp` the
+read-only MCP server, and `emendrix-service` the account service and search. Search is the
+service's `search` package ([`./search.md`](./search.md)): `search index` fills a `search` schema
+in the service's Postgres from the text store, the record and the site's catalogue, and
+`search serve` answers a JSON API under `/search/v1/` and the `/search` page from it; the MCP
+server's search tools ask that process through its one HTTP client module, `search_client.py`.
+Two rules hold it beside the pipeline, and the members' architecture tests check the parts a
+grep can see:
+
+- **A model may rank and match; it decides nothing.** Beside the pipeline, an embedding model may
+  order search results by relevance to a query. It never decides whether something changed, which
+  provisions or how a change is classified, and it never states what a provision means; a result
+  that rests on similarity alone is labelled a similarity match. Inside `src/emendrix/` there is
+  still no embedding call, network call or clock read outside the modules named for them, and no
+  output of the pipeline depends on search.
+- **Members read published artifacts and the text store; each side effect has one home.** A
+  member reads the pipeline's output only through the changelogs repository, its index, the
+  static JSON API and the text store, which the pipeline writes beside the changelogs and which is
+  published to members and not to the public web; no member imports `emendrix`. Embedding calls
+  live in one client module per member (`emendrix_service/search/embedder.py`), behind a contract
+  a self-hoster can meet with their own server or an OpenAI-compatible endpoint. Without an
+  embedder search is keyword-only, and CI uses a deterministic fake embedder and never reaches the
+  network.
 
 ## Why a graph framework on a near-linear pipeline
 

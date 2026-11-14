@@ -1465,3 +1465,61 @@ Named rather than discovered later; the eval report's disagreement list is the l
   one. The hosted web server serves its own copy of `deploy/default.conf`, which a change here
   does not reach until it is applied and read back from the edge. A `.well-known` document the
   build stops writing stays served, because `--prune` never deletes a dot-directory.
+
+- **Search finds provisions and changes beside the pipeline, and decides nothing, since
+  2026-11-14.** The account service's member gains a `search` package and a second process.
+  `emendrix-service search index` fills a new `search` schema (migration `0003`) from the text
+  store, the record and the site's catalogue: every node of every stored version, documents of at
+  most 7,200 characters, each distinct text embedded once per model and revision, and one
+  document per recorded change; it runs incrementally, purges the query log past 90 days and
+  leaves a row in `search.runs`. `emendrix-service search serve` answers `/search/v1/provisions`,
+  `/search/v1/changes` and `/search/v1/text` and a `/search` page with no script, ranking by
+  English full-text search and cosine distance fused by reciprocal rank, after resolving a
+  coordinate (`MDR 10(9)`) or a CAS or EC number the query names. Every result carries why it
+  matched (`exact`, `keyword`, `similar`, `keyword+similar`), and a `similar` one says it is a
+  similarity match and not a statement that the provision is about the query; text comes one
+  provision per call; every answer is `noindex`; each client address may ask 60 times a minute;
+  and an anonymous log keeps each search's normalised text, day, surface and result count, no
+  address and no account, for 90 days. The MCP server gains `search_provisions`,
+  `search_changes`, `provision_text` and `provision_twins`, twelve tools in all, the first three
+  through its one HTTP client, `search_client.py`. `emendrix texts build` writes a
+  `versions.json` per act (version dates, document addresses, unit anchors) and changes no version
+  file; `emendrix-record` reads the store and the twin maps. `emendrix site build --search` turns
+  the header's search box into a form to `/search`, and without the flag no file names a search
+  address. The service's Postgres image is `pgvector/pgvector:pg17`, pinned by digest, and a
+  compose database on `postgres:17-alpine` moves to it by dump and restore
+  (`docs/accounts.md` §"Self-hosting with compose"). The README's sentence that emendrix is not a
+  search engine over law, and the 2026-10-19 bullet's "never served" for the text store, are
+  corrected by this one: the store is still mounted into no web-facing service and published
+  nowhere whole, and its text reaches a reader one provision per call from a copy in the search
+  index. `docs/search.md` is the whole of it, and `docs/limitations.md` §"Search" its gaps.
+  **No published figure moved**: no stage of the loop reads search, no cassette key moved, the
+  flagship and every eval figure pass unchanged, and no version file of the text store changed.
+
+- **Search quality has not been measured on a real embedder, since 2026-11-14.**
+  `emendrix-service search measure` runs four proxies built from labels the corpus already holds,
+  P1 a unit's heading to that unit, P2 a change's first stored sentence to the unit it touched, P3
+  a unit's opening to its published twin, P4 a printed coordinate to its unit, each with what it
+  does and does not mean, and refuses to write a figure when a configured embedder does not
+  answer. It has run only over the deterministic fake embedder the tests use, whose figures
+  measure nothing and are published nowhere, so no search quality figure exists. P1's hybrid row
+  is an upper bound by construction, because its keyword half matches the heading the question
+  is. P3's printed meaning expects its keyword recall to be high, which is doubtful: the keyword
+  half requires every word of a 1,000-character question to be in the twin, so that row may well
+  be low. A measurement on the real embedder will be published with its date, model and revision,
+  and this bullet corrected forward by it.
+
+- **The search page is closed, and nothing hosted serves search yet, since 2026-11-14.** `/search`
+  answers the site's not-found page until `EMENDRIX_SERVICE_SEARCH_PAGE_OPEN=true` reaches the
+  process; `deploy/compose.yaml` as committed passes no such variable, so a compose deployment
+  that wants the page open adds it to the `search` service's environment. The hosted instance
+  runs none of this on the day it lands: its database has not moved to the pgvector image, no
+  index has been built and no search process runs, so the operator opens the page only after the
+  published figures have been read.
+
+- **The MCP server is 0.2.0 in the source and 0.1.0 in the registry, since 2026-11-14.**
+  `__version__`, the member's `pyproject.toml` and `server.json` moved together to 0.2.0 with the
+  four new tools. The MCP Registry entry `eu.emendrix/emendrix` still lists 0.1.0, and the hosted
+  server still serves 0.1.0 with eight tools, until a person deploys the new image and publishes
+  `server.json` with `mcp-publisher`. Until the hosted server is given the search process's
+  address, its three search tools answer `unavailable`.

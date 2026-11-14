@@ -25,8 +25,11 @@ provision of one by its canonical location, or a CAS or EC number. A match is a 
 between those keys and the changes a published payload already states, including the numbers its
 table entries carry. An email line is a stored fact (the change's heading, its type, its dispute
 reason, the dates the text added and removed) with the link to the change on the site. Nothing in
-the service classifies, summarises, infers a date, reads law text or decides what changed, and it
-makes no model call of any kind.
+the alerting classifies, summarises, infers a date, reads law text or decides what changed, and it
+makes no model call of any kind. The same member also serves search
+([`search.md`](./search.md)), which reads the stored law text to find provisions and may ask an
+embedding model to order results by similarity; it decides nothing about what changed either, and
+no alert depends on it.
 
 It is not a monitoring product with opinions about your obligations, not a paid service, and not
 a second source of the record: what an email says is what the site and the JSON API
@@ -82,7 +85,7 @@ site build: catalogue ─┴─► load ──► Postgres (content, app, notify
 serve: /account/ (session cookie), /u/ (token addresses) ◄── nginx ◄── reader
 ```
 
-- **Three Postgres schemas.** `content` is the published record loaded for querying: acts,
+- **Four Postgres schemas.** `content` is the published record loaded for querying: acts,
   events, changes and provisions. It is derived, and `load --rebuild` empties and refills it at
   any time. `app` is user data: accounts, consents, sessions, watchlists, watch items, matches,
   deliveries, the outbox, suppressions, provider events and the audit log. `notify` is the
@@ -92,7 +95,8 @@ serve: /account/ (session cookie), /u/ (token addresses) ◄── nginx ◄─�
   `identifier`), so a reload never cascades into anyone's watchlist. `content.table_hits` holds,
   per stored change, one row for every CAS and EC number a table row the change added, removed or
   amended carries on either side, with the row's key, kind, unit and name, so matching a number
-  reads no text. A CLP Index No is never loaded there.
+  reads no text. A CLP Index No is never loaded there. The fourth, `search`, is the search index
+  and its anonymous query log, derived like `content` and described in [`search.md`](./search.md).
 - **The loader** (`load`) reads only published artifacts: the changelogs repository's root index,
   act indexes and payloads, and the catalogue the site build writes at
   `api/v1/catalogue.json`. It skips every act whose index digest has not moved since the last
@@ -110,9 +114,10 @@ serve: /account/ (session cookie), /u/ (token addresses) ◄── nginx ◄─�
   site build that predates it, still serves with its own header link. No JavaScript; every action is a plain form.
 - **The boundary is checked, not promised.** The service never imports the pipeline; it reads
   the record through `emendrix-record`, the same reader the MCP server uses. The clock is read in
-  one module, the environment in one, SQL only under `db/`, outbound connections only in the SMTP
-  transport and the backup upload. Its architecture test fails the moment any of these appears
-  anywhere else.
+  one module, the environment in one, SQL only under `db/`, outbound connections only in three
+  modules: the SMTP transport, the backup upload and the search embedder client
+  (`search/embedder.py`). Its architecture test fails the moment any of these appears anywhere
+  else.
 
 ## Matching
 
@@ -221,14 +226,19 @@ the event's digest, `content` follows it, and the announcement stands.
 | Sessions and login links, stored only as sha256 digests | keeping a reader signed in; signing in | Art. 6(1)(b) |
 | Matches, deliveries and sent emails | sending each change once and retrying a failed send exactly | Art. 6(1)(b) |
 | Provider events, suppressions and the audit log of account actions | keeping mail deliverable, stopping mail to an address that refused it, security | Art. 6(1)(f), legitimate interest in a secure and deliverable service |
+| The search query log: each search's text, normalised and cut at 200 characters, its day, the surface (site, API or MCP), the kind and the number of results | learning which questions readers ask, so the pages built next answer them | Art. 6(1)(f), legitimate interest in improving the site |
+
+The query log names no one: it keeps no address, no account, no cookie and no header but the
+surface, and a row cannot be joined to any other. Its text is whatever a reader typed, which is
+why the notice names it and why it is deleted after 90 days.
 
 Double opt-in proves that the address is the reader's; it is not the lawful basis. There is no
 marketing email, so no consent flow exists for one. A watchlist can reveal what a company works
 on, so the notice says so.
 
-**Retention.** Every row but the last is one declaration in the code (`leave/logic.py`), applied
-each night by `retention`; the last is `backup ship`'s pruning. The deleted-account page and the
-privacy notice state them:
+**Retention.** Every row but the last two is one declaration in the code (`leave/logic.py`),
+applied each night by `retention`; the query log is purged by every `search index` run, and
+backups by `backup ship`'s pruning. The deleted-account page and the privacy notice state them:
 
 | Rows | Kept |
 |---|---|
@@ -240,6 +250,7 @@ privacy notice state them:
 | Mail provider events | deleted after 30 days |
 | The audit log | deleted after 12 months |
 | Inactive accounts | unseen for 24 months: warned by email; deleted 30 days later unless seen again |
+| Logged search queries | deleted once older than 90 days |
 | Backups | each copy is pruned within 35 days |
 
 An account is "seen" by a sign-in, a page, a feed fetch or an unsubscribe click.
@@ -289,6 +300,10 @@ Each item is held by a test in `packages/emendrix-service/tests/`.
 | The mail provider's hook answers 404 without its path secret | `test_svc_mail_hooks_a_wrong_or_missing_secret_is_not_found` |
 | The status block names no one | `test_svc_ops_status_counts_everything_and_names_no_one` |
 | A backup is encrypted to a key the service does not hold, and a storage host with an unknown key is refused | `test_svc_ops_ship_encrypts_so_only_the_offline_key_decrypts`, `test_svc_ops_ship_refuses_a_host_key_the_file_does_not_list` |
+| The search process can run as a login in `emendrix_search_reader`, which reads `content` and `search`, appends to the query log, and is refused everything in `app` and `notify` and every other write | `test_svc_search_role_a_reader_login_serves_every_route`, `test_svc_search_role_a_reader_login_is_refused_beyond_its_grants` |
+| The query log keeps the normalised query, day, surface, kind and count, and no address; a text lookup is not logged | `test_svc_search_querylog_one_row_per_answered_search_and_none_for_text` |
+| The search process's request log carries no client address and no query | `test_svc_search_routes_the_request_log_carries_no_address_and_no_query` |
+| Search answers are limited to 60 a minute per client address | `test_svc_search_routes_the_61st_request_in_a_minute_is_429_until_it_ages_out` |
 
 The rate limits are counted in the web process's memory, so they reset when it restarts and are
 per process; one process is the deployment this is built for. The client address is read from
@@ -387,6 +402,13 @@ request, so `/account/` and `/u/` answer 502 and every other path is served as b
    adds the links and the shell, and `run --rm account-job load` fills `content`.
 4. Add the cron lines in `compose.yaml`'s header: `tick` every five minutes, `retention` and the
    backup nightly, `status --email` each morning.
+5. Search, if wanted: `docker compose --profile accounts up -d search`, one
+   `run --rm account-job search index` by hand, then its hourly cron line from the comment above
+   the `search` service. The process is reached at `/search` and `/search/v1/` through nginx. The
+   page stays closed until `EMENDRIX_SERVICE_SEARCH_PAGE_OPEN=true` reaches the process, and the
+   compose file as committed passes no such variable, so opening it means adding that line to the
+   `search` service's environment. [`search.md`](./search.md) §"Running it yourself" covers the
+   embedder and the reader role.
 
 The nginx locations for `/account/` and `/u/` in [`../deploy/default.conf`](../deploy/default.conf)
 set `X-Emendrix-Client-IP` from `$remote_addr` (the service reads it through

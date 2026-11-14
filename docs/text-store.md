@@ -11,7 +11,9 @@ What it is **not**:
   the reference deployment mounts the store into no web-facing service. EU legislative text is
   reusable under Commission Decision 2011/833/EU; keeping it unpublished is a product choice,
   not a legal constraint. The changelogs quote the provisions an event changed, under the caps
-  [`output-format.md`](./output-format.md) states, and that is the only text emendrix publishes.
+  [`output-format.md`](./output-format.md) states, and that is the only text emendrix publishes
+  in bulk. Beyond it, a reader or an assistant can ask the search service for one provision's
+  text per call, from a copy in its database ([`search.md`](./search.md)).
 - **Not a source of truth.** CELLAR is. Every file is rebuilt from the corpus by
   `emendrix texts build --rebuild`, so losing the store costs a rebuild and nothing else.
 - **Not part of the loop.** No stage of `WATCH → FETCH → DELTA → CORROBORATE → EXPLAIN → GATE →
@@ -148,6 +150,14 @@ Workspace members beside the pipeline read the store through `emendrix_record.te
 `tests/output/test_record_texts.py` holds it equal to the writer. The store is published to
 those members and not to the public web: it is still mounted into no web-facing service.
 
+One member serves from it, at one remove. `emendrix-service search index` reads the store and
+copies each unit's verbatim text, once per distinct text, into the search index in the service's
+database; `search serve` reads that database and never the volume, and returns one provision's
+text per call, paged, with no call that returns more ([`search.md`](./search.md)). That is the one
+exception the rule against republishing allows: a reader or an assistant may fetch the provision
+they asked for, and nothing serves the store whole. The copy is derived, never backed up, and
+emptied by `search index --rebuild`.
+
 ## Commands
 
 ```bash
@@ -187,8 +197,9 @@ the stored text.
 
 `deploy/compose.yaml` gives the store its own named volume, `texts`, mounted at `/work/texts` on
 a one-shot `texts` service that runs `texts build --summary json` after the poller, reading the
-poller's response cache. The volume is mounted on no other service, and in particular never on
-the web server.
+poller's response cache. The volume is also mounted, read-only, on `account-job`, the one-shot
+container that runs `emendrix-service search index` under the profile `accounts`; it is mounted on
+no other service, and in particular never on the web server or on the `search` process.
 
 **Not legal advice.** emendrix produces engineering assistance: a machine-computed description of
 textual differences between published versions of legal acts. Nothing in the store, and nothing

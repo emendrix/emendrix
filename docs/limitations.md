@@ -415,9 +415,11 @@ every watched act beside the changelogs ([`./text-store.md`](./text-store.md)). 
 do:
 
 **It is not published, and not a source of truth.** No page, feed, sitemap or API file reads it,
-and the reference deployment mounts it into no web-facing service. CELLAR is the source: every
-file is rebuilt from the corpus by `texts build --rebuild`, so a lost store costs a rebuild and
-nothing else.
+and the reference deployment mounts it into no web-facing service. `search index` reads it from a
+container that serves nothing and copies each unit's text into the search index, from which a
+text call returns one provision per call and never more ([§"Search"](#search)). CELLAR is the
+source: every file is rebuilt from the corpus by `texts build --rebuild`, so a lost store costs a
+rebuild and nothing else.
 
 **A stored version may be the Official Journal text.** Where a consolidation has no English text
 of its own, the adapter serves the act as published in the Official Journal, and the file's
@@ -444,3 +446,72 @@ counted as `ceil(characters / 4)` on 2026-10-19 because no tokenizer was install
 (`scripts/validation/results/text-store-tokens-2026-10-19.txt`). Four characters per token
 overstates plain English and understates numbers, identifiers and tables read as prose, CLP
 Annex VI above all, so the real count is measured before anything relies on it.
+
+## Search
+
+`emendrix-service search` finds provisions and recorded changes by keyword and by wording
+similarity ([`./search.md`](./search.md)). It decides nothing about what changed. These are its
+gaps, as the code stood on 2026-11-14.
+
+**A semantic match is similarity, not meaning.** The semantic half ranks by the cosine distance
+between two vectors an embedding model made, one of the query and one of a provision's text. Near
+vectors mean related wording; they do not mean the provision is about the query, requires what
+the reader asked or applies to them. A result found by that half alone is labelled `similar` and
+carries a note saying so. A `keyword` match says only that the words occur.
+
+**Excerpts are of comparison text.** A result's excerpt is cut from the comparison form of the
+provision, with its whitespace collapsed, not from the verbatim text, and at most 300 characters
+of it; the text call returns the verbatim text.
+
+**The keyword half stems English only, and asks for every word.** It reads the query with
+`websearch_to_tsquery('english', ...)`: English stemming and stop words, no synonyms, and every
+word of the query required in one document unless the query says `or`. A long query therefore
+finds little through the keyword half, and a query in another language finds only what its
+words share with the English text. The API refuses a query of more than 200 characters, and the
+page cuts one at 200.
+
+**Coordinates resolve in fixed forms only.** An act named by its label, an alias or its key,
+with a reference the record's location parser accepts, resolves before ranking; a form the
+parser refuses (`Article 6(1)(a)`) is not read as a coordinate and is not read as the act
+either. A CAS or EC number resolves only when some loaded table row carries it. Nothing else is
+guessed.
+
+**A provision no change has touched links to its act's page.** The site writes a page only for
+a touched provision, so such a result leads to the act's page and to EUR-Lex at the unit, never
+to a page of its own.
+
+**The heading proxy's hybrid row is an upper bound.** P1 asks a unit's heading, and the keyword
+half matches headings, so the fused row is partly the question finding itself; the semantic row,
+over bodies embedded without their headings, is the honest one.
+
+**The twin proxy's printed expectation is doubtful.** P3's meaning, as the code prints it, says
+keyword recall is expected to be high because twins share most words. The keyword half requires
+every word of the question, a unit's first 1,000 characters, to be in the other unit, and its
+questions are also longer than any served query, so its keyword row may well be low. No
+measurement on a real embedder existed on 2026-11-14 to say which.
+
+**An embedder that does not answer gives keyword-only answers, slowly.** The query is embedded
+under the same retry rule as an index run: a 503, a refused connection or a timeout is asked
+again after 2, 4 and 8 seconds, each request allowed 60 seconds. An embedder that refuses at once
+costs a query about 14 seconds before it answers keyword-only; one that accepts and hangs, as a
+server still loading its model may, can hold a query for minutes, past the reverse proxy's own
+timeout. The MCP server waits 20 seconds for the search process and then answers `unavailable`,
+so while the embedder starts an assistant can get no answer where a reader of the API would get
+a keyword-only one.
+
+**Every MCP search shares one rate limit.** The limit is 60 requests a minute per client address,
+and the MCP server asks the search process directly, without the client-address header the
+reverse proxy sets, so all of its searches count against the one address it connects from. The
+limit is held in the process's memory and resets when it restarts.
+
+**A document over the budget is embedded truncated, and counted.** A node of more than 7,200
+characters with no child to stand in for it is embedded from its opening only; the rest of it is
+found by the keyword half alone. Each run counts such documents under `truncated`. The budget is
+four characters a token, the proxy [§"The text store"](#the-text-store) names, not a tokenizer's
+count.
+
+**The index follows the record, not the other way round.** It is as fresh as the last
+`search index` run, hourly in the reference deployment; a change whose payload bytes differ from
+the hash `content` holds for it is skipped, counted, and tried again on the next run. Vectors are
+filed under one model and revision: after either changes, the semantic half sees only the texts
+embedded again since, and `search index --rebuild` re-embeds everything.

@@ -76,16 +76,16 @@ created if absent, owned by you and never pushed. There is no default path, so w
 configured a run prints its report and writes nothing. [`.envrc`](./.envrc) is committed and holds
 no secret; it sources the gitignored `.envrc.local`, where a key goes.
 
-**The text store** is the other thing a deployment keeps. `emendrix texts build` writes the
-verbatim text of every provision of every stored version of every watched act, one gzipped file
-per version, into a directory beside the changelog repository: `--text-store`, else
-`EMENDRIX_TEXT_STORE`, else `[output] text_store_path`, with no default, and refused inside any
-git working tree so no commit can publish it. It is there for computation, the twin map below is
-built from it, and **it is never served**: no page, feed, sitemap or API file carries it, and
-losing it costs a rebuild from the corpus. Measured on 2026-10-19 with a writer of the same layout
-over the 456 versions of 72 acts the disk cache held, it comes to 219,486,762 bytes gzipped
-(1.58 GB raw); that is the cache on that day, not a deployment's store.
-[`docs/text-store.md`](./docs/text-store.md) is the whole of it.
+**The text store** is the other thing a deployment keeps. `emendrix texts build` writes the verbatim
+text of every provision of every stored version of every watched act, one gzipped file per version,
+into a directory beside the changelog repository: `--text-store`, else `EMENDRIX_TEXT_STORE`, else
+`[output] text_store_path`, with no default, and refused inside any git working tree so no commit
+can publish it. It is there for computation, the twin map below is built from it, and **it is never
+served whole**: no page, feed, sitemap or API file carries it, the one way its text reaches a reader
+is the optional search service's text call, one provision per call, and losing it costs a rebuild
+from the corpus. Measured on 2026-10-19 with a writer of the same layout over the 456 versions of 72
+acts the disk cache held, it comes to 219,486,762 bytes gzipped (1.58 GB raw); that is the cache on
+that day, not a deployment's store. [`docs/text-store.md`](./docs/text-store.md) is the whole of it.
 
 | Variable | Default | What it sets |
 |---|---|---|
@@ -156,14 +156,30 @@ the matching rules, the data held and for how long, the security checklist, the 
 compose recipe; [the service's README](./packages/emendrix-service/README.md) lists every setting
 and command.
 
+### Search
+
+The same member also serves **search**: a provision or a recorded change found in your own words, by
+keyword and by wording similarity, through a JSON API under `/search/v1/`, the MCP server's search
+tools and, once the operator opens it, a `/search` page that works without JavaScript. Every result
+is a coordinate, a short excerpt and why it matched, with links to the page that tells its history
+and to EUR-Lex; text comes one provision per call. Ranking decides what is relevant to a query and
+nothing else, and a result that rests on similarity alone says so. Every search answer is `noindex`,
+no static page links one, and an anonymous query log, with no address and no account, is kept for 90
+days. Without an embedding server it is keyword-only. Its quality is measured by proxies built from
+labels the corpus already holds, and no figure has been published yet.
+[`docs/search.md`](./docs/search.md) is the whole of it, and its gaps are in
+[`docs/limitations.md`](./docs/limitations.md) §"Search".
+
 ## What it does not do
 
 It is **not legal advice**; not a compliance assessment tool, since it never asks about your
 business; **not a consolidation engine**, since it does not *apply* amendments to produce
-authoritative text of its own, it detects, localises and explains them; not a search engine over
-law, which adjacent tools do well; it does not republish the law, since the text it keeps for
-computation is never served; and it is not a paid service: the optional account service sends
-email alerts for watched provisions and holds nothing but an address and a watchlist. Inside that
+authoritative text of its own, it detects, localises and explains them. It is a search engine
+over the law's history, finding a provision or a change in your own words and leading to EUR-Lex
+for the authoritative text, but it does not republish the law: the text it keeps for computation
+is never served whole, and a search returns excerpts and one provision's text per call. And it is
+not a paid service: the optional account service sends email alerts for watched provisions and
+holds nothing about a reader but an address and a watchlist. Inside that
 mandate the release still has holes, documented rather than hidden.
 [`CHANGELOG.md`](./CHANGELOG.md) §"Known limitations" is the authority on what `0.1.0` cannot do,
 with the measurement behind each entry; [`docs/limitations.md`](./docs/limitations.md) explains the
@@ -270,7 +286,7 @@ uv run pytest -m live                # network tests: opt-in, excluded by defaul
 uv run pytest -m record              # rewrites the committed cassettes; opt-in for the same reason
 ```
 
-The account service's tests start one `postgres:17-alpine` container through Docker, or use the
+The account service's tests start one `pgvector/pgvector:pg17` container through Docker, or use the
 server `EMENDRIX_SERVICE_TEST_DATABASE_URL` names, and fail rather than skip without either.
 
 `pytest` runs on all cores (`-n auto --dist loadscope`). Measured 2026-08-12 on a ten-core machine
@@ -286,8 +302,9 @@ a finding about shared state.
 the pipeline stage by stage, the evaluation, the output format (repository layout, Markdown shape,
 versioned JSON schema, every cap that can truncate a quote), the site, the JSON API the site serves
 the record through (with an example workflow that watches one provision from CI) and the MCP server
-that hands the same record to a model, the text store kept for computation and never served, the
-optional account service that emails watched provisions ([`docs/accounts.md`](./docs/accounts.md)),
+that hands the same record to a model, the text store kept for computation and never served
+whole, search over provisions and changes ([`docs/search.md`](./docs/search.md)), the optional
+account service that emails watched provisions ([`docs/accounts.md`](./docs/accounts.md)),
 the limitations, the roadmap, and HTML walkthroughs of the shipped code. The empirical grounding is
 seven end-to-end traces against live Publications Office endpoints, across three acts spanning 2006
 to 2026, and any data-source claim made anywhere else in this repository is subordinate to what

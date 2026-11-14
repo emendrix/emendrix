@@ -1,0 +1,277 @@
+# Search
+
+Search finds a provision, or a recorded change, in a reader's own words, and leads to the page
+that tells its history and to EUR-Lex for the authoritative text. It is a finder and nothing
+more: ranking says how relevant a result is to a query, never whether, which or how anything
+changed, and a result that rests on similarity alone says so. It lives in the account service's
+workspace member ([`../packages/emendrix-service/`](../packages/emendrix-service/)), beside the
+pipeline, and the pipeline does not know it exists. This page describes the code as it stood on
+2026-11-14.
+
+It reaches readers three ways, all answered by one process, `emendrix-service search serve`:
+
+- **A JSON API** under `/search/v1/`: `provisions`, `changes` and `text`. The routes, parameters
+  and fields are in [`./api.md`](./api.md) §"Search".
+- **Four MCP tools**: `search_provisions`, `search_changes` and `provision_text` ask the search
+  process; `provision_twins` reads the committed twin map and does not
+  ([`./api.md`](./api.md) §"MCP server").
+- **A page at `/search`**, server-rendered into the site's shell, with no script. It answers the
+  site's not-found page until the operator opens it (`EMENDRIX_SERVICE_SEARCH_PAGE_OPEN=true`).
+  A site built with `--search` turns its header box into a form that submits to it
+  ([`./site.md`](./site.md) §"`--search`").
+
+**Not legal advice.** Every answer, JSON and MCP included, carries the disclaimer. A search
+result is a pointer to a published page, and consolidated text is documentation: only the
+Official Journal is authentic, which every text answer says.
+
+## The rules search is held to
+
+Two rules bind every member that searches, and both are checked by the member's own tests.
+
+- **A model may rank and match; it decides nothing.** Beside the pipeline, an embedding model
+  may order results by relevance to a query. It never decides whether something changed, which
+  provisions a change touched or how a change is classified, and it never states what a
+  provision means: no search answer carries a sentence a model wrote. A result that rests on
+  similarity alone is labelled a similarity match. The record's own facts (a change, its
+  `disputed` flag, its dates) are shown as stored.
+- **Members read the text store; the embedder has one home.** A member reads the pipeline's
+  output only through published artifacts (the changelogs repository, its index, the static JSON
+  API) and the text store, which the pipeline writes beside the changelogs and which is
+  published to members and not to the public web. Embedding calls live in one client module per
+  member (`search/embedder.py` in the service; the MCP server embeds nothing and asks the search
+  process through `search_client.py`). Without an embedder search is keyword-only, and CI uses a
+  deterministic fake embedder (`search/fake.py`) and never reaches the network.
+
+## What is searched
+
+- **Provisions**: every node of every version in the text store, for every act the store holds,
+  read through `emendrix_record.texts` ([`./text-store.md`](./text-store.md)). A provision
+  search reads one version per act: the current one (the stored version with the greatest date),
+  or with `in_force_on` the one with the greatest date on or before it.
+- **Changes**: every change the published record states, as `load` put it in `content`, read
+  with its payload through `emendrix_record`. `since` keeps changes in force on or after a date.
+
+Both can be narrowed to one act (`act=eu/32017R0745`, or the bare key).
+
+**Documents.** What the semantic half embeds and ranks is a document, one text short enough for
+the embedder to read whole:
+
+- A top-level unit (an article or an annex) is a document when its comparison text is at most
+  **7,200 characters**, about 1,800 tokens at four characters a token, which leaves room for the
+  prompt inside a 2,048-token window. Otherwise each child is tried under the same rule, and so
+  on down. A node over the budget with no child is a document anyway: the embedder reads its
+  opening and drops the rest, and the index run counts it as `truncated`.
+- A provision document is embedded **without its heading**. The heading enters only the keyword
+  half, which is what lets the heading proxy below ask the semantic half by title without handing
+  it the answer.
+- A change document is the change's heading, its stored sentences and the text the change left
+  (the text before, for a deletion), cut at the same 7,200 characters.
+- Text is stored and embedded once per digest: a unit unchanged between versions shares its tree,
+  a node whose comparison text did not change shares its text and its vector, and a new
+  consolidated version costs only its changed nodes. A vector is filed under the embedder's model
+  and revision as configured, and the semantic half reads only the vectors of the configured pair.
+
+## How a query is answered
+
+1. **What the query names outright is answered first**, with `match` `exact`
+   (`search/resolve.py`). Three forms are read and nothing else is guessed: an act named by its
+   label, an alias or its key, followed or preceded by a reference the record's location parser
+   accepts (`MDR 10(9)`, `MDR Article 10(9)`, `Annex IV 32017R0745`; a reference starting with a
+   digit is read as an article), which resolves to that node of the version searched; an act
+   named alone; and a CAS or EC number, bare or after `CAS` or `EC`, that some loaded table row
+   carries, which resolves to the provisions and changes listing it. The keyword half cannot see a
+   coordinate (`AR 10` is not a word to the text-search configuration), which is why this runs
+   first.
+2. **The keyword half**: `websearch_to_tsquery('english', q)` over the documents' text and, for
+   provisions, their headings at twice the weight, ranked by `ts_rank_cd`, the best 50.
+3. **The semantic half**: the query embedded as a search query, the 50 documents nearest by
+   cosine distance among vectors of the configured model and revision.
+4. **Fusion** by reciprocal rank, `k = 60`: a document scores the sum, over the halves that found
+   it, of `1 / (60 + rank)`, ties broken by key, so one query over one index always lists the same
+   order. Provisions are then collapsed to one result per act and unit, the unit's best document
+   being the one shown.
+
+**Why both halves.** The keyword half finds the law's own words, sees headings, and is what a
+reader who knows the term expects; it finds nothing when the reader's words are not the law's.
+The semantic half finds related wording in other words, and it also finds wording that is only
+near. Fused, each covers the other's miss, and each is a separate function so it can be measured
+alone.
+
+**Why a result is listed.** `match` is `exact` (the query named it), `keyword` (its words
+matched), `similar` (its wording is near the query's) or `keyword+similar` (both); the page
+prints the last as "keyword and similar". A `similar` result carries the note "similarity match:
+related wording, not a statement that the provision is about the query". With no embedder, or one
+that does not answer, `mode` is `keyword-only` and `notes` says so; on the page the sentence is
+"Keyword results only: the wording-similarity half of search did not answer, so these results
+rest on the words of your query alone."
+
+**What a result shows.** A coordinate and its human label, the heading, an excerpt of at most 300
+characters of comparison text (one sentence where one can be cut, `[…]` where cut), why it
+matched, the history the record holds ("changed 3 times, last 2025-01-10"), the version read and
+its date, and two links: the provision's page on the site, or the act's page for a provision no
+change has touched, and EUR-Lex at the unit. `text_args` are the exact arguments that fetch the
+provision's text. Every address is absolute and none is a search address.
+
+**Provision text** (`/search/v1/text`, the MCP tool `provision_text`) returns one provision per
+call and never more: the version asked for, else the one in force on `at`, else the current one,
+paged behind the visible markers the MCP server's `get_change` uses, with the child locations in
+`parts` so a large annex is read one part per call. `pending` is true when the record names an
+amendment published on or before `at` that is not yet consolidated. There is no bulk text
+endpoint.
+
+## What is stored, and where
+
+The index is the `search` schema of the service's Postgres, created by migration `0003`, which
+needs the `vector` extension (pgvector 0.7.0 or later; the reference image is
+`pgvector/pgvector:pg17`). Eleven tables: `versions`, `units`, `trees`, `texts`, `verbatim`,
+`anchors`, `pages`, `change_docs`, `embeddings` (halfvec of 768 dimensions with an HNSW cosine
+index), `queries` (the query log) and `runs` (one row per index run).
+
+**It is derived and never backed up.** Every row but the query log and the run history is rebuilt
+from the text store, the site's catalogue (the page addresses are copied from
+`api/v1/catalogue.json` so no request reads the file) and `content`. The nightly dump takes `app`
+and `notify` only ([`./accounts.md`](./accounts.md) §"Backups"). `verbatim` holds the stored
+text of every unit indexed, once per distinct text, so that a text call answers from the database;
+it is the text store's text in another place, under the same rule: served one provision per call
+and never whole.
+
+**`emendrix-service search index`** fills it, incrementally:
+
+```bash
+emendrix-service search index                       # what is new since the last run
+emendrix-service search index --act eu:32017R0745   # one act, named corpus:key
+emendrix-service search index --embed-limit 500     # send at most 500 texts to the embedder
+emendrix-service search index --rebuild             # empty the index and fill it afresh
+```
+
+The keyword half of a run (versions, trees, texts, anchors, pages, change documents) commits in
+one transaction under the index's own advisory lock, so two runs never interleave and a reader
+sees either the previous run or this one. Embedding follows, a transaction per batch of 64, so a
+run that stops keeps every vector it was given and the next run sends only what is missing.
+With no embedder, or one that fails, the keyword half is complete and the texts without a vector
+are counted as `left`. The marker line counts `versions_added`, `trees_added`, `texts_added`,
+`change_docs`, `embedded`, `left`, `failed`, `truncated` and `purged_queries`, among others. It
+needs `EMENDRIX_SERVICE_TEXT_STORE`, `_CHANGELOGS` and `_CATALOGUE`.
+
+`--rebuild` empties every table but `queries` and `runs`, the vectors included, so it re-embeds
+everything. `load --rebuild` empties `search.change_docs` too, because a change document goes with
+its change; the next index run builds them again.
+
+## Guardrails
+
+Search is for readers who already arrived and for assistants, and it must never cost the static
+pages their place:
+
+- **Every answer is `noindex`.** The process sets `X-Robots-Tag: noindex` on every response, and
+  `noindex, follow` on the page, so a crawler follows a result to its canonical page.
+- **No static page links a search address.** The only way a static page reaches one is a form a
+  reader submits; no sitemap lists one; the page itself links no search address but "next
+  results".
+- **`robots.txt` does not disallow `/search`**, on purpose: a crawler reads `noindex` only by
+  fetching the answer, while a disallowed address something else links can still be listed by its
+  address alone.
+- **Excerpts, never whole provisions**, on the page and in every search answer; text comes one
+  provision per call from `text`.
+- **Limits.** 60 requests a minute per client address, the page and the API together, then `429`
+  with `Retry-After`. A JSON answer carries `Cache-Control: public, max-age=300`, because no answer
+  depends on who asked; the page and every refusal `private, no-store`.
+
+## The query log
+
+Each answered `provisions` or `changes` search, and each query the page answers, appends one row
+to `search.queries`: the day, the surface (`site` for the page, `mcp` when the request carries
+`X-Emendrix-Surface: mcp`, else `api`), the kind, the number of results on the page served, and
+the query normalised (compatibility forms folded, case folded, whitespace collapsed, cut at 200
+characters). Nothing else: no address, no account, no other header. A text lookup is not a query
+and is not logged. A log that refuses a row is logged and passed over, so a search never fails
+because of it. `search index` deletes rows older than **90 days**. The page's footer says this and
+links the privacy notice, which an operator running the service fills in from
+[`./privacy-notice.template.html`](./privacy-notice.template.html). The log exists to show which
+questions readers ask, so that the static pages built next answer them.
+
+## Measuring it: the proxies
+
+`emendrix-service search measure --out DIR [--on YYYY-MM-DD] [--sample N]` runs four proxies over
+the index as it stands and writes `search-measure.json` and `search-measure.md` into `DIR`. It
+needs `EMENDRIX_SERVICE_TEXT_STORE` and `_CHANGELOGS`. Every question and every expected answer
+comes from labels the corpus already holds; none is written by hand. A set larger than the sample
+(500 by default) keeps the items with the smallest sha256 of their key, so a rerun over the same
+index asks the same questions, and every candidate that cannot be asked is counted under the
+reason it was left out.
+
+For P1 to P3 each question is asked of each half alone and of both fused, and each row reports
+recall@1, recall@10 and MRR@10; the report adds the hybrid path's latency at p50 and p95. An
+embedder that is configured and does not answer stops the measurement and writes nothing,
+because a figure measured with no vectors must not be filed as this embedder's. With no embedder
+configured the semantic rows say they were not measured and the hybrid row is the keyword half.
+
+What each proxy means, as the report prints it:
+
+| Proxy | Asks | Expects | What it does and does not mean |
+|---|---|---|---|
+| P1 heading | the unit's heading (three words or more, unique in its act) | that unit | Whether a provision's own body finds it when asked by its title; a proxy for asking in the provision's own vocabulary, not for a person's question. The semantic row is the honest one, because the body is embedded without its heading; the hybrid row is an upper bound, because its keyword half also matches the heading, which is the question. |
+| P2 explanation | the change's first stored sentence, over every act | the unit the change touched | Whether the model's description of a change finds the provision it describes; the description was written from that provision, so this is easier than a stranger's question. |
+| P3 twin | the first 1,000 characters of a unit's text, within the sister act | the unit the published twin map pairs it with | Whether a provision finds its textual twin in the sister act; twins share most words, so keyword recall is expected to be high. Textually similar is all a twin means. |
+| P4 coordinate | an act's label with a unit's printed form | that unit, resolved | Whether the coordinate forms the site prints resolve; a check of the resolver, not of ranking. |
+
+The P3 sentence's expectation is doubtful: the keyword half requires every word of the question
+to appear in a document, and a 1,000-character opening of one twin rarely appears word for word
+in the other, so its keyword row may well be low. That question is a measurement's to answer.
+P3's questions are also longer than the 200 characters a served query may have, which its hybrid
+row notes. [`./limitations.md`](./limitations.md) §"Search" carries both.
+
+**No figure has been published.** As of 2026-11-14 the proxies have run only against the fake
+embedder in the tests, whose figures mean nothing and appear nowhere. A report measured on a real
+embedder names the date, the model and the revision it was measured with, and it is committed
+under `reports/search/` when it exists.
+
+**The quality bar.** The figures are measured on the real embedder and published, and the operator
+reads them before the page opens and before the hosted MCP server offers the search tools. There
+is no threshold in the code: opening the page is a decision a person makes on published figures.
+
+## Running it yourself
+
+Search runs wherever the account service does, from the same image, and adds three things:
+
+- **The index.** `search index` reads the text store, so the store must be mounted, read-only,
+  into the container that runs it and into no web-facing one. In
+  [`../deploy/compose.yaml`](../deploy/compose.yaml) that is `account-job`, run from host cron
+  hourly, after the poller:
+
+  ```
+  47 * * * * cd /srv/emendrix && docker compose --profile accounts run --rm account-job search index
+  ```
+
+  The first run over a whole store embeds every distinct text and takes far longer than an hourly
+  run; run it once by hand, or in parts with `--embed-limit`.
+- **The process.** The compose service `search` runs `search serve` under the profile
+  `accounts`, mounts only the built site (for the shell the page fills), and is reached through
+  nginx's `location ~ ^/search(?:/|$)`, which passes `GET` and `HEAD` and sets the client-address
+  header. It may connect as the owner, or as a login role in the group role
+  `emendrix_search_reader` that migration `0003` creates, which can read `content` and `search`
+  and append to `search.queries`, and nothing in `app` or `notify`: put that role's address in
+  `EMENDRIX_SEARCH_DATABASE_URL`. Creating the login role is the deployment's step.
+- **The embedder, optionally.** Without `EMENDRIX_SERVICE_EMBEDDER_URL` every answer is
+  keyword-only and nothing is embedded. With it, `EMENDRIX_SERVICE_EMBEDDER_REVISION` is
+  required, because the embedder's answer does not name the revision that made a vector.
+  `EMBEDDER_API` picks one of two contracts:
+  - `c1` (the default): `POST <base>/embed` with `{"inputs": [...], "prompt_name": "Document"` or
+    `"SearchQuery", "normalize": true, "truncate": true}`, answered by one 768-float vector per
+    input, in order, at most 64 inputs a request;
+  - `openai`: `POST <base>/v1/embeddings` with `model` and `input`, answered by `data`; the client
+    writes the prompts into the text itself (`title: none | text: ` before a document,
+    `task: search result | query: ` before a query) and normalises each vector.
+
+  `EMBEDDER_MODEL` (default `embeddinggemma`) and the revision name the vectors; after either
+  changes, the semantic half sees only the texts embedded again since. `EMBEDDER_KEY`, when set, is
+  sent as a bearer token. A 503, a refused connection or a timeout is retried, three times, after
+  2, 4 and 8 seconds, each request allowed 60 seconds; anything else fails at once. A query is
+  embedded under the same rule; [`./limitations.md`](./limitations.md) §"Search" says what that
+  costs a reader.
+
+The MCP server asks the search process at `EMENDRIX_MCP_SEARCH_URL` (in compose,
+`http://search:8000`); unset, its search tools answer `unavailable`. The page stays closed until
+`EMENDRIX_SERVICE_SEARCH_PAGE_OPEN=true` reaches the process, which the committed compose file does
+not pass, so opening it there means adding that line to the `search` service's environment. The
+site links the page only when built with `--search`.
+The service's [README](../packages/emendrix-service/README.md) lists every setting.
