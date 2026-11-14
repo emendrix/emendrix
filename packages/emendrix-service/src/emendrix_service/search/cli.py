@@ -1,12 +1,17 @@
 """`emendrix-service search`: the commands that build and serve search.
 
 `serve` runs the search process, a second listener beside the account service, which needs
-no text store: it reads the index in the database, and embeds only the query.
+no text store: it reads the index in the database, and embeds only the query. `measure` runs
+the proxies over the index as it stands and writes their report; it reads the text store and
+the changelogs for its questions, and refuses to write a figure when the embedder does not
+answer.
 """
 
 from __future__ import annotations
 
 import logging
+from datetime import date
+from pathlib import Path
 from typing import Annotated
 
 import anyio
@@ -18,9 +23,12 @@ from emendrix_service.db import COMMAND_POOL, Db
 from emendrix_service.log import marker
 from emendrix_service.search.embedder import embedder_for
 from emendrix_service.search.index import IndexCounts, index_once
+from emendrix_service.search.measure import MeasureRefused, measure
+from emendrix_service.search.measure_labels import DEFAULT_SAMPLE
+from emendrix_service.search.measure_report import MeasureReport, write_report
 from emendrix_service.settings import load_settings, require
 
-__all__ = ["app", "index", "parse_act", "serve"]
+__all__ = ["app", "index", "measure_command", "parse_act", "serve"]
 
 app = typer.Typer(
     no_args_is_help=True,
@@ -100,3 +108,72 @@ def serve() -> None:
             "no embedder address is set; every search answers keyword-only"
         )
     serve_search(settings)
+
+
+def _headline(report: MeasureReport) -> dict[str, float | None]:
+    """Each proxy's hybrid recall@10, and the coordinate rate."""
+    found: dict[str, float | None] = {
+        figures.proxy: row.recall_at_10
+        for figures in report.proxies
+        for row in figures.halves
+        if row.half == "hybrid"
+    }
+    found[report.coordinates.proxy] = report.coordinates.rate
+    return found
+
+
+@app.command("measure")
+def measure_command(
+    out: Annotated[
+        Path,
+        typer.Option("--out", help="The directory search-measure.json and .md are written into."),
+    ],
+    on: Annotated[
+        str | None,
+        typer.Option(
+            "--on", help="The date the report carries; today when not given.", metavar="YYYY-MM-DD"
+        ),
+    ] = None,
+    sample: Annotated[
+        int,
+        typer.Option("--sample", min=1, help="The most questions any one proxy asks."),
+    ] = DEFAULT_SAMPLE,
+) -> None:
+    """Measure search by the four proxies over the index as it stands."""
+    try:
+        day = None if on is None else date.fromisoformat(on)
+    except ValueError as error:
+        raise typer.BadParameter(f"{on!r} is not a YYYY-MM-DD date", param_hint="--on") from error
+    settings = load_settings()
+    require(settings, "text_store", "changelogs")
+    assert settings.text_store is not None and settings.changelogs is not None
+    text_store, changelogs = settings.text_store, settings.changelogs
+    embedder = embedder_for(settings)
+    name = "none" if embedder is None else f"{embedder.model}@{embedder.revision}"
+
+    async def run() -> MeasureReport | MeasureRefused:
+        db = Db.connect(settings, pool_size=COMMAND_POOL)
+        try:
+            return await measure(
+                db,
+                SystemClock(),
+                embedder,
+                text_store=text_store,
+                changelogs=changelogs,
+                on=day,
+                sample=sample,
+            )
+        finally:
+            await db.dispose()
+
+    try:
+        report = anyio.run(run)
+    except Exception as error:
+        logging.getLogger(__name__).exception("the measurement did not complete")
+        marker("search measure", status="failed", error=type(error).__name__, embedder=name)
+        raise typer.Exit(1) from error
+    if isinstance(report, MeasureRefused):
+        marker("search measure", status="failed", reason=report.reason, embedder=name)
+        raise typer.Exit(1)
+    write_report(report, out)
+    marker("search measure", status="complete", embedder=name, **_headline(report))
