@@ -4,7 +4,8 @@ The service sits beside the pipeline: it filters the published record for its us
 change nothing about what changed. So it imports nothing of `emendrix`, reads the record only
 through `emendrix_record`, and calls no model. Each side effect it does have sits in one place a
 reader can find: the clock in `clock.py`, the environment in `settings.py`, the database under
-`db/`, outbound connections in `mail/transport.py` and `ops/ship.py`, the listener in `app.py`.
+`db/`, outbound connections in `mail/transport.py`, `ops/ship.py` and `search/embedder.py`, the
+listener in `app.py`.
 No module carries an address, because the host is the deployment's. Each test fails the moment
 one of these appears anywhere else, including in modules not yet written.
 """
@@ -24,13 +25,14 @@ LINE_CAP = 330
 """The backstop above the house limit of about 300 lines, the same one the pipeline uses."""
 
 PACKAGES = frozenset(
-    {"db", "web", "auth", "load", "mail", "watch", "notify", "leave", "feed", "ops"}
+    {"db", "web", "auth", "load", "mail", "watch", "notify", "leave", "feed", "ops", "search"}
 )
 """Every feature package of the member. Each exists from the start, so every rule below already
 has the directory it constrains in view."""
 
-OUTBOUND = frozenset({"mail/transport.py", "ops/ship.py"})
-"""The two modules that may open a connection: the mail relay, and the backup upload."""
+OUTBOUND = frozenset({"mail/transport.py", "ops/ship.py", "search/embedder.py"})
+"""The three modules that may open a connection: the mail relay, the backup upload and the
+embedder."""
 
 NAMESPACES = ("http://www.w3.org/2005/Atom", "http://www.w3.org/1999/xhtml")
 """The two URLs a literal may carry, and only in `feed/render.py`: they are XML namespace names,
@@ -123,7 +125,7 @@ def test_svc_the_database_is_reached_only_from_db() -> None:
     assert importers(("sqlalchemy", "alembic", "psycopg", "psycopg_pool"), under_db) == []
 
 
-def test_svc_only_two_modules_connect_out() -> None:
+def test_svc_only_the_outbound_modules_connect_out() -> None:
     roots = (
         "aiosmtplib",
         "smtplib",

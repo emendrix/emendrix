@@ -155,3 +155,66 @@ def test_svc_load_settings_stops_on_a_missing_or_bad_variable(
     error = capsys.readouterr().err
     assert error.startswith("emendrix-service: EMENDRIX_SERVICE_PORT is not valid: ")
     assert "enableServiceLinks" in error
+
+
+def test_svc_search_is_off_until_configured(settings: ServiceSettings) -> None:
+    assert settings.text_store is None
+    assert (settings.embedder_url, settings.embedder_revision, settings.embedder_key) == (
+        None,
+        None,
+        None,
+    )
+    assert (settings.embedder_api, settings.embedder_model) == ("c1", "embeddinggemma")
+    assert settings.search_page_open is False
+
+
+def test_svc_an_embedder_url_needs_its_revision() -> None:
+    with pytest.raises(ValidationError, match="embedder_revision"):
+        build(embedder_url="http://embedder:8080")
+    configured = build(
+        embedder_url="http://embedder:8080/base", embedder_revision="914f7f8", embedder_api="openai"
+    )
+    assert configured.embedder_url == "http://embedder:8080/base"
+    assert configured.embedder_api == "openai"
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "embedder:8080",
+        "ftp://embedder",
+        "http://embedder:8080/",
+        "http://embedder:8080?x=1",
+        "http://embedder:8080/embed#top",
+        "https://",
+    ],
+)
+def test_svc_the_embedder_url_is_an_absolute_base(url: str) -> None:
+    with pytest.raises(ValidationError, match="embedder_url"):
+        build(embedder_url=url, embedder_revision="914f7f8")
+
+
+def test_svc_an_unknown_embedder_api_is_refused() -> None:
+    with pytest.raises(ValidationError, match="embedder_api"):
+        build(embedder_api="cohere")
+
+
+def test_svc_the_embedder_key_never_prints() -> None:
+    settings = build(
+        embedder_url="https://embedder.example", embedder_revision="r", embedder_key="sk-embed"
+    )
+    assert "sk-embed" not in repr(settings) + str(settings)
+
+
+@pytest.mark.usefixtures("no_service_environment")
+def test_svc_a_missing_revision_stops_naming_it(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    for name, value in settings_values().items():
+        text = ",".join(value) if isinstance(value, tuple) else str(value)
+        monkeypatch.setenv(variable(name), text)
+    monkeypatch.setenv(variable("embedder_url"), "http://embedder:8080")
+    with pytest.raises(SystemExit):
+        load_settings()
+    error = capsys.readouterr().err
+    assert error.startswith("emendrix-service: EMENDRIX_SERVICE_EMBEDDER_REVISION is not valid: ")

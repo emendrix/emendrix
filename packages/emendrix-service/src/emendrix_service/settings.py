@@ -17,11 +17,18 @@ import base64
 import binascii
 from datetime import date
 from pathlib import Path
-from typing import Annotated, Final
+from typing import Annotated, Final, Literal
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import Field, SecretBytes, SecretStr, ValidationError, field_validator
+from pydantic import (
+    Field,
+    SecretBytes,
+    SecretStr,
+    ValidationError,
+    ValidationInfo,
+    field_validator,
+)
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 from emendrix_service.stop import stop
@@ -127,6 +134,33 @@ class ServiceSettings(BaseSettings):
     backup_age_recipient: str | None = Field(
         default=None, description="The `age` public key every backup is encrypted to."
     )
+    text_store: Path | None = Field(
+        default=None, description="The text store's directory, read-only, which search indexes."
+    )
+    embedder_url: str | None = Field(
+        default=None,
+        description="The embedder's base address, http or https, no trailing slash; unset, "
+        "search is keyword-only.",
+    )
+    embedder_api: Literal["c1", "openai"] = Field(
+        default="c1",
+        description="`c1` posts to `/embed` with prompt names; `openai` posts to "
+        "`/v1/embeddings` with the prompts written into the text.",
+    )
+    embedder_model: str = Field(
+        default="embeddinggemma", min_length=1, description="The model every vector is filed under."
+    )
+    embedder_revision: str | None = Field(
+        default=None,
+        validate_default=True,
+        description="The model revision every vector is filed under; required with a URL.",
+    )
+    embedder_key: SecretStr | None = Field(
+        default=None, description="Sent as a bearer token when set; the embedder may need none."
+    )
+    search_page_open: bool = Field(
+        default=False, description="Whether `/search` answers; until then it is a 404."
+    )
     bind: str = Field(default="0.0.0.0", description="The address the web process listens on.")
     port: int = Field(default=8000, ge=1, le=65535, description="The port it listens on.")
 
@@ -153,6 +187,28 @@ class ServiceSettings(BaseSettings):
             raise ValueError("must be an absolute address with the https scheme")
         if value.endswith("/") or parts.query or parts.fragment:
             raise ValueError("must end in the host or a path, with no trailing slash")
+        return value
+
+    @field_validator("embedder_url")
+    @classmethod
+    def _embedder_url(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        parts = urlsplit(value)
+        if parts.scheme not in ("http", "https") or not parts.hostname:
+            raise ValueError("must be an absolute address with the http or https scheme")
+        if value.endswith("/") or parts.query or parts.fragment:
+            raise ValueError("must end in the host or a path, with no query and no trailing slash")
+        return value
+
+    @field_validator("embedder_revision")
+    @classmethod
+    def _embedder_revision(cls, value: str | None, info: ValidationInfo) -> str | None:
+        if info.data.get("embedder_url") is not None and not value:
+            raise ValueError(
+                f"is required when {variable('embedder_url')} is set: a vector without the "
+                "revision that made it cannot be told from one that did not"
+            )
         return value
 
     @field_validator("secret_key", mode="before")

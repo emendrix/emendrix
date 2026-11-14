@@ -69,6 +69,13 @@ secret types and never print.
 | `BACKUP_KNOWN_HOSTS` | `backup ship` | a known-hosts file listing the storage host's key; for a port other than 22 the host is written `[host]:port` |
 | `BACKUP_AGE_RECIPIENT` | `backup ship` | the `age` public key (`age1...`) every backup is encrypted to |
 | `BIND`, `PORT` | `serve` | the listener; default `0.0.0.0` and `8000` |
+| `TEXT_STORE` | `search index` | the text store's directory (the one `emendrix texts build` writes), read-only |
+| `EMBEDDER_URL` | `search index`, `search serve` | the embedder's base address, `http` or `https` with no query and no trailing slash. Unset, search is keyword-only and nothing is embedded |
+| `EMBEDDER_API` | `search index`, `search serve` | `c1` (default) posts to `<base>/embed` with a prompt name; `openai` posts to `<base>/v1/embeddings` with the prompt written into each text and normalises the vectors itself |
+| `EMBEDDER_MODEL` | `search index`, `search serve` | the model every vector is filed under and, for `openai`, the `model` sent; default `embeddinggemma` |
+| `EMBEDDER_REVISION` | `search index`, `search serve` | the model revision every vector is filed under; required when `EMBEDDER_URL` is set, because the embedder's answer does not name it |
+| `EMBEDDER_KEY` | `search index`, `search serve` | sent as `Authorization: Bearer <key>` when set; unset, no header |
+| `SEARCH_PAGE_OPEN` | `search serve` | `true` serves the `/search` page; default `false`, which answers 404 |
 
 ## Commands
 
