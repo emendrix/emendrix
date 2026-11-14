@@ -1187,4 +1187,13 @@ the MCP endpoint; `api/index.html` grew from 15 960 to 16 125 by one paragraph i
 naming the card and the catalog, and `llms.txt` from 3 281 to 3 803 by that paragraph, a link to
 the card and links to both catalogs. **No `id=` moved or went**, no `<title>` or description did,
 and no measured figure moved. Every other file is byte-identical.
+
+Read again on 2026-11-14, when the MCP server gained its four search tools: `api/index.html`
+grew from 16 125 to 16 731 bytes and `llms.txt` from 3 803 to 4 322, both by the MCP section
+alone, whose tool sentence now names twelve tools ending with `search_provisions`,
+`search_changes`, `provision_text` and `provision_twins`, and whose second paragraph now says
+the server searches the stored texts and the change records, returns one provision's text per
+call and names a textually similar twin, where it said the server cannot search law text.
+**No `id=` moved or went**, no `<title>` or description did, and no measured figure moved.
+Every other file is byte-identical.
 """

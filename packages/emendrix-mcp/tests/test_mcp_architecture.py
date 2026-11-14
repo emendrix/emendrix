@@ -1,10 +1,11 @@
 """What the server must never do, checked over its source rather than promised.
 
 The server sits beside the pipeline: it reads published files and hands them to a calling
-model, and it can change nothing about what changed. So it imports nothing of `emendrix`, opens
-no outbound connection, reads no clock, calls no model and writes no file. Exactly one module
-may listen (`app.py`) and exactly one may read the environment (`cli.py`), so each side effect
-is in one place a reader can find. No module carries an address, because the host is the
+model, and it can change nothing about what changed. So it imports nothing of `emendrix`, reads
+no clock, calls no model and writes no file. It opens one outbound connection, to the search
+service, from `search_client.py`. Exactly one module may listen (`app.py`), exactly one may
+read the environment (`cli.py`) and exactly one may connect out, so each side effect is in one
+place a reader can find. No module carries an address, because the host is the
 deployment's. Each test fails the moment one of these appears anywhere else, including in
 modules not yet written.
 """
@@ -29,6 +30,11 @@ LISTENER = "app.py"
 
 CONFIGURATION = "cli.py"
 """The one module allowed to read the environment."""
+
+SEARCH_CLIENT = "search_client.py"
+"""The one module allowed to import an HTTP client: it asks the search service, nothing else."""
+
+HTTP_CLIENTS = ("httpx", "httpx2", "requests", "urllib.request", "aiohttp")
 
 
 def modules() -> Iterator[tuple[str, str]]:
@@ -72,11 +78,14 @@ def test_the_scan_sees_the_modules() -> None:
         "app.py",
         "cli.py",
         "resources.py",
+        "search_client.py",
+        "search_models.py",
         "server.py",
         "settings.py",
         "tools.py",
         "tools_event.py",
         "tools_read.py",
+        "tools_search.py",
         "tools_substance.py",
         "tools_text.py",
     }
@@ -107,12 +116,25 @@ def test_nothing_imports_the_pipeline() -> None:
 
 
 @pytest.mark.parametrize(
-    "roots",
-    [("httpx", "httpx2", "requests", "urllib.request", "aiohttp"), ("pydantic_ai", "langgraph")],
+    ("roots", "allowed"),
+    [(HTTP_CLIENTS, {SEARCH_CLIENT}), (("pydantic_ai", "langgraph"), set())],
     ids=["no-http-client", "no-pipeline-stage"],
 )
-def test_no_outbound_connection_and_no_pipeline_machinery(roots: tuple[str, ...]) -> None:
-    assert importers(roots) == []
+def test_no_outbound_connection_and_no_pipeline_machinery(
+    roots: tuple[str, ...], allowed: set[str]
+) -> None:
+    assert importers(roots, allowed) == []
+
+
+def test_the_search_client_is_the_one_module_that_connects_out() -> None:
+    """The exemption names a module that does import a client, and admits that one only."""
+    assert importers(HTTP_CLIENTS) == [SEARCH_CLIENT]
+
+
+def test_the_client_scan_sees_a_second_importer(monkeypatch: pytest.MonkeyPatch) -> None:
+    sources = [*modules(), ("tools_extra.py", "import httpx\n")]
+    monkeypatch.setitem(globals(), "modules", lambda: iter(sources))
+    assert importers(HTTP_CLIENTS, {SEARCH_CLIENT}) == ["tools_extra.py"]
 
 
 def test_no_model_is_called() -> None:

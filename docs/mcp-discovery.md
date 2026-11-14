@@ -47,7 +47,8 @@ are marked; they are the ones that rot.
 
 | Surface | Written by | Held by |
 |---|---|---|
-| the tool and resource registrations, and `TOOLS` | `packages/emendrix-mcp/src/emendrix_mcp/server.py`, `packages/emendrix-mcp/src/emendrix_mcp/resources.py` | `packages/emendrix-mcp/tests/test_mcp_server.py`, `packages/emendrix-mcp/tests/test_mcp_http.py` |
+| the tool and resource registrations, and `TOOLS` | `packages/emendrix-mcp/src/emendrix_mcp/server.py`, `packages/emendrix-mcp/src/emendrix_mcp/tools_search.py`, `packages/emendrix-mcp/src/emendrix_mcp/resources.py` | `packages/emendrix-mcp/tests/test_mcp_server.py`, `packages/emendrix-mcp/tests/test_mcp_http.py`, `packages/emendrix-mcp/tests/test_mcp_search.py` |
+| the search tools' call to the search service, and the mirrors of its answers | `packages/emendrix-mcp/src/emendrix_mcp/search_client.py` (the one module that connects out, to the address in `EMENDRIX_MCP_SEARCH_URL`), `packages/emendrix-mcp/src/emendrix_mcp/search_models.py` | `packages/emendrix-mcp/tests/test_mcp_architecture.py`, `packages/emendrix-mcp/tests/test_mcp_search.py`, `tests/output/test_record_contract.py` |
 | the server's `INSTRUCTIONS`, read by a calling model on `initialize` | `packages/emendrix-mcp/src/emendrix_mcp/server.py` (by hand) | `packages/emendrix-mcp/tests/test_mcp_server.py` |
 | the server card at `/mcp/server-card` | `packages/emendrix-mcp/src/emendrix_mcp/card.py` (generated per request) | `packages/emendrix-mcp/tests/test_mcp_card.py`, `tests/output/test_discovery_surfaces.py` |
 | the `405` pointer on `GET /mcp` | `packages/emendrix-mcp/src/emendrix_mcp/app.py` | `packages/emendrix-mcp/tests/test_mcp_http.py` |
@@ -69,12 +70,19 @@ the table in `docs/api.md` and the tool sentence in `api_prose.py`.
 
 **Adding, renaming or removing a tool or resource.**
 
-- the registration in `server.py` and its entry in `TOOLS` (resources in `resources.py`);
+- the registration in `server.py`, or in `tools_search.py` for a search tool, and its entry in
+  `TOOLS` (resources in `resources.py`);
 - the tool table under "MCP server" in [`./api.md`](./api.md), in registration order;
-- `MCP` in `src/emendrix/site_/pages/api_prose.py`: the sentence running from "eight tools are"
-  to "four resources" is split on by tests, so keep both phrases and fix the counts in words;
+- `MCP` in `src/emendrix/site_/pages/api_prose.py`: the sentence running from "twelve tools are"
+  to "four resources" is split on by tests (`tests/output/test_record_contract.py`,
+  `tests/site_/test_llms.py`), so keep both phrases and fix the counts in words in all three;
 - `INSTRUCTIONS` in `server.py`, if it names the tool;
 - the member's README, if it names the tool;
+- for a tool that asks the search service: its route in `search_client.py`, which is the only
+  module the architecture test lets import an HTTP client, a mirror in `search_models.py` of the
+  answer it returns, held to the service's model by `tests/output/test_record_contract.py`, and
+  what it answers without `EMENDRIX_MCP_SEARCH_URL` (`unavailable`, never an error), in the
+  settings tables of [`./api.md`](./api.md) and the member's README;
 - not the card: it lists no tools, on purpose;
 - the version (below).
 
@@ -87,7 +95,10 @@ address in [`./api.md`](./api.md).
 
 **Releasing a new version.** `__version__` in `packages/emendrix-mcp/src/emendrix_mcp/__init__.py`,
 `version` in `packages/emendrix-mcp/pyproject.toml` and `version` in
-`packages/emendrix-mcp/server.json`, together. Then publish the registry entry again, which is a
+`packages/emendrix-mcp/server.json`, together; `uv lock` then moves the member's one line in
+`uv.lock`. The source version is `0.2.0`, since the four search tools were added; the registry
+entry for it follows only once an image built from that source serves the card with `0.2.0`.
+Then publish the registry entry again, which is a
 person's step, described next. A published version number is never reused, so publish only after
 the new image serves the card with the same version.
 

@@ -2,7 +2,8 @@
 
 A read-only [Model Context Protocol](https://modelcontextprotocol.io) server over a published
 emendrix changelogs repository. It hands a calling model the verified record of what changed in
-which provision, with the source of every fact, and it decides nothing.
+which provision, with the source of every fact, searches the provisions' text and the change
+records through the emendrix search service, and it decides nothing.
 
 > Not legal advice: this output is machine-computed from published texts, carries no lawyer's
 > review, and is engineering assistance only.
@@ -16,15 +17,22 @@ every result carries the file it came from and that file's `sha256`. `find_subst
 a CAS or EC number appears in the record's table entries, never what the law makes of a
 substance.
 
-It is not a second pipeline. It has no model, no diff and no classifier, it never reads law
-text other than the verbatim sides a payload already stores, and it never works out a date,
-a kind of change or a permalink. A page address is one the site catalogue states, or it is
-reported unavailable.
+It is not a second pipeline. It has no model, no diff and no classifier, and it never works out
+a date, a kind of change or a permalink. A page address is one the site catalogue states, or it
+is reported unavailable. Law text reaches it only as the verbatim sides a payload already
+stores, and as the search service's answers: `search_provisions` and `search_changes` hand over
+coordinates, excerpts of at most 300 characters and links, ranked by relevance to a query and
+nothing more, with a `similar` match labelled as a similarity match; `provision_text` hands over
+one provision's verbatim text per call, paged. `provision_twins` reads the twin maps the
+changelogs repository publishes under `twins/`: a twin is textually similar by a word ratio,
+not equivalent.
 
 It is a separate distribution in the emendrix uv workspace and does not depend on `emendrix`,
 so the server cannot import the pipeline's model stage. It reads the record through
 [`../emendrix-record`](../emendrix-record/README.md), the workspace member that holds the models
-of every published file and the reader of them, and declares no such model of its own. Two
+of every published file and the reader of them, and declares no such model of its own; the
+search service's answers are mirrored in `search_models.py` and held to the service's models by
+`tests/output/test_record_contract.py`. Two
 tests in the `emendrix` suite import both: `tests/output/test_record_contract.py` holds that
 member's models, disclaimer and dispute-reason sentences to the originals, and the tools this
 server registers to the ones `docs/api.md` lists, and `tests/output/test_record_fixture.py`
@@ -46,7 +54,11 @@ Two locations it is given, both read-only, both read again on every call:
 A payload whose bytes differ from the `sha256` its index row states is still returned, marked
 as a mismatch: it means the repository is being rewritten while it is read.
 
-There is no HTTP client, no cache and no clock: the server reads files, so it needs none.
+It asks one service, optionally: the search service at `EMENDRIX_MCP_SEARCH_URL`, from
+`search_client.py`, the one module with an HTTP client, one `GET` per call with a 20-second
+timeout and no retry, sending `X-Emendrix-Surface: mcp`. Without that setting, or when the
+service does not answer, `search_provisions`, `search_changes` and `provision_text` answer
+`unavailable` with the reason and the disclaimer. There is no cache and no clock.
 
 ## Describing the server to clients
 
@@ -85,6 +97,7 @@ anything is read or bound. `--help` lists them all.
 | `EMENDRIX_MCP_CHANGELOGS` | `--changelogs` | yes | the directory of a changelogs repository, read-only |
 | `EMENDRIX_MCP_CATALOGUE` | `--catalogue` | no | a site build's `api/v1/catalogue.json`; `find_substance` reads the substance files beside it; without it every permalink and every substance answer is reported unavailable |
 | `EMENDRIX_MCP_ALLOWED_HOSTS` | `--allowed-hosts` | yes | comma-separated `Host` values to answer, spaces trimmed; there is no default |
+| `EMENDRIX_MCP_SEARCH_URL` | `--search-url` | no | the base address of the search service, scheme, host and port; without it the three search tools answer `unavailable` |
 | `EMENDRIX_MCP_BIND` | `--bind` | no | the address to listen on, default `0.0.0.0` |
 | `EMENDRIX_MCP_PORT` | `--port` | no | the port to listen on, default `8000` |
 
@@ -111,8 +124,11 @@ runs it behind the site's nginx, with both volumes read-only.
 | `emendrix_mcp/tools_event.py` | `provision_history`, `get_event`, `list_disputed` |
 | `emendrix_mcp/tools_text.py` | `get_change`, with each verbatim side paged behind a visible marker |
 | `emendrix_mcp/tools_substance.py` | `find_substance`, where a CAS or EC number appears and every change to those entries |
+| `emendrix_mcp/tools_search.py` | `search_provisions`, `search_changes`, `provision_text`, `provision_twins`, and `register_search` |
+| `emendrix_mcp/search_client.py` | `SearchClient`, the one outbound connection, to the search service |
+| `emendrix_mcp/search_models.py` | the search service's answers, mirrored field for field |
 | `emendrix_mcp/resources.py` | the four resources |
-| `emendrix_mcp/server.py` | `build_server(record)`: the eight tools and four resources, no transport |
+| `emendrix_mcp/server.py` | `build_server(record, search=..., twins=...)`: the twelve tools and four resources, no transport |
 | `emendrix_mcp/settings.py` | `Settings`, and the fixed path `/mcp` |
 | `emendrix_mcp/app.py` | `create_app` and `serve`: the HTTP app, its Host and Origin check, `/healthz` |
 | `emendrix_mcp/cli.py` | the settings from the environment and the command line |
@@ -120,10 +136,11 @@ runs it behind the site's nginx, with both volumes read-only.
 
 The models, `Record` and the dispute-reason sentences are in `emendrix_record`.
 
-`tests/test_mcp_architecture.py` checks over the source that no module imports `emendrix`, an
-HTTP client or a model SDK, or declares a model of a published file, reads a clock, writes a file or mentions stdio; that only `app.py`
-may listen and only `cli.py` may read the environment; that no string in the source is an
-address; and that every module stays under the line cap.
+`tests/test_mcp_architecture.py` checks over the source that no module imports `emendrix` or a
+model SDK, declares a model of a published file, reads a clock, writes a file or mentions stdio;
+that only `search_client.py` may import an HTTP client, only `app.py` may listen and only
+`cli.py` may read the environment; that no string in the source is an address; and that every
+module stays under the line cap.
 
 ## The SDK it is built on
 

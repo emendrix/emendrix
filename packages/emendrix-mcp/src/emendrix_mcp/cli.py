@@ -27,6 +27,7 @@ VARIABLES: Final = {
     "changelogs": "EMENDRIX_MCP_CHANGELOGS",
     "catalogue": "EMENDRIX_MCP_CATALOGUE",
     "allowed_hosts": "EMENDRIX_MCP_ALLOWED_HOSTS",
+    "search_url": "EMENDRIX_MCP_SEARCH_URL",
     "bind": "EMENDRIX_MCP_BIND",
     "port": "EMENDRIX_MCP_PORT",
 }
@@ -38,6 +39,8 @@ _HELP: Final = {
     "beside it; without it every permalink and every substance answer is reported unavailable",
     "allowed_hosts": "required: comma-separated Host values to answer, such as "
     "'mcp.example.org,mcp:8000'; there is no default",
+    "search_url": "optional: the base address of the search service, scheme, host and port; "
+    "without it the search tools and provision_text are reported unavailable",
     "bind": f"optional: the address to listen on, default {DEFAULT_BIND}",
     "port": f"optional: the port to listen on, default {DEFAULT_PORT}",
 }

@@ -1,8 +1,9 @@
-"""The MCP server object: eight read-only tools and four resources over one `Record`.
+"""The MCP server object: twelve read-only tools and four resources over one `Record`.
 
 Building it opens nothing: no transport and no socket. Every tool is a thin wrapper that hands
 its arguments to the function in `tools_*.py` that answers it, so the descriptions here are the
-only thing a calling model reads that the functions do not already say.
+only thing a calling model reads that the functions do not already say. The four search tools
+are registered last, by `tools_search.register_search`.
 
 The tools registered here are described to clients by `INSTRUCTIONS`, the site's API page and
 `llms.txt`; `docs/mcp-discovery.md` lists everything else that must change with them.
@@ -11,6 +12,7 @@ The tools registered here are described to clients by `INSTRUCTIONS`, the site's
 from __future__ import annotations
 
 from datetime import date
+from pathlib import Path
 from typing import Annotated, Final
 
 from mcp.server import MCPServer
@@ -19,6 +21,7 @@ from pydantic import Field
 
 from emendrix_mcp import DISCLAIMER, __version__
 from emendrix_mcp.resources import register_resources
+from emendrix_mcp.search_client import SearchClient
 from emendrix_mcp.tools import describe
 from emendrix_mcp.tools_event import (
     DisputesResult,
@@ -37,6 +40,7 @@ from emendrix_mcp.tools_read import (
     find_provisions,
     list_acts,
 )
+from emendrix_mcp.tools_search import register_search
 from emendrix_mcp.tools_substance import FIND_SUBSTANCE, SubstanceAnswer, find_substance
 from emendrix_mcp.tools_text import ChangeResult, get_change
 from emendrix_record.record import Record
@@ -49,12 +53,19 @@ INSTRUCTIONS: Final = (
     "A reader of verified change records: what changed in which provision of a watched EU act, "
     "between which consolidated versions, whether three independent signals agree about it, "
     "and the file every fact was read from. Every fact was computed by a deterministic "
-    "pipeline and is returned as stored. It gives no legal advice, does not read or interpret "
-    "law, and decides nothing: it never works out whether, where or how something changed, "
-    "and it cannot search law text or resolve a free reference such as 'Art. 50(2)'. Name an "
-    "act by its key, a provision by its canonical location string (`AR 50`, `AN I`) as "
-    "`list_acts` and `find_provisions` give them, and hand a CAS or EC number to "
-    "`find_substance`. Say the provenance you relied on. "
+    "pipeline and is returned as stored. It also searches the stored provision texts and the "
+    "change records by meaning and by words (`search_provisions`, `search_changes`), "
+    "returning coordinates, excerpts and links rather than the law itself; `provision_text` "
+    "returns one provision's verbatim text per call, paged, and `provision_twins` names the "
+    "unit of a sister act that is textually similar to one provision. A search result's rank "
+    "says only how relevant it is to the query, and a `similar` match is a similarity match, "
+    "not a statement that the provision is about the query. It gives no legal advice, does not "
+    "interpret law, and decides nothing: it never works out whether, where or how something "
+    "changed, and it resolves no free reference beyond the act-and-provision forms "
+    "`search_provisions` answers first, such as an act's name followed by 'Article 10(9)'. "
+    "Name an act by its key, a provision by its canonical location string (`AR 50`, `AN I`) "
+    "as `list_acts`, `find_provisions` and the search results give them, and hand a CAS or EC "
+    "number to `find_substance`. Say the provenance you relied on. "
     f"{DISCLAIMER}"
 )
 
@@ -67,6 +78,10 @@ TOOLS: Final = (
     "get_event",
     "list_disputed",
     "find_substance",
+    "search_provisions",
+    "search_changes",
+    "provision_text",
+    "provision_twins",
 )
 
 _READ_ONLY: Final = ToolAnnotations(
@@ -82,8 +97,14 @@ Version = Annotated[
 ]
 
 
-def build_server(record: Record) -> MCPServer:
-    """The configured server over `record`, with no transport attached."""
+def build_server(
+    record: Record, *, search: SearchClient | None = None, twins: Path | None = None
+) -> MCPServer:
+    """The configured server over `record`, with no transport attached.
+
+    `search` asks the search service; without it the three search tools answer `unavailable`.
+    `twins` is the changelogs repository whose `twins/` maps `provision_twins` reads.
+    """
     server = MCPServer(NAME, instructions=INSTRUCTIONS, version=__version__)
 
     @server.tool(
@@ -211,5 +232,6 @@ def build_server(record: Record) -> MCPServer:
     ) -> SubstanceAnswer:
         return find_substance(record, identifier)
 
+    register_search(server, record, search, twins)
     register_resources(server, record)
     return server

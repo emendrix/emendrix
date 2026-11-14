@@ -13,6 +13,8 @@ import pytest
 from emendrix_mcp.cli import VARIABLES, parser, settings_from
 from emendrix_mcp.settings import DEFAULT_BIND, DEFAULT_PORT
 
+SEARCH = "http://search:8000"
+
 BASE = {
     "EMENDRIX_MCP_CHANGELOGS": "/srv/changelogs",
     "EMENDRIX_MCP_ALLOWED_HOSTS": "mcp.example.org",
@@ -23,12 +25,14 @@ def test_each_setting_is_read_from_its_variable() -> None:
     environ = {
         **BASE,
         "EMENDRIX_MCP_CATALOGUE": "/srv/site/api/v1/catalogue.json",
+        "EMENDRIX_MCP_SEARCH_URL": SEARCH,
         "EMENDRIX_MCP_BIND": "127.0.0.1",
         "EMENDRIX_MCP_PORT": "9000",
     }
     settings = settings_from([], environ)
     assert settings.changelogs == Path("/srv/changelogs")
     assert settings.catalogue == Path("/srv/site/api/v1/catalogue.json")
+    assert settings.search_url == SEARCH
     assert settings.allowed_hosts == ("mcp.example.org",)
     assert (settings.bind, settings.port) == ("127.0.0.1", 9000)
 
@@ -36,6 +40,7 @@ def test_each_setting_is_read_from_its_variable() -> None:
 def test_the_optional_settings_have_their_defaults() -> None:
     settings = settings_from([], BASE)
     assert settings.catalogue is None
+    assert settings.search_url is None
     assert (settings.bind, settings.port) == (DEFAULT_BIND, DEFAULT_PORT)
 
 
@@ -45,6 +50,7 @@ def test_the_optional_settings_have_their_defaults() -> None:
         ("--changelogs", "/elsewhere", "changelogs", Path("/elsewhere")),
         ("--catalogue", "/c.json", "catalogue", Path("/c.json")),
         ("--allowed-hosts", "a.example.org", "allowed_hosts", ("a.example.org",)),
+        ("--search-url", "search.internal:9", "search_url", "search.internal:9"),
         ("--bind", "::", "bind", "::"),
         ("--port", "8123", "port", 8123),
     ],
@@ -53,6 +59,7 @@ def test_a_flag_overrides_its_variable(flag: str, value: str, field: str, expect
     environ = {
         **BASE,
         "EMENDRIX_MCP_CATALOGUE": "/srv/catalogue.json",
+        "EMENDRIX_MCP_SEARCH_URL": SEARCH,
         "EMENDRIX_MCP_BIND": "127.0.0.1",
         "EMENDRIX_MCP_PORT": "9000",
     }

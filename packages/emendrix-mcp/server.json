@@ -3,7 +3,7 @@
   "name": "eu.emendrix/emendrix",
   "title": "emendrix",
   "description": "Verified changes to watched EU acts, read-only, with each fact's source.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "websiteUrl": "https://emendrix.eu/",
   "remotes": [
     {

@@ -4,8 +4,8 @@ Not legal advice: this output is machine-computed from published texts, carries 
 
 The record emendrix publishes, as files a program can fetch: what the API is, where each file
 lives, what every date, signal and dispute reason means, how a correction shows, how often to
-poll, what the API is not, how to watch one provision from CI, and the MCP server that hands the
-same record to a model. A model can start at `/llms.txt`, which names these files and the MCP
+poll, what the API is not, how to watch one provision from CI, the search service beside it, and
+the MCP server that hands the same record to a model. A model can start at `/llms.txt`, which names these files and the MCP
 server in plain Markdown. The documents themselves are
 described in [`./output-format.md`](./output-format.md); this page is about reading them over
 HTTP. Every address below is the hosted instance's, `https://emendrix.eu/api/v1/`; a
@@ -16,7 +16,9 @@ self-hosted site serves the same layout under its own address.
 A static tree of JSON files and nothing else. There is no query endpoint, no account and no key:
 every answer is a file, and the same files are in a clone of the changelogs repository
 (`https://github.com/emendrix/changelogs`) at the same relative paths. A program can therefore be
-written against either and moved between them by changing one base address.
+written against either and moved between them by changing one base address. Searching the
+provisions' text and the change records is a separate, live service under `/search/v1/`,
+described in [§"Search"](#search); nothing in the static tree depends on it.
 
 Reading starts at the root index, which names every act with at least one event and the path of
 its act index. An act index lists every event of that act and, per provision, every change it
@@ -46,7 +48,8 @@ committed bytes, unaltered, which is why an index's `sha256` of a payload can be
 the file a consumer downloads. The register is in every clone of the record; the hosted instance
 answers it only once [`deploy/default.conf`](../deploy/default.conf) names it among the files its
 `/api/v1/` location serves. Nothing else is served under `/api/v1/`: there is no file per
-change, and a path not in this table is not part of the API.
+change, and a path not in this table is not part of the API. The search routes are not under
+`/api/v1/` and are described in [§"Search"](#search).
 
 The schemas are generated from the models that write the documents, and the ones for the record
 are committed in this repository under [`./schema/`](./schema/) and served under
@@ -261,7 +264,8 @@ sets its own licence.
 
 It is not legal advice and not a legal database: the record covers only the acts its watchlist
 names. It is not a search service or a source of law: the authoritative text is the one EUR-Lex
-publishes, and every citation in a payload links there. It decides nothing about whether a change
+publishes, and every citation in a payload links there. The search service described below
+finds provisions and changes; it does not say what a provision means or whether it applies. It decides nothing about whether a change
 applies to you. It sends nothing either: the optional email service built on this API, which
 alerts a reader when a watched provision changes, is described in [`accounts.md`](./accounts.md)
 and reads the same files any consumer reads.
@@ -359,6 +363,55 @@ The `-A "emendrix-snippet/1"` user agent is there so the snippet's use can be co
 server's own request lines, without cookies or any tracking; change it if you would rather not be
 counted.
 
+## Search
+
+A live service beside the static tree, under `/search/v1/`, for finding a provision or a change
+by its words or its meaning. It answers JSON to a `GET` and nothing else, and it is a finder: a
+result is a coordinate, an excerpt, why it matched and links to the page that tells its history
+and to EUR-Lex, never a judgement. Ranking says how relevant a result is to the query, never
+whether, which or how anything changed.
+
+| Route | Parameters | Answers |
+|---|---|---|
+| `/search/v1/provisions` | `q` (1 to 200 characters, required), `act`, `in_force_on` (`YYYY-MM-DD`), `limit` (1 to 25, default 10), `cursor` | one page of provisions, best first, from the version in force on `in_force_on`, else the current one |
+| `/search/v1/changes` | `q` (required), `act`, `since` (`YYYY-MM-DD`, in force on or after), `limit`, `cursor` | one page of recorded changes, best first |
+| `/search/v1/text` | `act` and `location` (required), `version`, `at` (`YYYY-MM-DD`), `offset`, `max_chars` (1 to 50,000, default 8,000) | one provision's verbatim text, one page of it |
+
+**A search answer** carries `query` (as searched: whitespace collapsed), `kind` (`provisions` or
+`changes`), `mode` (`hybrid`, or `keyword-only` when the embedding service did not answer, with a
+sentence in `notes` saying so), `resolved` (the act, provision or CAS or EC number the query
+named outright, answered first, else `null`), `results`, `next_cursor` (pass it as `cursor` for
+the next page; `null` at the end), `notes` and the disclaimer. A provision result carries the
+act, its `location` and `unit`, a human `label`, the heading, an `excerpt` of at most 300
+characters marked `[…]` where cut, `match` (`exact`, `keyword`, `similar` or `keyword+similar`),
+the version read and its date, `page_url` (the provision's page, else the act's), `authority_url`
+(EUR-Lex), how many recorded `changes` the unit has and the newest, and `text_args`, the exact
+arguments that fetch its text. A change result carries the act, location, version, `in_force`,
+`disputed` as stored, an excerpt (its first stored sentence), `match`, the event's page and
+`text_args`. A `similar` match rests on related wording alone and carries `similarity_note`
+saying so: it is not a statement that the provision is about the query.
+
+**A text answer** is one provision per call and never more: the version asked for, else the one
+in force on `at`, else the current one, with `heading`, a `page` (`text`, `offset`,
+`returned_chars`, `total_chars`, `next_offset`) cut at `max_chars` behind the same visible
+markers as the MCP server's `get_change`, `parts` (the locations directly below, so a large annex
+is read a part per call), `pending` (an amendment announced and not yet consolidated), the
+EUR-Lex and page links, the sentence that only the Official Journal is authentic, and
+`unavailable` with the reasons when there is no text. There is no bulk text endpoint.
+
+Every response carries `X-Robots-Tag: noindex`, and a JSON answer `Cache-Control: public,
+max-age=300`. Each client address may make 60 requests a minute; past that the answer is `429`
+with `Retry-After`. A parameter that cannot be read is `422`. Either refusal is
+`{"error": "<one sentence>", "disclaimer": "..."}`. Each answered search, not a text lookup, is
+logged anonymously, with the query normalised and cut at 200 characters, the day, the surface
+(the site, the API or the MCP server) and the count of results: no address, no account and no
+other header. The log is deleted after 90 days.
+
+```bash
+curl -s 'https://emendrix.eu/search/v1/provisions?q=deepfake%20labelling&limit=3' | jq '.results[] | {act, label, match, page_url}'
+curl -s 'https://emendrix.eu/search/v1/text?act=eu/32024R1689&location=AR%2050&max_chars=2000' | jq -r '.page.text'
+```
+
 ## MCP server
 
 The same record, for a model: a read-only [Model Context Protocol](https://modelcontextprotocol.io)
@@ -400,7 +453,7 @@ endpoint itself answers `405` with a body pointing at the card and `/llms.txt`. 
 server is described to a program, and what must change with a tool, is in
 [`./mcp-discovery.md`](./mcp-discovery.md).
 
-Eight tools, every one read-only:
+Twelve tools, every one read-only:
 
 | Tool | Answers |
 |---|---|
@@ -412,6 +465,10 @@ Eight tools, every one read-only:
 | `get_event` | one event of one act: its counts, repairs, stored corroboration and every row |
 | `list_disputed` | disputed changes grouped by `dispute_reason`, with the sentence the site prints for each |
 | `find_substance` | where a CAS or EC number, with or without hyphens, appears: the entries that print it in the newest version of each act the record holds, and every recorded change to them, with the amending acts each change names |
+| `search_provisions` | the search service's answer for provisions (see [§"Search"](#search)): coordinates, excerpts, why each matched, and links, never the text itself |
+| `search_changes` | the search service's answer for recorded changes, with `disputed` as stored |
+| `provision_text` | one provision's verbatim text, one provision per call, paged behind the same marker as `get_change` |
+| `provision_twins` | the unit of a sister act that the published twin map pairs with one provision as textually similar, with the ratio, the method and its floor, and the differing passages already published |
 
 `find_substance` reads a typed value by the same check-digit rules the pipeline recognises numbers
 by: a CAS number, an EC number (a remainder of 10 is written `1`) or a CLP Index No, and without
@@ -436,21 +493,30 @@ Four resources, each the JSON of the tool result that answers the same question:
 `emendrix://acts`, `emendrix://acts/{act}`, `emendrix://changes/{act}/{version}/{location}` and
 `emendrix://methodology`.
 
+The first three search tools ask the search service and hand its answer over as it came. On a
+server not configured with one, or when it does not answer, each returns `unavailable` with the
+reason and the disclaimer, never an error. `provision_twins` reads the twin maps of the
+changelogs repository (see [§"Twins"](#twins)) and nothing else: a twin is textually similar by
+the map's word ratio, not equivalent, and the answer says so.
+
 Every result carries the disclaimer and the file each fact was read from, with that file's
 `sha256`, so an answer can be checked against the files above. Every fact is returned as stored.
 A page address is one the site's `catalogue.json` states, or the result says it is unavailable.
 
 **What it will not do.** It gives no legal advice and decides nothing: it never works out whether,
 where or how something changed, never infers a date, and has no model, no diff and no classifier.
-It does not read or interpret law, cannot search law text, and cannot resolve a free reference
-such as "Art. 50(2)": an act is named by its key and a provision by its canonical location string,
-as `list_acts` and `find_provisions` give them. It covers only the acts the record holds, and an
+It does not interpret law. It searches the stored texts and the change records, but a ranking
+says only what is relevant to a query, and it resolves no free reference beyond an act's name
+followed by a provision, which `search_provisions` answers first: otherwise an act is named by
+its key and a provision by its canonical location string, as `list_acts`, `find_provisions` and
+the search results give them. It covers only the acts the record holds, and an
 empty answer means nothing was recorded in the window the record covers, not that nothing happened.
 
 ### Running it yourself
 
 The server reads two things, both read-only: the directory of a changelogs repository and,
-optionally, the `api/v1/catalogue.json` a site build wrote. It is configured only through its
+optionally, the `api/v1/catalogue.json` a site build wrote. It asks one service, optionally: the
+search service, for the three search tools. It is configured only through its
 environment, and each variable has a flag of the same name that wins over it:
 
 | Variable | Flag | Required | Meaning |
@@ -458,6 +524,7 @@ environment, and each variable has a flag of the same name that wins over it:
 | `EMENDRIX_MCP_CHANGELOGS` | `--changelogs` | yes | the directory of a changelogs repository |
 | `EMENDRIX_MCP_CATALOGUE` | `--catalogue` | no | a site build's `api/v1/catalogue.json`; `find_substance` reads the substance files beside it; without it every permalink and every substance answer is reported unavailable |
 | `EMENDRIX_MCP_ALLOWED_HOSTS` | `--allowed-hosts` | yes | comma-separated `Host` values to answer, such as `mcp.example.org,localhost:8080`; there is no default |
+| `EMENDRIX_MCP_SEARCH_URL` | `--search-url` | no | the base address of the search service, scheme, host and port; without it `search_provisions`, `search_changes` and `provision_text` answer `unavailable` |
 | `EMENDRIX_MCP_BIND` | `--bind` | no | the address to listen on, default `0.0.0.0` |
 | `EMENDRIX_MCP_PORT` | `--port` | no | the port to listen on, default `8000` |
 

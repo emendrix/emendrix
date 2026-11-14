@@ -138,15 +138,21 @@ MCP: Final = """
 ## mcp The MCP server
 
 The same record, for a model: a read-only MCP server at `/mcp`, answering streamable HTTP with one
-JSON response per request, with no session, no key and no account. Its eight tools are
+JSON response per request, with no session, no key and no account. Its twelve tools are
 `list_acts`, `find_provisions`, `changes_since`, `provision_history`, `get_change`, `get_event`,
-`list_disputed` and `find_substance`, and its four resources `emendrix://acts`, `emendrix://acts/{act}`,
+`list_disputed`, `find_substance`, `search_provisions`, `search_changes`, `provision_text` and
+`provision_twins`, and its four resources `emendrix://acts`, `emendrix://acts/{act}`,
 `emendrix://changes/{act}/{version}/{location}` and `emendrix://methodology`. Every result carries
 the disclaimer and the file each fact was read from, with that file's `sha256`.
 
-It decides nothing: it does not read or interpret law, cannot search law text and cannot resolve
-a free reference such as `Art. 50(2)`. Name an act by its key and a provision by its canonical
-location, as `list_acts` and `find_provisions` give them.
+It searches the stored provision texts and the change records by meaning and by words, returning
+coordinates, excerpts and links; `provision_text` returns one provision's verbatim text per call,
+and `provision_twins` names the provision of a sister act that is textually similar, which is not
+to say equivalent. A `similar` match is a similarity match, not a statement that a provision is
+about the query. It decides nothing: it does not interpret law, and it resolves no free reference
+beyond an act's name followed by a provision, such as `Article 10(9)`. Name an act by its key and
+a provision by its canonical location, as `list_acts`, `find_provisions` and the search results
+give them.
 
 The server describes itself at `/mcp/server-card`, and the site's `/.well-known/api-catalog`
 names this endpoint and the JSON API.

@@ -17,6 +17,7 @@ metadata a browser client reads cross-origin.
 from __future__ import annotations
 
 from collections.abc import Mapping
+from pathlib import Path
 from typing import Final
 from urllib.parse import urlsplit
 
@@ -27,6 +28,7 @@ from starlette.responses import PlainTextResponse, Response
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from emendrix_mcp.card import CARD_PATH, card_response
+from emendrix_mcp.search_client import SearchClient
 from emendrix_mcp.server import build_server
 from emendrix_mcp.settings import MCP_PATH, Settings
 from emendrix_record.reads import Unavailable
@@ -113,9 +115,15 @@ class _Front:
         await self._app(scope, receive, send)
 
 
-def create_app(record: Record, *, allowed_hosts: tuple[str, ...]) -> ASGIApp:
+def create_app(
+    record: Record,
+    *,
+    allowed_hosts: tuple[str, ...],
+    search: SearchClient | None = None,
+    twins: Path | None = None,
+) -> ASGIApp:
     """The ASGI app serving `record` at `/mcp` to requests naming one of `allowed_hosts`."""
-    inner = build_server(record).streamable_http_app(
+    inner = build_server(record, search=search, twins=twins).streamable_http_app(
         streamable_http_path=MCP_PATH,
         json_response=True,
         stateless_http=True,
@@ -128,5 +136,8 @@ def create_app(record: Record, *, allowed_hosts: tuple[str, ...]) -> ASGIApp:
 def serve(settings: Settings) -> None:
     """Listen on the configured address until the process is stopped."""
     record = Record(settings.changelogs, settings.catalogue)
-    app = create_app(record, allowed_hosts=settings.allowed_hosts)
+    search = None if settings.search_url is None else SearchClient(settings.search_url)
+    app = create_app(
+        record, allowed_hosts=settings.allowed_hosts, search=search, twins=settings.changelogs
+    )
     uvicorn.run(app, host=settings.bind, port=settings.port, server_header=False)

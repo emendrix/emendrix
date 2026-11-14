@@ -1,0 +1,71 @@
+{
+  "twins_schema": "1.0",
+  "disclaimer": "Not legal advice: this output is machine-computed from published texts, carries no lawyer's review, and is engineering assistance only.",
+  "method": {
+    "measure": "word-ratio",
+    "floor": 0.9,
+    "verified_on": "2026-10-19"
+  },
+  "a": {
+    "corpus": "toy",
+    "key": "alpha",
+    "version": "v1"
+  },
+  "b": {
+    "corpus": "toy",
+    "key": "beta",
+    "version": "b1"
+  },
+  "pairs": [
+    {
+      "a": "AR 1",
+      "b": "AR 3",
+      "ratio": 1.0,
+      "identical": true,
+      "numbering_only": false,
+      "children": [],
+      "passages": [],
+      "passages_omitted": 0,
+      "passages_withheld": false,
+      "headings_equal": false
+    },
+    {
+      "a": "AR 2",
+      "b": "AR 1",
+      "ratio": 0.983,
+      "identical": false,
+      "numbering_only": false,
+      "children": [
+        {
+          "a": "AR 2 PA 1",
+          "b": "AR 1 PA 1",
+          "ratio": 1.0
+        }
+      ],
+      "passages": [
+        {
+          "a": "w100 w101 w102 w103 w104 w105 w106 w107 w108 w109",
+          "b": "w100 w101 w102 x w104 w105 w106 w107 w108 w109",
+          "cut": false
+        }
+      ],
+      "passages_omitted": 0,
+      "passages_withheld": false,
+      "headings_equal": false
+    }
+  ],
+  "unpaired_a": [
+    {
+      "unit": "AR 5",
+      "best": null,
+      "ratio": null
+    }
+  ],
+  "unpaired_b": [
+    {
+      "unit": "AR 9",
+      "best": null,
+      "ratio": null
+    }
+  ]
+}

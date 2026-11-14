@@ -6,7 +6,8 @@ substance files and one payload, its own copy of the disclaimer, of the dispute-
 sentences, of the anchor rule and of the check-digit rules a typed number is read by. This
 module and `test_record_fixture.py` are the only places that import both, and this one holds
 every copy to its original, and the tools `docs/api.md` and the `/api/` page list to the ones
-the MCP server registers.
+the MCP server registers. The MCP server's mirrors of the search service's answers are held to
+the service's models here too, since the two members cannot import each other.
 
 The models are compared through their JSON Schemas, walked recursively: `emendrix`'s in
 serialisation mode, which is what it writes, against the member's in validation mode, which is
@@ -40,6 +41,8 @@ from emendrix.site_ import api_files, substance_api
 from emendrix.site_.dispute import REASON_SENTENCES
 from emendrix.site_.pages.api_prose import MCP
 from emendrix.site_.urls import change_anchor, entry_anchors
+from emendrix_mcp import search_models as mcp_search
+from emendrix_mcp import tools_text
 from emendrix_mcp.server import build_server
 from emendrix_record import links
 from emendrix_record import models as read
@@ -48,6 +51,8 @@ from emendrix_record import substances as substance_models
 from emendrix_record.identifiers import parse_identifier
 from emendrix_record.reasons import REASON_SENTENCES as RECORD_REASON_SENTENCES
 from emendrix_record.record import Record
+from emendrix_service.search import models as service_search
+from emendrix_service.search import text as service_text
 
 REPO = Path(__file__).resolve().parents[2]
 FIXTURES = REPO / "packages" / "emendrix-record" / "tests" / "fixtures"
@@ -361,5 +366,58 @@ def test_the_documented_tools_are_the_ones_the_server_registers() -> None:
 
 def test_the_api_page_names_the_tools_the_server_registers() -> None:
     """The `/api/` page lists the tools in one sentence, in the order the server registers them."""
-    listed = MCP.split("eight tools are", 1)[1].split("four resources", 1)[0]
+    listed = MCP.split("twelve tools are", 1)[1].split("four resources", 1)[0]
     assert re.findall(r"`([a-z_]+)`", listed) == _registered()
+
+
+SEARCH_MIRRORS: tuple[tuple[type[BaseModel], type[BaseModel]], ...] = (
+    (mcp_search.TextArgs, service_search.TextArgs),
+    (mcp_search.Resolved, service_search.Resolved),
+    (mcp_search.ProvisionHit, service_search.ProvisionHit),
+    (mcp_search.ChangeHit, service_search.ChangeHit),
+    (
+        mcp_search.SearchAnswer[mcp_search.ProvisionHit],
+        service_search.SearchAnswer[service_search.ProvisionHit],
+    ),
+    (
+        mcp_search.SearchAnswer[mcp_search.ChangeHit],
+        service_search.SearchAnswer[service_search.ChangeHit],
+    ),
+    (tools_text.TextPage, service_search.TextPage),
+    (mcp_search.ProvisionText, service_search.ProvisionText),
+)
+"""Each MCP mirror of a search answer beside the service model it reads."""
+
+
+def _shape(schema: Any) -> Any:
+    """A schema without its prose and defaults: what a value must look like, nothing more."""
+    if isinstance(schema, dict):
+        return {
+            key: _shape(value)
+            for key, value in schema.items()
+            if key not in ("description", "default", "required")
+        }
+    if isinstance(schema, list):
+        return [_shape(value) for value in schema]
+    return schema
+
+
+@pytest.mark.parametrize(
+    ("mine", "theirs"), SEARCH_MIRRORS, ids=[theirs.__name__ for _, theirs in SEARCH_MIRRORS]
+)
+def test_the_mcp_mirrors_the_search_answers_field_for_field(
+    mine: type[BaseModel], theirs: type[BaseModel]
+) -> None:
+    assert list(mine.model_fields) == list(theirs.model_fields)
+    assert _shape(mine.model_json_schema()) == _shape(theirs.model_json_schema())
+    required = set(theirs.model_json_schema().get("required", ())) - {"disclaimer"}
+    assert set(mine.model_json_schema().get("required", ())) == required
+
+
+def test_the_mcp_reads_the_search_answers_shared_sentences_and_markers() -> None:
+    assert mcp_search.AUTHENTIC == service_search.AUTHENTIC
+    assert (tools_text.TRUNCATION_MARKER, tools_text.LEADING_MARKER) == (
+        service_text.TRUNCATION_MARKER,
+        service_text.LEADING_MARKER,
+    )
+    assert tools_text.MAX_CHARS_LIMIT == service_text.MAX_CHARS_LIMIT

@@ -1,9 +1,9 @@
 """What one running server is told about its deployment, and nothing it could work out itself.
 
 Every value comes from outside the code: the directories it reads, the `Host` values it
-accepts, and where it listens. No hostname has a default, because a host written into the code
-would be one deployment's address served by every other. `cli.py` builds this from the
-environment and the command line; nothing else reads either.
+accepts, the search service it asks, and where it listens. No hostname has a default, because a
+host written into the code would be one deployment's address served by every other. `cli.py`
+builds this from the environment and the command line; nothing else reads either.
 """
 
 from __future__ import annotations
@@ -37,6 +37,11 @@ class Settings(BaseModel):
     )
     allowed_hosts: tuple[str, ...] = Field(
         min_length=1, description="The `Host` values a request to the endpoint may carry."
+    )
+    search_url: str | None = Field(
+        default=None,
+        description="The base address of the search service; without it the search tools and "
+        "`provision_text` are reported unavailable.",
     )
     bind: str = Field(default=DEFAULT_BIND, description="The address to listen on.")
     port: int = Field(default=DEFAULT_PORT, ge=1, le=65535, description="The port to listen on.")
