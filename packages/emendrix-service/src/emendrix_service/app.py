@@ -19,8 +19,9 @@ through `web.install`.
 The search process is a second app from the same image with no account route, no session, no
 form and no mailer. Everything it answers carries `X-Robots-Tag: noindex`, because no search URL
 may be indexed; a successful answer under `/search/v1/` may be cached publicly for five minutes,
-every other answer stays `private, no-store`. Its readiness is the database answering and every
-table it reads being usable by the role it connects as.
+every other answer stays `private, no-store`. The page at `/search` says `noindex, follow`
+instead, and answers a 404 until `search_page_open`. Its readiness is the database answering and
+every table it reads being usable by the role it connects as.
 """
 
 from __future__ import annotations
@@ -45,6 +46,7 @@ from emendrix_service.mail import hooks as mail_hooks
 from emendrix_service.mail.port import Mailer
 from emendrix_service.mail.transport import SmtpMailer
 from emendrix_service.search import routes as search_routes
+from emendrix_service.search import routes_page as search_page
 from emendrix_service.search.embedder import Embedder, embedder_for
 from emendrix_service.search.routes_params import Refused, answer_refusal
 from emendrix_service.settings import ServiceSettings
@@ -183,6 +185,7 @@ def create_search_app(
     web.install(app, cookies=False, headers=(NOINDEX,), cache_control=search_cache_control)
     app.add_exception_handler(Refused, answer_refusal)
     app.include_router(search_routes.router)
+    app.include_router(search_page.router)
     return app
 
 

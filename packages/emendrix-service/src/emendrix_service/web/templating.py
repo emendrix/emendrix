@@ -32,21 +32,29 @@ from emendrix_service import DISCLAIMER
 from emendrix_service.web.csrf import csrf_field
 from emendrix_service.web.identity import account_slot
 from emendrix_service.web.session import reader_email
-from emendrix_service.web.shell import Shell, ShellSource
+from emendrix_service.web.shell import FOOTER_NOTE, Shell, ShellSource
 
 __all__ = [
     "ACCOUNT_CURRENT",
     "FEATURES",
+    "FOOTER",
+    "READER",
     "UNAVAILABLE",
     "environment",
     "render_mail",
     "render_page",
 ]
 
-FEATURES: Final = ("web", "auth", "watch", "notify", "leave", "feed")
+FEATURES: Final = ("web", "auth", "watch", "notify", "leave", "feed", "search")
 
 ACCOUNT_CURRENT: Final = "account_current"
 """The `render_page` keyword that marks the header's account link as the current page."""
+
+READER: Final = "reader"
+"""The `render_page` keyword that, set to `"none"`, renders the header signed out."""
+
+FOOTER: Final = "footer_note"
+"""The `render_page` keyword that replaces the footer's note with other `Markup`."""
 
 UNAVAILABLE: Final = f"The account pages are not available at the moment.\n\n{DISCLAIMER}\n"
 """What a page answers, as plain text with a 503, while no shell has ever been read."""
@@ -86,11 +94,16 @@ def render_page(
     """`template` rendered into the account shell, as the page's response.
 
     The header names the reader `remember_reader` noted for this request. `account_current=True`
-    marks that link as the current page, for the Account tab; it is taken out of `context`
-    rather than declared, because callers spread `dict[str, object]` wording into `context` and
-    a declared `bool` would not accept it.
+    marks that link as the current page, for the Account tab; `reader="none"` renders the
+    header signed out without looking for a session, for an app that has none; `footer_note`
+    (`Markup`) replaces the account service's note in the footer. All three are taken out of
+    `context` rather than declared, because callers spread `dict[str, object]` wording into
+    `context` and a declared type would not accept it.
     """
     account_current = context.pop(ACCOUNT_CURRENT, False) is True
+    signed_out = context.pop(READER, "session") == "none"
+    note = context.pop(FOOTER, FOOTER_NOTE)
+    footer_note = note if isinstance(note, Markup) else FOOTER_NOTE
     source: ShellSource | None = request.app.state.shell
     shell = source.get() if source is not None else None
     if not isinstance(shell, Shell):
@@ -100,8 +113,9 @@ def render_page(
         .get_template(template)
         .render(request=request, site_url=request.app.state.settings.site_url, **context)
     )
-    account = account_slot(reader_email(request), current=account_current)
-    page = shell.render(title=title, content=Markup(body), account=account)
+    email = None if signed_out else reader_email(request)
+    account = account_slot(email, current=account_current)
+    page = shell.render(title=title, content=Markup(body), account=account, footer_note=footer_note)
     return HTMLResponse(page, status_code=status)
 
 

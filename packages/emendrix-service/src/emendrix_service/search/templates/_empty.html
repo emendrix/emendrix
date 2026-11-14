@@ -1,0 +1,30 @@
+{% if examples %}
+<section aria-labelledby="examples">
+<h2 id="examples">Try a search</h2>
+<p>Each is the first heading of one act, searched in that act.</p>
+<ul>
+{% for example in examples %}
+<li><form method="get" action="{{ page_path }}">
+<input type="hidden" name="q" value="{{ example.q }}">
+<input type="hidden" name="act" value="{{ example.act }}">
+<button type="submit" class="secondary small">{{ example.q }}</button> in {{ example.act_label }}
+</form></li>
+{% endfor %}
+</ul>
+</section>
+{% endif %}
+{% if acts %}
+<section aria-labelledby="browse">
+<h2 id="browse">Browse the acts</h2>
+<p>Each act's page lists every version recorded for it and every change between them.</p>
+<ul>
+{% for choice in acts %}
+<li><a href="{{ choice.url }}">{{ choice.label }}</a></li>
+{% endfor %}
+</ul>
+</section>
+{% endif %}
+<section aria-labelledby="api">
+<h2 id="api">For programs and assistants</h2>
+<p>The same search answers as JSON, and over MCP for assistants: <a href="/api/">the API and MCP server</a>.</p>
+</section>

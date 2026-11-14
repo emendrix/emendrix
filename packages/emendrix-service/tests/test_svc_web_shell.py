@@ -1,4 +1,5 @@
-"""The account shell: split on its markers, stripped of its script, read again on change."""
+"""The account shell: split on its markers, stripped of its script, read again on change, and
+filled by `render_page`, signed in or not."""
 
 from __future__ import annotations
 
@@ -7,8 +8,12 @@ import os
 from pathlib import Path
 
 import pytest
+from fastapi import FastAPI, Request
 from markupsafe import Markup
 
+from emendrix_service.settings import ServiceSettings
+from emendrix_service.web.identity import SIGNED_OUT
+from emendrix_service.web.session import remember_reader
 from emendrix_service.web.shell import (
     ACCOUNT_MARKER,
     CONTENT_MARKER,
@@ -18,6 +23,7 @@ from emendrix_service.web.shell import (
     Shell,
     ShellSource,
 )
+from emendrix_service.web.templating import FOOTER, READER, render_page
 from tests.conftest import SHELL_HTML
 
 
@@ -152,3 +158,55 @@ def test_svc_web_shell_keeps_the_last_good_one_through_a_broken_rewrite(
 def test_svc_web_shell_source_without_a_good_read_gives_the_reason(tmp_path: Path) -> None:
     source = ShellSource(tmp_path / "absent.html")
     assert source.get() == "the account shell cannot be read (FileNotFoundError)"
+
+
+def shell_request(shell_file: Path, settings: ServiceSettings) -> Request:
+    """A request of an app holding only what `render_page` reads: the shell and the settings."""
+    app = FastAPI()
+    app.state.shell = ShellSource(shell_file)
+    app.state.settings = settings
+    return Request({"type": "http", "app": app, "method": "GET", "path": "/", "headers": []})
+
+
+@pytest.mark.parametrize(
+    ("options", "signed_in"),
+    [({}, True), ({READER: "session"}, True), ({READER: "none"}, False)],
+)
+def test_svc_web_shell_render_page_names_the_reader_unless_told_none(
+    shell_file: Path, settings: ServiceSettings, options: dict[str, object], signed_in: bool
+) -> None:
+    request = shell_request(shell_file, settings)
+    remember_reader(request, "reader@example.org")
+    body = render_page(
+        request,
+        "web/error.html",
+        title="t",
+        status=200,
+        heading="h",
+        message="m",
+        error_id=None,
+        **options,
+    ).body
+    page = bytes(body).decode()
+    assert ("reader@example.org" in page) is signed_in
+    assert (str(SIGNED_OUT) in page) is not signed_in
+    assert str(FOOTER_NOTE) in page
+
+
+def test_svc_web_shell_render_page_takes_another_footer_note(
+    shell_file: Path, settings: ServiceSettings
+) -> None:
+    note = Markup("<em>another note</em>")
+    body = render_page(
+        shell_request(shell_file, settings),
+        "web/error.html",
+        title="t",
+        status=200,
+        heading="h",
+        message="m",
+        error_id=None,
+        **{FOOTER: note},
+    ).body
+    page = bytes(body).decode()
+    assert "<em>another note</em></footer>" in page
+    assert str(FOOTER_NOTE) not in page

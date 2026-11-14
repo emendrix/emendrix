@@ -1,0 +1,55 @@
+{#- The robots meta tag cannot be written here: the head is the site's shell. The route's
+    `X-Robots-Tag: noindex, follow` header is the binding signal. -#}
+<h1>Search the record</h1>
+<p class="lede">Search the text of the provisions the record holds, or the changes it has
+recorded. Every result links its page on Emendrix and, where its address is known, the text
+on EUR-Lex.</p>
+<form class="stack" role="search" method="get" action="{{ page_path }}">
+<label for="q">Search for
+<span class="hint">Words, or a provision such as “MDR 10(9)”, or a CAS or EC number.</span>
+<input type="search" id="q" name="q" value="{{ query.q or '' }}" maxlength="200"></label>
+<fieldset>
+<legend>Search in</legend>
+<label class="option"><input type="radio" name="kind" value="provisions"{% if query.kind == "provisions" %} checked{% endif %}><span>Provisions: the text as it stands</span></label>
+<label class="option"><input type="radio" name="kind" value="changes"{% if query.kind == "changes" %} checked{% endif %}><span>Changes: what the record has recorded</span></label>
+</fieldset>
+<label for="act">Act
+<select id="act" name="act">
+<option value="">Every act</option>
+{% for choice in acts %}
+<option value="{{ choice.value }}"{% if choice.value == query.act %} selected{% endif %}>{{ choice.label }}</option>
+{% endfor %}
+</select></label>
+<label for="since">Changed since
+<span class="hint">For changes only: those in force on or after this date.</span>
+<input type="date" id="since" name="since" value="{{ query.since.isoformat() if query.since else '' }}"></label>
+<p><button type="submit">Search</button></p>
+</form>
+{% for problem in query.problems %}
+<div class="banner banner--alert" role="status"><p>{{ problem }}</p></div>
+{% endfor %}
+{% if searched %}
+{% if keyword_only %}
+<p class="muted" role="status">{{ keyword_only_line }}</p>
+{% endif %}
+{% if resolved_line %}
+<p>{{ resolved_line }}</p>
+{% endif %}
+{% if cards %}
+<h2>Results</h2>
+<div class="panel rows">
+{% for card in cards %}
+{% include "search/_card.html" %}
+{% endfor %}
+</div>
+{% if next_href %}
+<p><a class="button secondary" href="{{ next_href }}" rel="nofollow">Next results</a></p>
+{% endif %}
+{% else %}
+<h2>Nothing matched</h2>
+<p>Nothing the record holds matched “{{ query.q }}”{% if query.act %} in the act chosen{% endif %}{% if query.since %} since {{ query.since.isoformat() }}{% endif %}. Try other words, every act, or one of the ways in below.</p>
+{% include "search/_empty.html" %}
+{% endif %}
+{% else %}
+{% include "search/_empty.html" %}
+{% endif %}

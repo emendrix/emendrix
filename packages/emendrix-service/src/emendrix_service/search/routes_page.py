@@ -1,0 +1,148 @@
+"""`GET /search`: the search page, server-rendered into the site's shell with no script.
+
+Closed until `search_page_open`: before that the address answers the site's not-found page.
+Open, it counts against the same per-address window as the API, searches when given a query,
+logs that query with the surface `site`, and otherwise shows the doors: the act list, three
+example queries read off the record, and the API. Every answer of the open page asks not to be
+indexed but to be followed, through the header, because the page's head is the site's shell
+and is not the service's to add a meta tag to.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import Final
+
+from fastapi import APIRouter, Request
+from fastapi.responses import Response
+from markupsafe import Markup
+
+from emendrix_service.db import Db
+from emendrix_service.db.watchlists import acts_roster, provisions_by_act
+from emendrix_service.search import querylog
+from emendrix_service.search.models import ChangeHit, ProvisionHit, SearchAnswer
+from emendrix_service.search.page import (
+    PAGE_PATH,
+    Example,
+    PageQuery,
+    act_choices,
+    examples,
+    page_context,
+    read_query,
+)
+from emendrix_service.search.query import search_provisions
+from emendrix_service.search.query_changes import search_changes
+from emendrix_service.search.routes import WINDOW_SECONDS, within_limit
+from emendrix_service.web.templating import FOOTER, READER, render_page
+
+__all__ = ["FOOTER_NOTE", "PAGE_ROBOTS", "router", "search_page"]
+
+PAGE_ROBOTS: Final = "noindex, follow"
+
+FOOTER_NOTE: Final = Markup(
+    "This page belongs to the search service, which sets no cookie. What you search for is kept "
+    "without your address or account, in an anonymous log, for 90 days. "
+    '<a href="/account/privacy">Privacy notice</a>.'
+)
+
+router = APIRouter()
+
+
+def _page(
+    request: Request,
+    template: str,
+    *,
+    title: str,
+    status: int,
+    robots: bool = True,
+    context: Mapping[str, object] | None = None,
+) -> Response:
+    response = render_page(
+        request,
+        template,
+        title=title,
+        status=status,
+        **{READER: "none", FOOTER: FOOTER_NOTE, **(context or {})},
+    )
+    if robots:
+        response.headers["X-Robots-Tag"] = PAGE_ROBOTS
+    return response
+
+
+async def _answer(
+    request: Request, query: PageQuery
+) -> SearchAnswer[ProvisionHit] | SearchAnswer[ChangeHit] | None:
+    if query.q is None:
+        return None
+    state = request.app.state
+    answer: SearchAnswer[ProvisionHit] | SearchAnswer[ChangeHit]
+    if query.kind == "changes":
+        answer = await search_changes(
+            state.db,
+            state.embedder,
+            state.settings.site_url,
+            query.q,
+            act=query.act,
+            since=query.since,
+            offset=query.cursor,
+        )
+    else:
+        answer = await search_provisions(
+            state.db,
+            state.embedder,
+            state.settings.site_url,
+            query.q,
+            act=query.act,
+            offset=query.cursor,
+        )
+    if request.method == "GET":
+        await querylog.record(
+            state.db,
+            state.clock,
+            surface="site",
+            kind=query.kind,
+            query=query.q,
+            results=len(answer.results),
+        )
+    return answer
+
+
+@router.api_route(PAGE_PATH, methods=["GET", "HEAD"])
+async def search_page(
+    request: Request,
+    q: str | None = None,
+    kind: str | None = None,
+    act: str | None = None,
+    since: str | None = None,
+    cursor: str | None = None,
+) -> Response:
+    """The form, then the results for `q` or, with none or nothing found, the doors."""
+    state = request.app.state
+    if not state.settings.search_page_open:
+        # A closed page keeps the app's plain `noindex`: there is nothing on it to follow.
+        return _page(
+            request, "search/not_found.html", title="Page not found", status=404, robots=False
+        )
+    if not within_limit(request):
+        response = _page(request, "search/too_many.html", title="Too many searches", status=429)
+        response.headers["Retry-After"] = str(int(WINDOW_SECONDS))
+        return response
+    db: Db = state.db
+    async with db.transaction() as tx:
+        roster = await acts_roster(tx)
+    acts = act_choices(state.settings.site_url, roster)
+    query = read_query(q=q, kind=kind, act=act, since=since, cursor=cursor, acts=acts)
+    answer = await _answer(request, query)
+    found: tuple[Example, ...] = ()
+    if answer is None or not answer.results:
+        async with db.transaction() as tx:
+            held = await provisions_by_act(tx, [(row.corpus, row.act_key) for row in roster])
+        found = examples(roster, held)
+    title = f"Search: {query.q}" if query.q is not None else "Search"
+    return _page(
+        request,
+        "search/page.html",
+        title=title,
+        status=200,
+        context=page_context(query, answer, acts, found),
+    )
