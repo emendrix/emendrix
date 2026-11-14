@@ -74,6 +74,8 @@ def test_the_scan_sees_the_modules() -> None:
         "record.py",
         "site_files.py",
         "substances.py",
+        "texts.py",
+        "twins.py",
     }
     assert expected <= {path for path, _ in modules()}
 

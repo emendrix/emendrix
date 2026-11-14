@@ -4,6 +4,7 @@
 <store>/.emendrix-texts                           the marker: a directory emendrix created
 <store>/<corpus>/<slug(key)>/<slug(version)>.jsonl.gz
 <store>/<corpus>/<slug(key)>/states.json          versions the adapter answered with a state
+<store>/<corpus>/<slug(key)>/versions.json        listed versions' dates, units' anchors
 ```
 
 A version file is immutable: a consolidated text is the same bytes forever, so a file that
@@ -18,7 +19,7 @@ from __future__ import annotations
 
 import os
 import tempfile
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from pathlib import Path
 
 from emendrix.core import ProvisionTree
@@ -29,10 +30,14 @@ from emendrix.texts.model import (
     STATES_FILE,
     STORE_SCHEMA,
     VERSION_SUFFIX,
+    VERSIONS_FILE,
+    VERSIONS_SCHEMA,
     StatesFile,
     StoredState,
+    StoredVersionDate,
     StoredVersionFile,
     UnreadableVersion,
+    VersionsFile,
 )
 
 __all__ = [
@@ -81,6 +86,15 @@ def _replace(target: Path, data: bytes) -> None:
     except BaseException:
         Path(temporary).unlink(missing_ok=True)
         raise
+
+
+def _rewrite(path: Path, data: str) -> bool:
+    """Replace a side file with `data` unless it already holds exactly those bytes."""
+    encoded = data.encode("utf-8")
+    if path.is_file() and path.read_bytes() == encoded:
+        return False
+    _replace(path, encoded)
+    return True
 
 
 class TextStore:
@@ -200,6 +214,18 @@ class TextStore:
                 version=STATES_FILE, detail=f"cannot be read or validated: {error}"
             )
 
+    def version_dates(self, corpus: str, key: str) -> VersionsFile | UnreadableVersion | None:
+        """The act's `versions.json`; `None` when none was ever written."""
+        path = self.act_dir(corpus, key) / VERSIONS_FILE
+        if not path.is_file():
+            return None
+        try:
+            return VersionsFile.model_validate_json(path.read_bytes())
+        except (OSError, ValueError) as error:
+            return UnreadableVersion(
+                version=VERSIONS_FILE, detail=f"cannot be read or validated: {error}"
+            )
+
     # ------------------------------------------------------------ writing
 
     def _require_writable(self) -> None:
@@ -239,8 +265,30 @@ class TextStore:
         if not kept and not path.is_file():
             return False
         data = StatesFile(store_schema=STORE_SCHEMA, states=kept).model_dump_json(indent=2) + "\n"
-        encoded = data.encode("utf-8")
-        if path.is_file() and path.read_bytes() == encoded:
+        return _rewrite(path, data)
+
+    def record_versions(
+        self,
+        corpus: str,
+        key: str,
+        versions: Iterable[StoredVersionDate],
+        anchors: Mapping[str, str],
+    ) -> bool:
+        """Write `versions.json` as given, rewriting it only when its bytes change.
+
+        The caller hands over the whole content: every listed version in listing order and every
+        anchor to keep. The return value says whether the file was written.
+        """
+        self._require_writable()
+        listed = tuple(versions)
+        path = self.act_dir(corpus, key) / VERSIONS_FILE
+        if not listed and not anchors and not path.is_file():
             return False
-        _replace(path, encoded)
-        return True
+        document = VersionsFile(
+            anchors=dict(sorted(anchors.items())),
+            corpus=corpus,
+            key=key,
+            versions=listed,
+            versions_schema=VERSIONS_SCHEMA,
+        )
+        return _rewrite(path, document.model_dump_json(indent=2) + "\n")

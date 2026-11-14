@@ -5,6 +5,11 @@ toy corpus builds a store exactly as the EU adapter does. Per act, versions are 
 order the source lists them; a version already on disk is skipped unless `rebuild` is asked
 for; a tree is written and a state is recorded in `states.json`.
 
+`versions.json` then records every listed version with its date and document address, and the
+citation fragment of every top-level unit stored. The address and the fragments come from the
+source's own `render_citation`, so nothing here knows what a corpus's URLs look like. A store
+written before the file existed gets it on its next ordinary run, read off the stored versions.
+
 A version answered with a state is asked again on the next run, because a pending
 consolidation resolves and a missing language can appear; an unchanged answer leaves
 `states.json` byte-identical. An exception from the fetching layer (an unexpected HTTP status,
@@ -22,8 +27,17 @@ from typing import Protocol
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from emendrix.core import ActId, ProvisionTree, Unavailable, VersionDescriptor, VersionId
-from emendrix.texts.model import StoredState
+from emendrix.core import (
+    ActId,
+    Citation,
+    ProvisionLocation,
+    ProvisionRef,
+    ProvisionTree,
+    Unavailable,
+    VersionDescriptor,
+    VersionId,
+)
+from emendrix.texts.model import StoredState, StoredVersionDate, StoredVersionFile, VersionsFile
 from emendrix.texts.store import TextStore
 
 __all__ = ["ActBuild", "BuildSummary", "TextSource", "build_store"]
@@ -39,6 +53,8 @@ class TextSource(Protocol):
     def discover_versions(self, act: ActId) -> list[VersionDescriptor]: ...
 
     def fetch_version(self, act: ActId, version: VersionId) -> ProvisionTree | Unavailable: ...
+
+    def render_citation(self, ref: ProvisionRef) -> Citation: ...
 
 
 class ActBuild(BaseModel):
@@ -125,6 +141,7 @@ def _build_act(
     already = written = failed = left = 0
     states: list[StoredState] = []
     failures: list[str] = []
+    units: list[tuple[str, ProvisionLocation]] = []
     for descriptor in listing:
         version = str(descriptor.version)
         if not rebuild and store.has(act.corpus, act.key, version):
@@ -141,12 +158,14 @@ def _build_act(
             continue
         if isinstance(fetched, ProvisionTree):
             store.write(fetched, version=version)
+            units.extend((version, root.location) for root in fetched.roots)
             written += 1
             budget.spend()
         else:
             states.append(StoredState(version=version, state=fetched.state, detail=fetched.detail))
     if not dry_run:
         store.record_states(act.corpus, act.key, states)
+        _record_versions(source, store, act, listing, units)
     return ActBuild(
         act=name,
         listed=len(listing),
@@ -157,6 +176,63 @@ def _build_act(
         left=left,
         failures=tuple(failures),
     )
+
+
+_ANY_LOCATION = ProvisionLocation.parse("AR 1")
+"""A location to cite a version by when only its document address is wanted: the fragment the
+citation carries for it is cut off, so which location it is does not reach the file."""
+
+
+def _fragment(source: TextSource, act: ActId, version: str, location: ProvisionLocation) -> str:
+    ref = ProvisionRef(act=act, version=VersionId(version), location=location)
+    return source.render_citation(ref).url.partition("#")[2]
+
+
+def _record_versions(
+    source: TextSource,
+    store: TextStore,
+    act: ActId,
+    listing: Sequence[VersionDescriptor],
+    written: Sequence[tuple[str, ProvisionLocation]],
+) -> None:
+    existing = store.version_dates(act.corpus, act.key)
+    if isinstance(existing, VersionsFile):
+        anchors = dict(existing.anchors)
+        units = list(written)
+    else:
+        anchors = {}
+        units = [*_stored_units(store, act), *written]
+    for version, location in units:
+        fragment = _fragment(source, act, version, location)
+        if fragment:
+            anchors[location.canonical] = fragment
+    dated = (
+        StoredVersionDate(
+            document_url=source.render_citation(
+                ProvisionRef(act=act, version=descriptor.version, location=_ANY_LOCATION)
+            ).url.partition("#")[0],
+            version=str(descriptor.version),
+            version_date=descriptor.version_date,
+        )
+        for descriptor in listing
+    )
+    store.record_versions(act.corpus, act.key, dated, anchors)
+
+
+def _stored_units(store: TextStore, act: ActId) -> list[tuple[str, ProvisionLocation]]:
+    """Every top-level unit of every readable stored version, for a store with no anchors yet."""
+    units: list[tuple[str, ProvisionLocation]] = []
+    for version in store.versions(act.corpus, act.key):
+        stored = store.read(act.corpus, act.key, version)
+        if not isinstance(stored, StoredVersionFile):
+            continue
+        for node in stored.nodes:
+            if node.parent is None:
+                try:
+                    units.append((stored.header.version, ProvisionLocation.parse(node.location)))
+                except ValueError:
+                    continue
+    return units
 
 
 def _sum(records: Sequence[ActBuild]) -> ActBuild:

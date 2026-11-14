@@ -14,6 +14,8 @@ from emendrix.core import ProvisionTree, VersionId
 from emendrix.eu.identifiers import Celex, act_id
 from emendrix.session import adapter_for
 from emendrix.texts.config import TEXT_STORE_ENV
+from emendrix.texts.model import VERSIONS_FILE, VersionsFile
+from emendrix.texts.store import TextStore
 from eu_pins import FIXTURE_DIR, MDR, OBSERVED_ON
 
 runner = CliRunner()
@@ -77,7 +79,22 @@ def test_a_build_stores_every_version_the_fixtures_answer(
         {},
     )
     names = sorted(path.name for path in (store / "eu" / MDR).iterdir())
-    assert names == sorted([f"{version}.jsonl.gz" for version in (*MDR_CONSOLIDATIONS, MDR)])
+    stored = [f"{version}.jsonl.gz" for version in (*MDR_CONSOLIDATIONS, MDR)]
+    assert names == sorted([*stored, VERSIONS_FILE])
+
+
+def test_a_build_records_every_versions_date_address_and_unit_anchors(
+    built: tuple[Path, dict[str, object]],
+) -> None:
+    store, _ = built
+    recorded = TextStore.open(store).version_dates("eu", MDR)
+    assert isinstance(recorded, VersionsFile)
+    assert {entry.version for entry in recorded.versions} == {*MDR_CONSOLIDATIONS, MDR}
+    for entry in recorded.versions:
+        assert entry.document_url.endswith(entry.version)
+        assert "#" not in entry.document_url
+    assert recorded.anchors["AR 10"] == "art_10"
+    assert recorded.anchors["AN I"] == "anx_I"
 
 
 def test_a_second_build_writes_nothing_and_says_so(

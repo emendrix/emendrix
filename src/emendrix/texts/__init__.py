@@ -7,7 +7,7 @@ truth, and every file in it can be rebuilt from there.
 
 Layout:
 
-- `model.py`: the header, node and state lines, and the unreadable answer.
+- `model.py`: the header, node and state lines, `versions.json`, and the unreadable answer.
 - `codec.py`: a tree to the bytes of one version file, and back.
 - `store.py`: `TextStore`, the directory, its two refusals and its reader.
 - `config.py`: where the store lives, flag over environment over watchlist.

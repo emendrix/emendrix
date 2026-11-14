@@ -1,13 +1,15 @@
 """What the text store holds, line by line, and the answers a read can give instead of a file.
 
 A version file is gzipped JSON lines: one `StoredVersion` header, then one `StoredNode` per node
-of the tree in pre-order. `states.json` beside it is one `StatesFile`. Every model is frozen and
-serialised in declaration order, which is half of what makes a file the same bytes on a rerun.
+of the tree in pre-order. `states.json` beside it is one `StatesFile`, and `versions.json` one
+`VersionsFile`. Every model is frozen and serialised in declaration order, which is half of what
+makes a file the same bytes on a rerun.
 Nothing here names a corpus: the store keeps whatever an adapter's trees hold.
 """
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Final, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -16,19 +18,25 @@ __all__ = [
     "MARKER_FILE",
     "STATES_FILE",
     "STORE_SCHEMA",
+    "VERSIONS_FILE",
+    "VERSIONS_SCHEMA",
     "VERSION_SUFFIX",
     "StatesFile",
     "StoredNode",
     "StoredState",
     "StoredVersion",
+    "StoredVersionDate",
     "StoredVersionFile",
     "UnreadableVersion",
+    "VersionsFile",
 ]
 
 STORE_SCHEMA: Final = "1.0"
 MARKER_FILE: Final = ".emendrix-texts"
 STATES_FILE: Final = "states.json"
 VERSION_SUFFIX: Final = ".jsonl.gz"
+VERSIONS_FILE: Final = "versions.json"
+VERSIONS_SCHEMA: Final = "1.0"
 
 
 class StoredVersion(BaseModel):
@@ -80,6 +88,43 @@ class StatesFile(BaseModel):
 
     store_schema: Literal["1.0"] = Field(description="The layout this file was written in.")
     states: tuple[StoredState, ...] = Field(default=(), description="Sorted by version.")
+
+
+class StoredVersionDate(BaseModel):
+    """One version the adapter listed, the date it speaks as of and where its document is.
+
+    Fields are declared in key order, so `versions.json` is written with sorted keys.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    document_url: str = Field(description="The adapter's address for the whole version.")
+    version: str = Field(description="The version as the adapter listed it.")
+    version_date: date | None = Field(
+        description="The date the version speaks as of; null when the corpus resolved none."
+    )
+
+
+class VersionsFile(BaseModel):
+    """`versions.json`: an act's listed versions with their dates, and its units' anchors.
+
+    Fields are declared in key order and `anchors` is built sorted, so the file is written with
+    sorted keys and is the same bytes whenever its content is.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    anchors: dict[str, str] = Field(
+        default_factory=dict,
+        description="Fragment of the citation URL of every top-level unit of every stored "
+        "version that has one, by canonical location.",
+    )
+    corpus: str = Field(description="The adapter namespace the act belongs to.")
+    key: str = Field(description="The act's opaque key within its corpus.")
+    versions: tuple[StoredVersionDate, ...] = Field(
+        default=(), description="Every version the adapter listed, in listing order."
+    )
+    versions_schema: Literal["1.0"] = Field(description="The layout this file was written in.")
 
 
 class StoredVersionFile(BaseModel):

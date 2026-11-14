@@ -23,6 +23,7 @@ What it is **not**:
 <store>/.emendrix-texts                           the marker: a directory emendrix created
 <store>/<corpus>/<slug(key)>/<slug(version)>.jsonl.gz
 <store>/<corpus>/<slug(key)>/states.json          versions the corpus answered with a state
+<store>/<corpus>/<slug(key)>/versions.json        listed versions' dates, units' anchors
 ```
 
 `slug` is the same path-segment rule the changelogs repository uses; an EU act key and version
@@ -61,7 +62,9 @@ the store is rebuildable when something needs them.
   file is gzip at level 9 with a zero `mtime` and no file name in its header. Writing one
   version twice gives the same bytes.
 - **Immutable.** A consolidated package is the same bytes forever, so a file that exists is
-  never rewritten, except by `texts build --rebuild`.
+  never rewritten, except by `texts build --rebuild`. The two side files beside the version
+  files, `states.json` and `versions.json`, carry everything that can change about an act;
+  adding `versions.json` changed no byte of any version file and left the layout at `1.0`.
 - **Never half-written.** Every file is written to a temporary file in the same directory and
   moved into place.
 - **Never a crash on read.** A file that does not decompress, does not validate, disagrees with
@@ -90,6 +93,41 @@ status, a fixture set lacking the document, a source that never answered) is not
 corpus gave: it is counted as `fetch_failed` in the summary, written nowhere, and retried by
 the next run.
 
+## `versions.json`
+
+Every version the adapter lists, with the date it speaks as of and the address of its whole
+document, and the citation anchor of every top-level unit stored:
+
+```json
+{
+  "anchors": {"AN I": "anx_I", "AR 10": "art_10"},
+  "corpus": "eu",
+  "key": "32017R0745",
+  "versions": [
+    {
+      "document_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:02017R0745-20250110",
+      "version": "02017R0745-20250110",
+      "version_date": "2025-01-10"
+    }
+  ],
+  "versions_schema": "1.0"
+}
+```
+
+- `versions` is in listing order and holds every listed version, stored or not: a version with
+  no English text still has a date. `version_date` is `null` when the corpus resolved none.
+- `document_url` is the adapter's citation address for the version with its fragment cut off,
+  and `anchors` holds, by canonical location, the fragment of each top-level unit's citation
+  address, for every unit the adapter gives one (an EU article or annex; a unit with no anchor
+  is left out). Both come from the adapter's own citation rule, so `texts/build.py` names no
+  corpus.
+- Indented by two, keys sorted, one trailing newline, and rewritten only when its bytes change:
+  a second run over an unchanged listing leaves it untouched. Anchors are kept from one run to
+  the next and joined by the units of every version written.
+- A store written before the file existed gets it on its next ordinary `texts build`, with no
+  `--rebuild`: when the file is absent or unreadable, the anchors are read off every stored
+  version once. `--dry-run` writes none.
+
 ## Where the store lives
 
 Three sources, one order, the same as the output repository's:
@@ -104,6 +142,11 @@ There is no default. With none of the three, `texts build` exits with status 2 a
 path inside any git working tree is refused with status 2, and so is a non-empty directory that
 does not carry the `.emendrix-texts` marker: the store is never inside the changelogs
 repository, so no commit there can ever publish it.
+
+Workspace members beside the pipeline read the store through `emendrix_record.texts`, a reader in the `emendrix-record` member that depends on
+`pydantic` alone, repeats every check the pipeline's decoder makes and writes nothing.
+`tests/output/test_record_texts.py` holds it equal to the writer. The store is published to
+those members and not to the public web: it is still mounted into no web-facing service.
 
 ## Commands
 

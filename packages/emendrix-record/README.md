@@ -22,6 +22,22 @@ Two locations it is given, both read-only, both read again on every call:
   number's entries and changes. Without the catalogue every permalink and every substance read is
   reported unavailable.
 
+Two further readers take a directory each, read on every call:
+
+- `twins.py` reads the twin maps under the changelogs repository's `twins/`, one JSON document
+  per pair of acts, and `twin_of` answers the twins of one unit from either side of every map,
+  with the published ratio, the `identical` and `numbering_only` flags, the passages and the
+  map's method. "Twin" means textually similar and nothing more. A unit no map names and a unit a
+  map leaves unpaired are two different `Unavailable` reasons.
+- `texts.py` reads the text store `emendrix texts build` keeps beside the changelogs:
+  `TextShelf` lists acts and stored versions, reads one version file whole with every check the
+  pipeline's decoder makes (gzip, the header's version, the node and unit counts, every digest),
+  and reads `states.json` and `versions.json` (each version's date and document address, each
+  unit's citation anchor). The store is published to members but not to the public web: a
+  member may serve one provision per call from it and never the store whole. A directory without
+  the store's marker file, a missing or damaged file and a missing `versions.json` are each an
+  `Unavailable` with its reason.
+
 A payload whose bytes differ from the `sha256` its index row states is still returned, marked
 as a mismatch: it means the repository is being rewritten while it is read. Every failure is a
 value, `Unavailable`, with a sentence a caller can repeat, never an exception.
@@ -50,10 +66,14 @@ holds, and many entries name a group of substances and print no number.
 | `emendrix_record/record.py` | `Record`, which reads the repository's files off disk on top of `SiteFiles`, and `row_for` |
 | `emendrix_record/links.py` | `change_anchor` and `entry_anchors`: the fragment the site gives one change |
 | `emendrix_record/locations.py` | `within`, `parse_location` and `human` over canonical locations |
+| `emendrix_record/twins.py` | `twin_maps` and `twin_of` over the published twin maps |
+| `emendrix_record/texts.py` | `TextShelf`, the text store's reader, and `slug`, its path-segment rule |
 | `emendrix_record/identifiers.py` | `parse_identifier`: a typed CAS, EC or CLP Index number, with or without hyphens, by its check digit |
 
-Two tests in the `emendrix` suite import both distributions: `tests/output/test_record_contract.py`
-holds the models, the disclaimer, the dispute-reason sentences, the anchor rule and the identifier
-readings to the originals, and `tests/output/test_record_fixture.py` holds the committed fixture
+Three tests in the `emendrix` suite import both distributions:
+`tests/output/test_record_contract.py` holds the models, the disclaimer, the dispute-reason
+sentences, the anchor rule and the identifier readings to the originals,
+`tests/output/test_record_texts.py` holds the text store and twin map readers to a store and a
+map the pipeline wrote, and `tests/output/test_record_fixture.py` holds the committed fixture
 under `tests/fixtures/` to what the emendrix writers produce. The member's own
 `tests/test_record_architecture.py` checks over the source that it keeps the promises above.
