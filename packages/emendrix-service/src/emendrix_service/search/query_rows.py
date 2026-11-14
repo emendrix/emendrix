@@ -1,0 +1,180 @@
+"""The rows the query engine reads, as `db/search_read.py` copies them out of a transaction."""
+
+from __future__ import annotations
+
+from datetime import date
+
+from pydantic import BaseModel, ConfigDict
+
+__all__ = [
+    "ActFilter",
+    "ActName",
+    "ChangeDetail",
+    "ChangeDocHit",
+    "ChangeKey",
+    "DocHit",
+    "Headline",
+    "IdentifierHit",
+    "NodeDetail",
+    "NodeText",
+    "StoredVersion",
+    "UnitKey",
+]
+
+_FROZEN = ConfigDict(frozen=True)
+
+ActFilter = tuple[str | None, str]
+"""An act as a query limits to it: its corpus, when given, and its key."""
+
+UnitKey = tuple[str, str, str]
+"""A top-level unit of an act, in any version: corpus, act key, unit."""
+
+ChangeKey = tuple[str, str, int]
+"""A stored change: its event key, its location and that location's occurrence."""
+
+
+class DocHit(BaseModel):
+    """One provision document a ranking half found, best first."""
+
+    model_config = _FROZEN
+
+    corpus: str
+    act_key: str
+    version: str
+    unit: str
+    location: str
+    digest: str
+
+    @property
+    def key(self) -> tuple[str, str, str, str]:
+        """The document's identity, in the order ties are broken by."""
+        return (self.corpus, self.act_key, self.location, self.version)
+
+    @property
+    def unit_key(self) -> tuple[str, str, str]:
+        return (self.corpus, self.act_key, self.unit)
+
+
+class ChangeDocHit(BaseModel):
+    """One change document a ranking half found, best first."""
+
+    model_config = _FROZEN
+
+    event_key: str
+    location: str
+    occurrence: int
+    corpus: str
+    act_key: str
+    unit: str
+    digest: str
+
+    @property
+    def key(self) -> tuple[str, str, str, str, str]:
+        """The change's identity, in the order ties are broken by."""
+        return (self.corpus, self.act_key, self.location, self.event_key, f"{self.occurrence:09d}")
+
+
+class ActName(BaseModel):
+    """One loaded act and every name a query may call it by."""
+
+    model_config = _FROZEN
+
+    corpus: str
+    act_key: str
+    label: str
+    aliases: tuple[str, ...]
+    waiting: tuple[dict[str, object], ...]
+
+
+class IdentifierHit(BaseModel):
+    """One change whose table rows carry an identifier."""
+
+    model_config = _FROZEN
+
+    corpus: str
+    act_key: str
+    unit: str
+    event_key: str
+    location: str
+    occurrence: int
+
+
+class NodeDetail(BaseModel):
+    """What a provision result shows beyond its ranking."""
+
+    model_config = _FROZEN
+
+    corpus: str
+    act_key: str
+    location: str
+    version: str
+    heading: str | None
+    unit_heading: str | None
+    opening: str
+    """The first characters of the comparison text, enough to cut a sentence from."""
+    version_date: date | None
+    document_url: str
+    fragment: str | None
+    provision_page: str | None
+    act_page: str | None
+    act_label: str | None
+    changes: int | None
+    newest_version: str | None
+
+
+class ChangeDetail(BaseModel):
+    """What a change result shows beyond its ranking."""
+
+    model_config = _FROZEN
+
+    event_key: str
+    location: str
+    occurrence: int
+    version: str
+    heading: str | None
+    in_force: date | None
+    disputed: bool
+    change_type: str
+    sentences: list[dict[str, object]]
+    opening: str
+    event_url: str | None
+    anchor: str
+    act_label: str | None
+    act_page: str | None
+    document_url: str | None
+    fragment: str | None
+
+
+class Headline(BaseModel):
+    """The keyword excerpt of one text, and where it sits in it."""
+
+    model_config = _FROZEN
+
+    text: str
+    starts: bool
+    """Whether the excerpt is the text's beginning."""
+    ends: bool
+    """Whether the excerpt reaches the text's end."""
+
+
+class StoredVersion(BaseModel):
+    """One stored version of an act."""
+
+    model_config = _FROZEN
+
+    corpus: str
+    act_key: str
+    version: str
+    version_date: date | None
+    document_url: str
+    current: bool
+
+
+class NodeText(BaseModel):
+    """One node's verbatim text, its heading and the locations directly below it."""
+
+    model_config = _FROZEN
+
+    heading: str | None
+    text: str
+    parts: tuple[str, ...]
