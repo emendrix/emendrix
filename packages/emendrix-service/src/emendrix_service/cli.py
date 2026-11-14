@@ -19,6 +19,7 @@ from emendrix_service.log import configure_logging
 from emendrix_service.mail import cli as mail_cli
 from emendrix_service.notify import cli as notify_cli
 from emendrix_service.ops import cli as ops_cli
+from emendrix_service.search import cli as search_cli
 from emendrix_service.settings import load_settings
 
 __all__ = ["app"]
@@ -51,3 +52,4 @@ app.add_typer(mail_cli.app, name="mail")
 app.command("retention")(leave_cli.retention)
 app.command("status")(ops_cli.status)
 app.add_typer(ops_cli.backup_app, name="backup")
+app.add_typer(search_cli.app, name="search")

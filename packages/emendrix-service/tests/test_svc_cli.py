@@ -16,7 +16,7 @@ COMMANDS = ("serve", "migrate", "load", "notify", "digest", "tick", "retention",
 def test_svc_help_lists_every_command_and_the_disclaimer() -> None:
     result = runner.invoke(app, ["--help"], terminal_width=200)
     assert result.exit_code == 0
-    for command in (*COMMANDS, "mail", "backup"):
+    for command in (*COMMANDS, "mail", "backup", "search"):
         assert command in result.output
     assert " ".join(DISCLAIMER.split()) in " ".join(result.output.split())
 
@@ -26,3 +26,20 @@ def test_svc_serve_stops_without_its_settings() -> None:
     result = runner.invoke(app, ["serve"])
     assert result.exit_code == 2
     assert result.stderr == "emendrix-service: EMENDRIX_SERVICE_DATABASE_URL is not set\n"
+
+
+def test_svc_search_lists_index_and_index_names_its_options() -> None:
+    listed = runner.invoke(app, ["search", "--help"], terminal_width=200)
+    assert listed.exit_code == 0
+    assert "index" in listed.output
+    result = runner.invoke(app, ["search", "index", "--help"], terminal_width=200)
+    assert result.exit_code == 0
+    for option in ("--rebuild", "--act", "--embed-limit"):
+        assert option in result.output
+
+
+@pytest.mark.usefixtures("no_service_environment")
+def test_svc_search_index_refuses_an_act_without_its_corpus() -> None:
+    result = runner.invoke(app, ["search", "index", "--act", "32017R0745"])
+    assert result.exit_code == 2
+    assert "corpus:key" in result.output + result.stderr
