@@ -72,7 +72,7 @@ def site(tmp_path_factory: pytest.TempPathFactory, changelog_repo: Path) -> Path
     the twin notes and the provision lines; the other suites build over the repository alone.
     """
     root = tmp_path_factory.mktemp("golden")
-    return build(root / "site", twinned(changelog_repo, root), "--accounts")
+    return build(root / "site", twinned(changelog_repo, root), "--accounts", "--search")
 
 
 def _pages(site: Path) -> list[Path]:
@@ -260,7 +260,7 @@ def test_no_shipped_text_asset_reaches_a_third_party_either(site: Path) -> None:
             assert (site / url).is_file(), f"{name}: {url}"
 
 
-_LARGEST_PAGE = ("acts/32017R0745/02017R0745-20200424/index.html", 50122)
+_LARGEST_PAGE = ("acts/32017R0745/02017R0745-20200424/index.html", 50339)
 """The heaviest page in the committed golden, path and exact bytes, read off the tree the day
 the act page split into a timeline and one page per event (2026-08-31). It is the MDR event
 page, the one place the golden's verbatim text now lives. The full-tree comparison above
@@ -463,7 +463,14 @@ Nothing else in the page moved, no anchor did and no id went.
 link to the pair's own page, `See where the two texts differ`. The twin pages that joined the
 golden that day weigh 6 959 to 20 542 bytes each, well under this one, because a twin page shows
 only the capped passages where the two texts differ and never either provision whole. Nothing
-else in the page moved, no anchor did and no id went."""
+else in the page moved, no anchor did and no id went.
+
+217 bytes heavier on 2026-11-14, when the golden began to be built with `--search` as well and
+the header's search mount became a form to the text search: `<form id="search" ...
+action="../../../search">` holding a visually hidden label and a field named `q`, where the
+mount was an empty `<div>`. Every page paid the same, less three bytes for each directory it
+sits nearer the root. The script and the stylesheet moved under new fingerprinted names of the
+same length. Nothing in the page's own body moved, no anchor did and no id went."""
 
 
 def test_the_largest_page_is_a_reviewed_number() -> None:

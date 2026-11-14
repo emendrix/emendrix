@@ -6,6 +6,10 @@ bar, the search box, the disclaimer and four links back into the site. A reader 
 an act's identifier is one search away from the page they wanted, and search is the useful
 thing here because the address they guessed is the one piece of information the page has.
 
+On a build with a text search, the page also carries a form of its own to it, under one sentence,
+empty however the reader arrived: the address they typed is not a query, and a field prefilled
+with a path would search for the path.
+
 It is the one page that asks not to be indexed. A search result reading "page not found" tells
 a reader nothing about this site, and the page holds no content of its own to be found by.
 
@@ -42,6 +46,16 @@ __all__ = ["not_found_root", "render_not_found"]
 _PATH = "404.html"
 _DEPTH = depth_of(_PATH)
 """The file sits at the site root, so nothing on it climbs a directory first."""
+
+_SEARCH_FORM = (
+    '<form class="stack" role="search" method="get" action="{root}search" '
+    'aria-label="Search the text">\n'
+    '<label for="not-found-q">Or search the text of the watched acts.</label>\n'
+    '<input id="not-found-q" type="search" name="q">\n'
+    '<button type="submit">Search</button>\n'
+    "</form>"
+)
+"""A second search landmark on this page, so it is named apart from the header's."""
 
 _PATH_SAFE = "/%:@!$()*+,;=-._~"
 """RFC 3986 path characters left as written, minus `&` and `'`, which `escape` would rewrite."""
@@ -81,6 +95,8 @@ def render_not_found(site: SiteInputs) -> Html:
         ),
         Html("</ul>"),
     ]
+    if site.search:
+        lines.append(Html(_SEARCH_FORM.format(root=root)))
     return page(
         title="Page not found — emendrix",
         description=(

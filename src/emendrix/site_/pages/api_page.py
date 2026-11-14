@@ -43,6 +43,7 @@ from emendrix.site_.pages.api_prose import (
     MCP,
     NO_ENDPOINT,
     RECORD,
+    SEARCH,
     SNIPPET_TEMPLATE,
     UNCONFIGURED,
 )
@@ -215,7 +216,10 @@ def render_api_page(site: SiteInputs) -> Html:
     lines.extend((Html('<h2 id="layout">Layout</h2>'), _layout(site), _schemas(site)))
     lines.extend((*_prose(FIELDS), *_prose(_REASONS), _methodology(root), *_prose(RECORD)))
     lines.extend(_licence(site.changelogs_url))
-    lines.extend((*_examples(site, base), *_mcp(site)))
+    lines.extend(_examples(site, base))
+    if site.search:
+        lines.extend(_prose(SEARCH))
+    lines.extend(_mcp(site))
     lines.extend(
         (
             Html('<section id="watch-in-ci">'),

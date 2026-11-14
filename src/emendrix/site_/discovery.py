@@ -116,6 +116,11 @@ def robots_txt(site: SiteInputs) -> str:
     a distinct `/account/watch` address, which a crawler would otherwise walk one by one into
     pages that are per reader and never worth indexing. They precede `Allow: /` because a
     first-match parser, Python's `urllib.robotparser` among them, would otherwise stop there.
+
+    `/search` is deliberately not disallowed, on a build with `--search` or without. Every answer
+    under it carries `noindex`, and a crawler can only read that by fetching it: a disallowed URL
+    that something else links can still be listed, address only, because the crawler never
+    learned it should not be. No static page links one, so nothing here points a crawler there.
     """
     lines = ["User-agent: *", *(f"Disallow: {path}" for path in _SERVICE_PREFIXES), "Allow: /"]
     if site.site_url:

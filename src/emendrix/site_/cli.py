@@ -78,6 +78,12 @@ _WATCH_STATE = typer.Option(
     help="The poller's state file; with it the site says when the corpus was last checked.",
 )
 
+_SEARCH = typer.Option(
+    "--search/--no-search",
+    help="A text search answers on this host at /search; the header box submits to it. "
+    "Needs --site-url.",
+)
+
 _COMPARISON_CACHE = typer.Option(
     "--comparison-cache",
     help="Directory the before/after comparisons are kept in between builds. "
@@ -174,6 +180,7 @@ def build(
             help="Link to an account service on this host at /account/; needs --site-url.",
         ),
     ] = False,
+    search: Annotated[bool, _SEARCH] = False,
     watch_state: Annotated[Path | None, _WATCH_STATE] = None,
     comparison_cache: Annotated[Path | None, _COMPARISON_CACHE] = None,
     prune_stale: Annotated[bool, PRUNE] = False,
@@ -207,6 +214,11 @@ def build(
     refused without `--site-url`, because the shell is served under addresses it was not
     written at and its links must start from the site's own root, which only that URL names.
 
+    `--search` says a text search answers under `/search` on the same host: the header's search
+    box becomes a form that submits to it, and the not-found page and the API page say it is
+    there. It is refused without `--site-url` for the same reason, since the not-found page is
+    served under addresses it was not written at and its form must start from the site's root.
+
     `--comparison-cache` is the one flag that changes how long a build takes and not what it
     writes. Every comparison is looked up there by a hash of the algorithm and both texts, an
     entry is used only once it is shown to fit the texts it claims to describe, and whatever is
@@ -228,10 +240,11 @@ def build(
     if prune_stale and prune_dry_run:
         typer.echo("--prune and --prune-dry-run are exclusive", err=True)
         raise typer.Exit(code=2)
-    if accounts and not site_url:
-        # The service's pages are addressed from the site's own root, which only a site URL names.
-        typer.echo("--accounts needs --site-url", err=True)
-        raise typer.Exit(code=2)
+    for name, wanted in (("--accounts", accounts), ("--search", search)):
+        if wanted and not site_url:
+            # Both services' pages are addressed from the site's root, which only its URL names.
+            typer.echo(f"{name} needs --site-url", err=True)
+            raise typer.Exit(code=2)
     if contact and (contact.count("@") != 1 or any(c.isspace() for c in contact)):
         typer.echo(
             f"--contact must be an address with one @ and no spaces; got {contact!r}", err=True
@@ -276,6 +289,7 @@ def build(
         version_dates=version_dates,
         polled=read_polled(watch_state),
         accounts=accounts,
+        search=search,
         registers=registers,
         twin_maps=boundary.twin_maps(read_twin_maps(held) if held is not None else NO_TWIN_MAPS),
     )

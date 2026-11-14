@@ -116,7 +116,7 @@ def test_the_script_prints_the_title_as_text_between_the_label_and_the_kind() ->
     accessible name reads label, title, kind as three words and not one run."""
     script = search_js()
     assert "innerHTML" not in script and "insertAdjacentHTML" not in script
-    body = script.split("function render(matches, searched) {")[1]
+    body = script.split("function render(matches, searched, typed) {")[1]
     assert 'link.textContent = entry.label + " ";' in body
     assert "title.textContent = entry.title;" in body
     assert 'link.appendChild(document.createTextNode(" "));' in body

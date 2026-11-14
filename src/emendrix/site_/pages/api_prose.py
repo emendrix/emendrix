@@ -21,6 +21,7 @@ __all__ = [
     "MCP",
     "NO_ENDPOINT",
     "RECORD",
+    "SEARCH",
     "SNIPPET_TEMPLATE",
     "UNCONFIGURED",
 ]
@@ -157,6 +158,18 @@ give them.
 The server describes itself at `/mcp/server-card`, and the site's `/.well-known/api-catalog`
 names this endpoint and the JSON API.
 """
+
+SEARCH: Final = """
+## search-api Search
+
+A search service answers on this host, live, under `/search/v1/`. `/search/v1/provisions` and
+`/search/v1/changes` take a query `q` and return coordinates, excerpts and links to the pages that
+tell each provision's history and to EUR-Lex; `/search/v1/text` returns one provision's verbatim
+text per call, paged, and never more than one. A `similar` match is a similarity match, not a
+statement that a provision is about the query. Every answer is computed when it is asked for,
+carries `noindex` and is rate limited; none of it is a file of the record.
+"""
+"""Only on a build with `--search`; the MCP server's search tools answer from the same service."""
 
 CLIENTS: Final = """
 A client that takes a URL needs only `{endpoint}`. In Claude Code:

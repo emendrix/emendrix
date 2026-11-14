@@ -158,3 +158,24 @@ def test_no_page_but_the_not_found_page_writes_a_root_relative_reference(site: P
             assert rooted, page
         else:
             assert rooted == [], (page, rooted)
+
+
+def test_with_a_text_search_both_forms_start_from_the_site_urls_path(
+    tmp_path: Path, changelog_repo: Path, site: Path
+) -> None:
+    """The header's form and the page's own, each submitting `q` to `/sub/search` from any
+    address, the page's empty and under its one sentence. Without the flag, neither."""
+    out = build(tmp_path / "site", changelog_repo, "--site-url", SUBPATH, "--search")
+    text = (out / "404.html").read_text(encoding="utf-8")
+    assert re.findall(r'<form [^>]*action="([^"]*)"', text) == ["/sub/search", "/sub/search"]
+    assert '<form id="search" data-root="/sub/" data-text-search role="search"' in text
+    assert (
+        '<form class="stack" role="search" method="get" action="/sub/search" '
+        'aria-label="Search the text">\n'
+        '<label for="not-found-q">Or search the text of the watched acts.</label>\n'
+        '<input id="not-found-q" type="search" name="q">\n'
+    ) in text
+    assert text.index("All watched acts") < text.index("Or search the text")
+    assert "value=" not in text.split('<main id="content">', 1)[1]
+    plain = (site / "404.html").read_text(encoding="utf-8")
+    assert "<form" not in plain and "Or search the text" not in plain

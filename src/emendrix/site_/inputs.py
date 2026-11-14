@@ -122,6 +122,11 @@ class SiteInputs(BaseModel):
         description="Whether an account service answers under `/account/` on this host. Only "
         "set together with a site URL; without it nothing on the site links there.",
     )
+    search: bool = Field(
+        default=False,
+        description="Whether a text search answers under `/search` on this host. Only set "
+        "together with a site URL; without it no page carries a form to it.",
+    )
     substances: SubstanceInputs = Field(
         default_factory=SubstanceInputs,
         description="Every CAS and EC number the shown acts' registers and entry changes carry.",
@@ -131,9 +136,11 @@ class SiteInputs(BaseModel):
     )
 
     @model_validator(mode="after")
-    def _accounts_need_a_site_url(self) -> SiteInputs:
+    def _services_need_a_site_url(self) -> SiteInputs:
         if self.accounts and not self.site_url:
             raise ValueError("accounts needs a site URL: the service's pages are served from it")
+        if self.search and not self.site_url:
+            raise ValueError("search needs a site URL: the not-found form starts from its root")
         return self
 
     @property
@@ -148,6 +155,7 @@ class SiteInputs(BaseModel):
             operator_url=self.operator_url,
             contact=self.contact,
             accounts=self.accounts,
+            search=self.search,
         )
 
     @property
@@ -182,6 +190,7 @@ def collect_site(
     contact: str = "",
     polled: PolledState | None = None,
     accounts: bool = False,
+    search: bool = False,
     eurlex_urls: dict[str, str] | None = None,
     published_urls: Mapping[str, str] | None = None,
     kinds: tuple[tuple[str, int], ...] = (),
@@ -293,6 +302,7 @@ def collect_site(
         contact=contact,
         polled=polled,
         accounts=accounts,
+        search=search,
         version_dates=dates,
         substances=collect_substances(resolved, registers),
         twins=twin_index(twin_maps, resolved),

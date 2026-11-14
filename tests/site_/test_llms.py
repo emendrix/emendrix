@@ -18,7 +18,7 @@ from emendrix.eval_.readme_table import latest_report
 from emendrix.eval_.runner import EvalRun
 from emendrix.site_.inputs import SiteInputs
 from emendrix.site_.llms import LLMS, llms_txt
-from emendrix.site_.pages.api_prose import MCP
+from emendrix.site_.pages.api_prose import MCP, SEARCH
 from eu_pins import OBSERVED_ON
 
 _LINK = re.compile(r"\]\(([^)\s]+)\)")
@@ -109,3 +109,22 @@ def test_it_links_the_server_card_and_both_catalogs(site: Path) -> None:
         assert f"{SITE_URL}/{path}" in targets, path
     assert (site / ".well-known" / "api-catalog").is_file()
     assert (site / ".well-known" / "ai-catalog.json").is_file()
+
+
+def test_with_a_text_search_the_search_paragraph_follows_mcp_named_and_never_linked(
+    site: Path, tmp_path: Path, changelog_repo: Path
+) -> None:
+    """The `/api/` page's own paragraph, without its anchor line. Its endpoints are answered
+    live and `noindex`, so they are named in code spans and no line links one."""
+    text = _text(build(tmp_path / "site", changelog_repo, "--search"))
+    body = " ".join(SEARCH.strip().split("\n", 1)[1].split())
+    flat = " ".join(text.split())
+    assert f"## Search {body}" in flat
+    assert (
+        flat.index("## The MCP server") < flat.index("## Search") < flat.index("## Watch from CI")
+    )
+    for endpoint in ("provisions", "changes", "text"):
+        assert f"`/search/v1/{endpoint}`" in text
+    assert not [link for link in _LINK.findall(text) if "/search" in link]
+    assert "## search-api" not in text
+    assert "## Search" not in _text(site)

@@ -72,6 +72,9 @@ class PageChrome(BaseModel):
     accounts: bool = Field(
         default=False, description="Whether an account service answers under `/account/`."
     )
+    search: bool = Field(
+        default=False, description="Whether a text search answers under `/search` on this host."
+    )
 
 
 _EURLEX: Final = "https://eur-lex.europa.eu/"
@@ -231,7 +234,14 @@ def page(
             Html(f'<script defer src="{root}{SCRIPT}"></script>'),
             Html("</head>"),
             Html("<body>"),
-            nav_links(depth, section, root, accounts=chrome.accounts, substances=substances),
+            nav_links(
+                depth,
+                section,
+                root,
+                accounts=chrome.accounts,
+                substances=substances,
+                search=chrome.search,
+            ),
             Html('<main id="content">'),
             body,
             Html("</main>"),

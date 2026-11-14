@@ -7,13 +7,14 @@ paragraph because there is no footer to carry it.
 
 It adds no description of its own. The summary is `pitch.PITCH`, the section headings and the
 one-line purposes are `take_away.DOORS`, the API's lede and the MCP section are the constants
-`/api/` renders, and the install line is filled by the same three expressions `api_page._mcp`
-uses, so a test can hold the two to one string. The words written here are the headings of the
-link lists and their short notes, which name files and pages and claim nothing measured. Beside
-the pages it links the MCP server's card and the two catalogs under `/.well-known/`, whose
-addresses are `wellknown`'s constants. The
-MCP section reaches here whole, so the contract test that holds its tool sentence to the
-server's registered tools holds this file too.
+`/api/` renders, and the install line is filled by the same three expressions `api_page._mcp` uses,
+so a test can hold the two to one string. On a build with `--search` the `/api/` page's Search
+paragraph follows the MCP section, naming the search endpoints without linking them. The words
+written here are the headings of the link lists and their short notes, which name files and pages
+and claim nothing measured. Beside the pages it links the MCP server's card and the two catalogs
+under `/.well-known/`, whose addresses are `wellknown`'s constants. The MCP section reaches here
+whole, so the contract test that holds its tool sentence to the server's registered tools holds
+this file too.
 
 Every link is absolute, built with `head.canonical_url`, because the file is read off the site
 by an agent with no page to resolve a relative address against. So, like the sitemap,
@@ -33,7 +34,7 @@ from emendrix import DISCLAIMER
 from emendrix.site_.api_files import API_ROOT, CATALOGUE
 from emendrix.site_.head import canonical_url
 from emendrix.site_.inputs import SiteInputs
-from emendrix.site_.pages.api_prose import CLIENTS, LEDE, MCP
+from emendrix.site_.pages.api_prose import CLIENTS, LEDE, MCP, SEARCH
 from emendrix.site_.pages.take_away import DOORS
 from emendrix.site_.pitch import PITCH
 from emendrix.site_.substance_api import SUBSTANCES
@@ -46,8 +47,9 @@ LLMS: Final = "llms.txt"
 """Where the builder writes the file: the site root, which is where an agent looks for it."""
 
 _MCP_HEADING: Final = "## mcp The MCP server"
-"""The anchor-carrying first line of `MCP`, which only `api_page._prose` reads; the file gives
-the section a heading of its own."""
+_SEARCH_HEADING: Final = "## search-api Search"
+"""The anchor-carrying first lines of `MCP` and `SEARCH`, which only `api_page._prose` reads;
+the file gives each section a heading of its own."""
 
 _UNCONFIGURED: Final = (
     "llms.txt links are absolute, so writing it needs a site URL; "
@@ -59,15 +61,20 @@ def _link(site_url: str, name: str, path: str, note: str) -> str:
     return f"- [{name}]({canonical_url(site_url, path)}): {note}"
 
 
+def _body(prose: str, heading: str) -> str:
+    """A section of `/api/` without the heading line only that page reads."""
+    body = prose.strip()
+    if not body.startswith(heading):
+        raise ValueError(f"the section no longer opens with {heading!r}")
+    return body.removeprefix(heading).strip()
+
+
 def _mcp(site_url: str) -> str:
     """The MCP section of `/api/`, its install lines filled exactly as that page fills them."""
     endpoint = canonical_url(site_url, "mcp")
     config = json.dumps({"mcpServers": {"emendrix": {"type": "http", "url": endpoint}}}, indent=2)
     clients = CLIENTS.replace("{endpoint}", endpoint).replace("{config}", indent(config, "    "))
-    body = MCP.strip()
-    if not body.startswith(_MCP_HEADING):
-        raise ValueError(f"the MCP section no longer opens with {_MCP_HEADING!r}")
-    return f"{body.removeprefix(_MCP_HEADING).strip()}\n\n{clients.strip()}"
+    return f"{_body(MCP, _MCP_HEADING)}\n\n{clients.strip()}"
 
 
 def llms_txt(site: SiteInputs) -> str:
@@ -76,6 +83,9 @@ def llms_txt(site: SiteInputs) -> str:
         raise ValueError(_UNCONFIGURED)
     url = site.site_url
     files, mcp, ci = DOORS
+    # Named, never linked: a search URL is answered live and `noindex`, and no static file
+    # hands one out.
+    search = ("## Search", _body(SEARCH, _SEARCH_HEADING)) if site.search else ()
     ai: tuple[str, ...] = ()
     if ai_catalog(site) is not None:
         ai = (_link(url, "AI catalog", AI_CATALOG, "AI Catalog listing the MCP server card"),)
@@ -115,6 +125,7 @@ def llms_txt(site: SiteInputs) -> str:
                 ),
             )
         ),
+        *search,
         f"## {ci.name}",
         "\n".join(
             (

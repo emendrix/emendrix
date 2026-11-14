@@ -265,13 +265,15 @@ def test_the_script_moves_the_highlight_by_key() -> None:
 def test_a_search_that_finds_nothing_says_so_on_screen_as_well_as_aloud() -> None:
     """The status region is off-screen, so a sighted reader once saw an empty panel. The words
     are now a row in the list too, one that is not an option, so the arrow keys and the
-    combobox's expanded state still see no options at all."""
+    combobox's expanded state still see no options at all. The expanded state counts the rows
+    that are options, so on a site with a text search, whose row follows "No results", the list
+    is open on exactly that one."""
     script = search_js()
     assert 'empty.className = "empty"' in script
     assert 'empty.setAttribute("role", "presentation")' in script
     assert "empty.textContent = counted(0)" in script
     assert "results.appendChild(empty)" in script
-    assert 'input.setAttribute("aria-expanded", matches.length === 0 ? "false" : "true")' in script
+    assert 'input.setAttribute("aria-expanded", options.length === 0 ? "false" : "true")' in script
 
 
 def test_every_kind_the_index_emits_has_a_word_on_screen() -> None:

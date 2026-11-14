@@ -18,11 +18,11 @@
 <meta property="og:image:alt" content="emendrix: provision-level changelogs for EU legislation">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../style.01dbaca0.css">
-<script defer src="../search.9ab649e2.js"></script>
+<link rel="stylesheet" href="../style.051d8e2e.css">
+<script defer src="../search.29fae36d.js"></script>
 </head>
 <body>
-<a class="skip" href="#content">Skip to content</a><header class="bar"><a class="wordmark" href="../">emendrix</a><nav aria-label="Site"><a href="../acts/">All acts</a> <a href="../amendments/">Amending acts</a> <a href="../dates/">Dates ahead</a> <a href="../methodology/">Methodology</a> <a href="../about/">About</a> <a href="../feeds/">Feeds</a> <a href="../api/" aria-current="page">API</a></nav><div id="search" data-root="../"></div><a class="account" href="../account/">Account</a></header>
+<a class="skip" href="#content">Skip to content</a><header class="bar"><a class="wordmark" href="../">emendrix</a><nav aria-label="Site"><a href="../acts/">All acts</a> <a href="../amendments/">Amending acts</a> <a href="../dates/">Dates ahead</a> <a href="../methodology/">Methodology</a> <a href="../about/">About</a> <a href="../feeds/">Feeds</a> <a href="../api/" aria-current="page">API</a></nav><form id="search" data-root="../" data-text-search role="search" method="get" action="../search"><label class="visually-hidden" for="search-q">Search the text</label><input id="search-q" type="search" name="q" placeholder="Search the text…"></form><a class="account" href="../account/">Account</a></header>
 <main id="content">
 <header class="masthead masthead--prose">
 <nav class="trail" aria-label="Breadcrumb"><ol><li><a href="../">emendrix</a></li><li aria-current="page">The JSON API</li></ol></nav>
@@ -75,6 +75,8 @@
 <p>The newest change to <code>AR 1</code> of <code>32017R0745</code>:</p>
 <div class="scroll"><pre>curl -fsSL https://example.invalid/site/api/v1/eu/32017R0745/index.json \
   | jq &#x27;.provisions[&quot;AR 1&quot;][0]&#x27;</pre></div>
+<h2 id="search-api">Search</h2>
+<p>A search service answers on this host, live, under <code>/search/v1/</code>. <code>/search/v1/provisions</code> and <code>/search/v1/changes</code> take a query <code>q</code> and return coordinates, excerpts and links to the pages that tell each provision&#x27;s history and to EUR-Lex; <code>/search/v1/text</code> returns one provision&#x27;s verbatim text per call, paged, and never more than one. A <code>similar</code> match is a similarity match, not a statement that a provision is about the query. Every answer is computed when it is asked for, carries <code>noindex</code> and is rate limited; none of it is a file of the record.</p>
 <h2 id="mcp">The MCP server</h2>
 <p>The same record, for a model: a read-only MCP server at <code>/mcp</code>, answering streamable HTTP with one JSON response per request, with no session, no key and no account. Its twelve tools are <code>list_acts</code>, <code>find_provisions</code>, <code>changes_since</code>, <code>provision_history</code>, <code>get_change</code>, <code>get_event</code>, <code>list_disputed</code>, <code>find_substance</code>, <code>search_provisions</code>, <code>search_changes</code>, <code>provision_text</code> and <code>provision_twins</code>, and its four resources <code>emendrix://acts</code>, <code>emendrix://acts/{act}</code>, <code>emendrix://changes/{act}/{version}/{location}</code> and <code>emendrix://methodology</code>. Every result carries the disclaimer and the file each fact was read from, with that file&#x27;s <code>sha256</code>.</p>
 <p>It searches the stored provision texts and the change records by meaning and by words, returning coordinates, excerpts and links; <code>provision_text</code> returns one provision&#x27;s verbatim text per call, and <code>provision_twins</code> names the provision of a sister act that is textually similar, which is not to say equivalent. A <code>similar</code> match is a similarity match, not a statement that a provision is about the query. It decides nothing: it does not interpret law, and it resolves no free reference beyond an act&#x27;s name followed by a provision, such as <code>Article 10(9)</code>. Name an act by its key and a provision by its canonical location, as <code>list_acts</code>, <code>find_provisions</code> and the search results give them.</p>

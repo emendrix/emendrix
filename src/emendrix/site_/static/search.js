@@ -1,7 +1,15 @@
 // The one script on the site: client-side search over the prebuilt index.
 // Without JavaScript this file never runs and the site stays fully navigable;
-// the #search container is empty until this fills it. No cookies, no storage,
-// no requests except the two index fetches, relative to the page.
+// the #search container is empty until this fills it, or, on a site with a text
+// search, is a form whose own field submits to it. No cookies, no storage, no
+// requests except the two index fetches, relative to the page.
+//
+// Where #search is that form and carries dataset.textSearch, the script adopts
+// its field rather than adding one, and every list it shows ends with a row
+// leading to the text search for the query, "No results" included. That row is
+// a link built from the form's own action, so following it is navigation the
+// reader chose and not a request this script makes, and Enter with no row
+// highlighted is left to the browser, which submits the form.
 //
 // The second index holds every CAS, EC and Index number an entry prints, and is
 // fetched only when it can answer: for a query that opens with a digit, or from
@@ -17,9 +25,9 @@
 // aria-controls, says whether it is open through aria-expanded, and names the
 // highlighted row through aria-activedescendant. ArrowDown, ArrowUp, Home and
 // End move the highlight; Enter opens it; Escape empties the box and closes the
-// list. Enter with nothing highlighted still opens the first row, which is now a
-// row the reader has been told about: the status line has already announced how
-// many results there are.
+// list. Without a text search, Enter with nothing highlighted still opens the
+// first row, which is now a row the reader has been told about: the status line
+// has already announced how many results there are.
 //
 // Every row is a plain link, so the mouse path never depended on any of the key
 // handling above and still does not: middle-click, copy address and open in a new
@@ -93,10 +101,13 @@ function readIdentifier(text) {
   if (!container) return;
   var root = container.dataset.root || "";
   var numbers = container.dataset.substances !== undefined;
+  var textSearch = container.tagName === "FORM" && container.dataset.textSearch !== undefined;
 
-  var input = document.createElement("input");
+  var adopted = container.tagName === "FORM" ? container.querySelector("input") : null;
+  var input = adopted || document.createElement("input");
   input.type = "search";
   var asked = numbers ? "Find an act, provision or CAS or EC number" : "Find an act or provision";
+  if (textSearch) asked += ", or search the text";
   input.placeholder = asked + "…";
   input.setAttribute("aria-label", asked);
   input.setAttribute("role", "combobox");
@@ -115,7 +126,7 @@ function readIdentifier(text) {
   status.setAttribute("role", "status");
   status.setAttribute("aria-live", "polite");
   status.setAttribute("aria-atomic", "true");
-  container.appendChild(input);
+  if (!adopted) container.appendChild(input);
   container.appendChild(results);
   container.appendChild(status);
 
@@ -187,9 +198,24 @@ function readIdentifier(text) {
     return total === 1 ? "1 result" : total + " results";
   }
 
+  // The last row of every list on a site with a text search: the same query, sent
+  // where the form would send it.
+  function textOption(typed, at) {
+    var item = document.createElement("li");
+    item.id = "search-option-" + at;
+    item.setAttribute("role", "option");
+    item.setAttribute("aria-selected", "false");
+    var link = document.createElement("a");
+    link.href = container.getAttribute("action") + "?" + new URLSearchParams({ q: typed });
+    link.textContent = "Search the text for \u201c" + typed + "\u201d";
+    item.appendChild(link);
+    return item;
+  }
+
   // `searched` is false where no query was run at all, which is a different thing
-  // from a query that found nothing and must not be announced as one.
-  function render(matches, searched) {
+  // from a query that found nothing and must not be announced as one. `typed` is
+  // the query as typed, for the text search row.
+  function render(matches, searched, typed) {
     results.textContent = "";
     options = [];
     active = -1;
@@ -226,8 +252,13 @@ function readIdentifier(text) {
       empty.textContent = counted(0);
       results.appendChild(empty);
     }
+    if (searched && textSearch) {
+      var text = textOption(typed, matches.length);
+      results.appendChild(text);
+      options.push(text);
+    }
     results.hidden = !searched && matches.length === 0;
-    input.setAttribute("aria-expanded", matches.length === 0 ? "false" : "true");
+    input.setAttribute("aria-expanded", options.length === 0 ? "false" : "true");
     status.textContent = searched ? counted(matches.length) : "";
   }
 
@@ -276,7 +307,8 @@ function readIdentifier(text) {
       scored.sort(function (a, b) {
         return a[0] - b[0] || a[1].label.localeCompare(b[1].label);
       });
-      render(scored.slice(0, 12).map(function (pair) { return pair[1]; }), true);
+      var shown = scored.slice(0, 12).map(function (pair) { return pair[1]; });
+      render(shown, true, query.trim());
     });
   }
 
@@ -288,6 +320,7 @@ function readIdentifier(text) {
     // preventDefault throughout: the caret would otherwise jump to an end of the
     // query on every arrow key, and Enter would submit whatever encloses the box.
     if (event.key === "Enter") {
+      if (textSearch && active < 0) return;
       event.preventDefault();
       follow(options[active < 0 ? 0 : active]);
     } else if (event.key === "ArrowDown") {

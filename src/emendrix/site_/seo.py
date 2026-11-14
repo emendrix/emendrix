@@ -16,11 +16,13 @@ escapes, which keeps the document valid JSON and cannot break out of the element
 rather than compact separators, because the published tree is diffed in git and reviewed as a
 golden; Python dicts are insertion-ordered, so the bytes are deterministic without sorting keys.
 
-Nothing is declared that the inputs do not hold. **No `SearchAction` on the `WebSite`**, because
-the search runs in the reader's browser over a prebuilt index and there is no `?q=` route to
-hand anyone; a search endpoint that does not exist would be a false claim in a machine-readable
-field. Every breadcrumb is derived from the URL trail itself, so no page invents a rung its own
-address does not carry, and no type is claimed for a thing schema.org has no honest type for.
+Nothing is declared that the inputs do not hold. **No `SearchAction` on the `WebSite`**, even on a
+build with `--search`, where a `/search?q=` route does answer: the markup's one consumer was
+Google's sitelinks search box, which Google retired in 2024, so declaring it would promise a
+feature nothing renders, and it would hand a search engine a search URL to fetch, which the site
+keeps out of every static file. Every breadcrumb is derived from the URL trail itself, so no page
+invents a rung its own address does not carry, and no type is claimed for a thing schema.org has no
+honest type for.
 """
 
 from __future__ import annotations

@@ -1,10 +1,11 @@
 """Forms: fields, buttons, checkbox rows, a notice box and a list table.
 
-After `pages` in the cascade and relied on by nothing before it. No page this package writes
-holds a form; these rules are here for the pages an account service renders into the account
-shell, which link this stylesheet and nothing else, so the service's pages and the site share
-one look without the service carrying a sheet of its own. Every colour is a token, so both
-schemes are answered by the palette.
+After `pages` in the cascade and relied on by nothing before it. These rules are here for the pages
+an account or search service renders into the account shell, which link this stylesheet and nothing
+else, so the service's pages and the site share one look without the service carrying a sheet of
+its own. The one form this package writes in a page's body is the not-found page's text search, on
+a build with `--search`, and it uses these rules too. Every colour is a token, so both schemes are
+answered by the palette.
 
 Three decisions follow the palette's own rules. A field's border is `--edge`, not `--rule`,
 because the extent of a form control is the information and `--edge` is the line colour held
@@ -13,6 +14,10 @@ in both schemes, and a destructive one is the alert colour in the same way. A no
 panel with an `--edge` border and a coloured rule at its start, because `--notice` belongs to
 the not-legal-advice block alone; an alert notice takes the alert's tint and colour, and says
 what it is in words as well, since colour is never the only carrier of meaning.
+
+A search field is styled only inside a `form.stack`, because the header's search box is an
+`input[type="search"]` too, laid out by `base`'s `#search` rules, and this rule's block display
+and top margin would reach it.
 
 The bordered button is `.secondary` rather than `.quiet`, because `.quiet` already names the
 gathered section of an event page and its margin would reach a button of that name.
@@ -34,7 +39,7 @@ form.stack { display: grid; gap: var(--space-3); max-width: var(--measure);
 form.stack > * { margin: 0; }
 label { display: block; font-weight: 600; font-size: var(--text-meta); }
 label .hint { display: block; font-weight: 400; color: var(--muted); }
-input[type="email"], input[type="text"], select {
+input[type="email"], input[type="text"], form.stack input[type="search"], select {
   display: block;
   width: 100%;
   max-width: var(--measure);
@@ -46,7 +51,8 @@ input[type="email"], input[type="text"], select {
   color: var(--fg);
   font: 400 var(--text-body)/1.4 var(--sans);
 }
-input[type="email"]:focus-visible, input[type="text"]:focus-visible, select:focus-visible
+input[type="email"]:focus-visible, input[type="text"]:focus-visible,
+form.stack input[type="search"]:focus-visible, select:focus-visible
   { outline: 3px solid var(--link); outline-offset: 1px; }
 button, .button {
   display: inline-block;

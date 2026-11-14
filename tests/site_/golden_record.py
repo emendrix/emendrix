@@ -1196,4 +1196,24 @@ the server searches the stored texts and the change records, returns one provisi
 call and names a textually similar twin, where it said the server cannot search law text.
 **No `id=` moved or went**, no `<title>` or description did, and no measured figure moved.
 Every other file is byte-identical.
+
+Read again on 2026-11-14, later the same day, when the golden began to be built with `--search`,
+which says a text search answers under `/search` on the same host. Every one of the 94 HTML files
+moved by its header: the search mount, an empty `<div id="search">`, is now a `GET` form to
+`<root>search` with `role="search"`, `data-text-search`, a visually hidden label and a field
+`id="search-q"` named `q`, 208 bytes plus the page's root written once more, so 208 at the root,
+211, 214 and 217 one, two and three directories down, and 214 on `404.html` and
+`account-shell.html`, whose root is the site URL's path `/site/`. Beyond the header,
+`404.html` grew from 3 632 to 4 112 bytes by a second form after its links, under the sentence
+`Or search the text of the watched acts.`; `api/index.html` from 16 731 to 17 621 by the Search
+paragraph, `id="search-api"`, before the MCP section, naming `/search/v1/provisions`,
+`/search/v1/changes` and `/search/v1/text`; `llms.txt` from 4 322 to 4 887 by that paragraph as
+its own section after the MCP server's; and `account-shell.html` from 1 656 to 1 870. The script
+moved from `search.9ab649e2.js` to `search.29fae36d.js`, adopting the form's field and ending its
+list with a row to the text search, and the stylesheet from `style.01dbaca0.css` to
+`style.051d8e2e.css`, styling a search field inside a stacked form; `_LARGEST_PAGE` moved by 217.
+**No `id=` moved or went**: three are new, `search-q`, `not-found-q` and `search-api`. No
+`<title>` or description moved, no static file links a search URL, and no measured figure
+moved. Every feed, every sitemap, `robots.txt`, both search files, the catalogue, the substance
+files, the schemas, the fonts, `icon.svg` and `og.png` are byte-identical.
 """

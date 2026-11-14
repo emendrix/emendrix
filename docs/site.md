@@ -1127,6 +1127,47 @@ watched acts and their item rows, settings sections with choice cards and option
 lines, the danger zone, the first-visit steps, the `On` and `Off` words, a `textarea`, a `.back`
 link and the `.button.small` and `.button.quiet` variants.
 
+## `--search`: the header box as a form to the text search
+
+A search service, if a deployment runs one, answers under `/search` on the same host as the site:
+a page at `/search` and a JSON API under `/search/v1/`, both described in the service's own
+documentation. The static site cannot know that, so a build says it with `--search`, which is off
+by default and refused without `--site-url`, because the not-found page is served under whatever
+address a reader typed and its form must start from the site's own root. Without the flag no file
+carries a search form, `data-text-search` or a `/search/v1/` path. With it:
+
+- **The header's search mount is a form.** On every page, and in `account-shell.html`, the empty
+  `<div id="search">` becomes `<form id="search" ... data-text-search role="search" method="get"
+  action="<root>search">` holding a visually hidden label and `<input type="search" name="q">`,
+  so the box searches the text without JavaScript. The form is the mount rather than a wrapper
+  around it, so the sheet's `#search` rules lay out the same one field either way. Under the
+  account shell the service's pages drop the script, so the form is what works there.
+- **The script adopts the form's field** instead of adding its own, keeps the name search it has
+  always run, and ends every list it shows, `No results` included, with one more option, `Search
+  the text for "<query>"`, a link to the form's action with the query. A query under two
+  characters shows no list and so no such row. `Enter` with no row highlighted is left to the
+  browser, which submits the form; with a row highlighted it opens that row, as before. The row
+  exists only in the live page, built by the script from the form's action, so the script still
+  makes no request but the two index fetches and no static file carries a search URL.
+- **The not-found page** carries a second form to the same place, empty, under the sentence `Or
+  search the text of the watched acts.` and named apart from the header's by its `aria-label`.
+- **The `/api/` page and `llms.txt`** carry a short Search paragraph, before the MCP section on
+  the page and as its own section after the MCP server's in the file, naming
+  `/search/v1/provisions`, `/search/v1/changes` and `/search/v1/text`, saying the answers are live
+  and `noindex`, and that text comes one provision per call. The endpoints are named, never
+  linked.
+
+The guardrails hold with the flag and without it, and `tests/site_/test_search_flag.py` holds
+them over two built trees. **A search URL is never linked from a static file**: the only way a
+static page reaches one is a form a reader submits. **No sitemap lists one.** **`robots.txt` does
+not disallow `/search`**, and that is deliberate: every answer under it carries `noindex`, which a
+crawler only reads by fetching it, while a disallowed address that something elsewhere links can
+still be listed by its address alone. **No page declares a `SearchAction`**: its one consumer was
+Google's sitelinks search box, retired in 2024, so the markup would promise nothing and would
+hand a crawler a search URL. The stylesheet styles a search field inside a `form.stack`, which
+the not-found page's form and the service's search page share; the header's field keeps its own
+`#search` rules.
+
 ## `--comparison-cache`: the one flag that changes speed and not output
 
 Almost all of a build's time is the before/after comparisons the change pages show: a word diff

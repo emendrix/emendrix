@@ -35,6 +35,7 @@ def nav_links(
     *,
     accounts: bool = False,
     substances: bool = False,
+    search: bool = False,
 ) -> Html:
     """The header bar: a skip link, the wordmark, the seven destinations and the search mount.
 
@@ -68,6 +69,13 @@ def nav_links(
     fetch the substance index on the first keystroke rather than only for a query that opens
     with a digit: on a page about table entries, a name typed into the box is as likely to be a
     substance's as an act's. Every other page carries no attribute and its bar is unchanged.
+
+    With `search`, the mount is itself a `GET` form to the text search under `<root>search`,
+    holding a labelled field named `q`, so the box searches without JavaScript; it carries
+    `data-text-search`, which tells the script to adopt that field and to offer the text search
+    as the last row of its list. The form is the mount rather than a wrapper around it, so the
+    sheet's `#search` rules lay out the one field either way. The address appears only as the
+    form's action: no static page links a search URL, which is always answered `noindex`.
     """
     root = up(depth) if root is None else root
     current = ' aria-current="page"'
@@ -77,11 +85,22 @@ def nav_links(
     )
     account = account_link(root) if accounts else ""
     flag = " data-substances" if substances else ""
+    mount = (
+        _search_form(root, flag) if search else f'<div id="search" data-root="{root}"{flag}></div>'
+    )
     return Html(
         f'<a class="skip" href="#content">Skip to content</a>'
         f'<header class="bar"><a class="wordmark" href="{root or "./"}">emendrix</a>'
-        f'<nav aria-label="Site">{links}</nav>'
-        f'<div id="search" data-root="{root}"{flag}></div>{account}</header>'
+        f'<nav aria-label="Site">{links}</nav>{mount}{account}</header>'
+    )
+
+
+def _search_form(root: str, flag: str) -> str:
+    return (
+        f'<form id="search" data-root="{root}"{flag} data-text-search role="search" '
+        f'method="get" action="{root}search">'
+        '<label class="visually-hidden" for="search-q">Search the text</label>'
+        '<input id="search-q" type="search" name="q" placeholder="Search the text…"></form>'
     )
 
 

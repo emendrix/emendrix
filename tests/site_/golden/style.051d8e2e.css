@@ -574,7 +574,7 @@ form.stack { display: grid; gap: var(--space-3); max-width: var(--measure);
 form.stack > * { margin: 0; }
 label { display: block; font-weight: 600; font-size: var(--text-meta); }
 label .hint { display: block; font-weight: 400; color: var(--muted); }
-input[type="email"], input[type="text"], select {
+input[type="email"], input[type="text"], form.stack input[type="search"], select {
   display: block;
   width: 100%;
   max-width: var(--measure);
@@ -586,7 +586,8 @@ input[type="email"], input[type="text"], select {
   color: var(--fg);
   font: 400 var(--text-body)/1.4 var(--sans);
 }
-input[type="email"]:focus-visible, input[type="text"]:focus-visible, select:focus-visible
+input[type="email"]:focus-visible, input[type="text"]:focus-visible,
+form.stack input[type="search"]:focus-visible, select:focus-visible
   { outline: 3px solid var(--link); outline-offset: 1px; }
 button, .button {
   display: inline-block;
