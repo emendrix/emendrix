@@ -53,7 +53,7 @@ secret types and never print.
 | `SECRET_KEY` | everything | base64 of at least 32 bytes; the root of every signed token. Changing it signs everyone out and voids every unsubscribe link |
 | `CHANGELOGS` | `load`, `tick` | the changelogs repository's directory, read-only |
 | `CATALOGUE` | `load`, `tick` | a built site's `api/v1/catalogue.json` |
-| `SHELL` | `serve` | a built site's `account-shell.html`, which every page fills |
+| `SHELL` | `serve`, `search serve` | a built site's `account-shell.html`, which every page fills |
 | `PRIVACY_NOTICE` | sign-up | the operator's privacy notice as an HTML fragment (`docs/privacy-notice.template.html`); without it sign-up refuses |
 | `SIGNUP_OPEN` | | `false` refuses new addresses; sign-in keeps working. Default `true` |
 | `SIGNUP_ALLOWLIST` | | comma-separated addresses that may sign up while sign-up is closed |
@@ -62,13 +62,13 @@ secret types and never print.
 | `MAIL_FROM` | `mail drain`, `tick` | the `From` of every email, as `Name <address>` |
 | `OPERATOR_EMAIL` | `status --email` | where the status block goes |
 | `WEBHOOK_SECRET` | the provider hook | the path secret of `/u/hooks/scaleway/<secret>`; unset, the route answers 404 |
-| `CLIENT_IP_HEADER` | `serve` | a single-value request header the proxy sets, naming the client address; trusted as given, so only the proxy may reach the service. Unset, the peer address |
+| `CLIENT_IP_HEADER` | `serve`, `search serve` | a single-value request header the proxy sets, naming the client address; trusted as given, so only the proxy may reach the service. Unset, the peer address |
 | `TIMEZONE`, `DIGEST_HOUR` | `digest`, `tick` | when daily and weekly digests fall due; default `Europe/Brussels` and `7` |
 | `BACKUP_TARGET` | `backup ship` | `user@host:directory` or `user@host:port:directory`, reached over SFTP |
 | `BACKUP_SSH_KEY` | `backup ship` | the private key file the upload logs in with |
 | `BACKUP_KNOWN_HOSTS` | `backup ship` | a known-hosts file listing the storage host's key; for a port other than 22 the host is written `[host]:port` |
 | `BACKUP_AGE_RECIPIENT` | `backup ship` | the `age` public key (`age1...`) every backup is encrypted to |
-| `BIND`, `PORT` | `serve` | the listener; default `0.0.0.0` and `8000` |
+| `BIND`, `PORT` | `serve`, `search serve` | the listener; default `0.0.0.0` and `8000` |
 | `TEXT_STORE` | `search index` | the text store's directory (the one `emendrix texts build` writes), read-only |
 | `EMBEDDER_URL` | `search index`, `search serve` | the embedder's base address, `http` or `https` with no query and no trailing slash. Unset, search is keyword-only and nothing is embedded |
 | `EMBEDDER_API` | `search index`, `search serve` | `c1` (default) posts to `<base>/embed` with a prompt name; `openai` posts to `<base>/v1/embeddings` with the prompt written into each text and normalises the vectors itself |
@@ -86,6 +86,8 @@ address, a token or a request body.
 | Command | What it does | Marker counts |
 |---|---|---|
 | `serve` | the web process: `/account/`, `/u/`, `/healthz`, `/readyz` | |
+| `search index [--rebuild] [--act corpus:key] [--embed-limit N]` | fills the search index from the text store, the record and the embedder; purges logged queries older than 90 days | `versions_added`, `trees_added`, `texts_added`, `change_docs`, `embedded`, `left`, `failed`, `truncated`, `purged_queries` |
+| `search serve` | the search process: the JSON API under `/search/v1/`, `/healthz`, `/readyz`; no account route | |
 | `migrate` | creates or upgrades the four schemas to the current revision (`0003`) | `head` |
 | `load [--rebuild]` | reads the published record into `content`; `--rebuild` empties it first | `upserted`, `removed`, `skipped`, `unsettled` |
 | `notify` | judges each new event once and writes what it owes each watchlist; queues instant email | `announced`, `eligible`, `deferred`, `matches`, `deliveries`, `failed` |
@@ -118,6 +120,24 @@ or `load --rebuild` removes it.
 `tick` needs `CHANGELOGS`, `CATALOGUE`, `LIVE_SINCE` and complete SMTP settings. `/healthz` says
 the process is up; `/readyz` says the database answers, the schema is current and the shell
 reads. Neither is meant to be proxied.
+
+`search serve` is a second web process from the same image, with no account route, session,
+form or mail. It answers `GET /search/v1/provisions?q=&act=&in_force_on=&limit=&cursor=`,
+`GET /search/v1/changes?q=&act=&since=&limit=&cursor=` and
+`GET /search/v1/text?act=&location=&version=&at=&offset=&max_chars=` (one provision's text,
+paged; never more than one). `q` is 1 to 200 characters, `limit` 1 to 25 (default 10),
+`max_chars` 1 to 50,000 (default 8,000), dates `YYYY-MM-DD`; anything else is a `422` whose
+JSON body is one sentence and the disclaimer. Every answer carries `X-Robots-Tag: noindex`; a
+successful API answer carries `Cache-Control: public, max-age=300`, because no answer depends on
+who asked, and every other answer `private, no-store`. Each client address (`CLIENT_IP_HEADER`)
+may ask 60 times a minute; beyond that the answer is `429` with `Retry-After`. Each answered
+search, not a text lookup, appends one row to `search.queries`: the day, the surface
+(`mcp` when the request carries `X-Emendrix-Surface: mcp`, else `api`), the kind, the query
+normalised (NFKC, case-folded, whitespace collapsed, cut at 200) and the number of results on
+the page served. No address, account or other header is kept, and a log that fails never fails
+the search. It may connect as a login role in `emendrix_search_reader`; that role cannot read
+the migration ledger in `notify`, so its `/readyz` says the database answers and every `content`
+and `search` table is there and usable (and the shell reads), rather than naming the revision.
 
 ## Three ways to deploy it
 

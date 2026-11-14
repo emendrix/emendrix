@@ -1,4 +1,8 @@
-"""`emendrix-service search`: the commands that build and serve search."""
+"""`emendrix-service search`: the commands that build and serve search.
+
+`serve` runs the search process, a second listener beside the account service, which needs
+no text store: it reads the index in the database, and embeds only the query.
+"""
 
 from __future__ import annotations
 
@@ -8,6 +12,7 @@ from typing import Annotated
 import anyio
 import typer
 
+from emendrix_service.app import serve_search
 from emendrix_service.clock import SystemClock
 from emendrix_service.db import COMMAND_POOL, Db
 from emendrix_service.log import marker
@@ -15,12 +20,12 @@ from emendrix_service.search.embedder import embedder_for
 from emendrix_service.search.index import IndexCounts, index_once
 from emendrix_service.settings import load_settings, require
 
-__all__ = ["app", "index", "parse_act"]
+__all__ = ["app", "index", "parse_act", "serve"]
 
 app = typer.Typer(
     no_args_is_help=True,
     add_completion=False,
-    help="Search over the stored law and the change record: building its index.",
+    help="Search over the stored law and the change record: building its index and serving it.",
 )
 
 
@@ -83,3 +88,15 @@ def index(
     marker("search index", status=counts.status, embedder=name, **fields)
     if counts.status == "failed":
         raise typer.Exit(1)
+
+
+@app.command("serve")
+def serve() -> None:
+    """Run the search process (the JSON API under /search/v1/) until it is stopped."""
+    settings = load_settings()
+    require(settings, "site_url")
+    if settings.embedder_url is None:
+        logging.getLogger(__name__).warning(
+            "no embedder address is set; every search answers keyword-only"
+        )
+    serve_search(settings)

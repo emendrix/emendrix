@@ -52,6 +52,15 @@
 
 name: emendrix
 
+# What search reads beside the account settings: where the embedder answers, and which model
+# and revision every vector is filed under. Unset, search is keyword-only.
+x-search-environment: &search-environment
+  EMENDRIX_SERVICE_EMBEDDER_URL: "${EMENDRIX_SERVICE_EMBEDDER_URL:-}"
+  EMENDRIX_SERVICE_EMBEDDER_API: "${EMENDRIX_SERVICE_EMBEDDER_API:-}"
+  EMENDRIX_SERVICE_EMBEDDER_MODEL: "${EMENDRIX_SERVICE_EMBEDDER_MODEL:-}"
+  EMENDRIX_SERVICE_EMBEDDER_REVISION: "${EMENDRIX_SERVICE_EMBEDDER_REVISION:-}"
+  EMENDRIX_SERVICE_EMBEDDER_KEY: "${EMENDRIX_SERVICE_EMBEDDER_KEY:-}"
+
 services:
   web:
     # Pinned by manifest-list digest for the reason `deploy/Dockerfile`'s header gives: a tag
@@ -106,6 +115,9 @@ services:
       EMENDRIX_MCP_CHANGELOGS: /srv/changelogs
       EMENDRIX_MCP_CATALOGUE: /srv/site/api/v1/catalogue.json
       EMENDRIX_MCP_ALLOWED_HOSTS: "${EMENDRIX_PUBLIC_HOST:?set EMENDRIX_PUBLIC_HOST in deploy/.env (see .env.example)},localhost:8080"
+      # The search process the search tools ask; it runs under the profile `accounts`, and
+      # without it those tools answer that search is unavailable.
+      EMENDRIX_MCP_SEARCH_URL: http://search:8000
     volumes:
       - changelogs:/srv/changelogs:ro
       - site:/srv/site:ro
@@ -140,7 +152,8 @@ services:
   # computation beside the changelogs, on a volume of its own. Run after the poller, from the
   # same image. It writes nothing outside the store, commits nothing and calls no model; the
   # cache it reads is the poller's, so a version the poller just fetched costs no second fetch.
-  # The `texts` volume is mounted here and nowhere else: no web-facing service may serve it.
+  # The `texts` volume is mounted here and, read-only, in `account-job` for `search index`;
+  # no web-facing service mounts it, so none may serve it.
   texts:
     image: ghcr.io/emendrix/emendrix:0.1.0
     environment:
@@ -281,18 +294,48 @@ services:
         condition: service_healthy
 
   # The service's commands, one run at a time: `tick`, `retention`, `status --email`,
-  # `backup ship`, `migrate`, `load`. The default command prints the list rather than starting a
-  # second web process. The dump the backup line writes is read from `backups`.
+  # `backup ship`, `migrate`, `load`, `search index`. The default command prints the list
+  # rather than starting a second web process. The dump the backup line writes is read from
+  # `backups`; `search index` reads the text store from `texts`.
   account-job:
     profiles: ["accounts"]
     image: ghcr.io/emendrix/emendrix-service:0.1.0
     command: ["--help"]
-    environment: *account-environment
+    environment:
+      <<: [*account-environment, *search-environment]
+      EMENDRIX_SERVICE_TEXT_STORE: /srv/texts
     volumes:
       - changelogs:/srv/changelogs:ro
       - site:/srv/site:ro
       - ./account:/srv/account:ro
       - backups:/backups:ro
+      - texts:/srv/texts:ro
+    read_only: true
+    tmpfs:
+      - /tmp
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # The search process, `emendrix-service search serve`, reached only through `web` at
+  # `/search` and `/search/v1/`, and by `mcp` on the compose network. Same image as `account`,
+  # no account route, no session, no mail: it reads `content` and `search` and appends to the
+  # anonymous query log. It may connect as a login role in `emendrix_search_reader` instead of
+  # the owner: put that role's address in `EMENDRIX_SEARCH_DATABASE_URL`. Without an embedder
+  # address it answers keyword-only. The index it serves is filled by
+  # `account-job search index`, run from host cron like the other jobs:
+  #
+  #   47 * * * * cd /srv/emendrix && docker compose --profile accounts run --rm account-job search index
+  search:
+    profiles: ["accounts"]
+    image: ghcr.io/emendrix/emendrix-service:0.1.0
+    restart: unless-stopped
+    command: ["search", "serve"]
+    environment:
+      <<: [*account-environment, *search-environment]
+      EMENDRIX_SERVICE_DATABASE_URL: "${EMENDRIX_SEARCH_DATABASE_URL:-postgresql+psycopg://emendrix:${POSTGRES_PASSWORD:-}@db:5432/emendrix}"
+    volumes:
+      - site:/srv/site:ro
     read_only: true
     tmpfs:
       - /tmp

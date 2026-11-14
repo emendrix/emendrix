@@ -17,6 +17,7 @@ from fastapi.dependencies.models import Dependant
 from fastapi.routing import APIRoute
 from httpx import ASGITransport, AsyncClient, Headers
 from starlette.routing import BaseRoute
+from starlette.types import Receive, Scope, Send
 
 from emendrix_service import DISCLAIMER
 from emendrix_service.app import create_app
@@ -26,7 +27,12 @@ from emendrix_service.mail.port import RecordingMailer
 from emendrix_service.settings import ServiceSettings
 from emendrix_service.web.client import client_ip
 from emendrix_service.web.csrf import PRE_COOKIE, csrf_protect
-from emendrix_service.web.security import CONTENT_SECURITY_POLICY, loggable_path
+from emendrix_service.web.security import (
+    CONTENT_SECURITY_POLICY,
+    SECURITY_HEADERS,
+    SecurityHeaders,
+    loggable_path,
+)
 from emendrix_service.web.session import remember_reader
 from emendrix_service.web.shell import CONTENT_MARKER
 from emendrix_service.web.templating import render_page
@@ -268,3 +274,30 @@ async def test_svc_web_render_page_marks_the_account_tab_current(app: FastAPI) -
     slot = header_slot(page)
     assert 'class="account account--in"' in slot and 'aria-current="page"' in slot
     assert "account_current" not in page
+
+
+async def test_svc_web_the_account_headers_are_exactly_the_security_set(http: AsyncClient) -> None:
+    response = await http.get("/account/nowhere")
+    names = {name for name, _ in SECURITY_HEADERS}
+    sent = [(k, v) for k, v in response.headers.multi_items() if k in names]
+    assert sent == list(SECURITY_HEADERS)
+    assert "x-robots-tag" not in response.headers
+
+
+async def test_svc_web_security_headers_add_extras_unless_set_and_choose_the_cache() -> None:
+    async def page(scope: Scope, receive: Receive, send: Send) -> None:
+        own = [(b"x-robots-tag", b"noindex, follow")] if scope["path"] == "/own" else []
+        await send({"type": "http.response.start", "status": 200, "headers": own})
+        await send({"type": "http.response.body", "body": b""})
+
+    def cache(path: str, status: int) -> str:
+        return f"{path} {status}"
+
+    secured = SecurityHeaders(page, extra=(("X-Robots-Tag", "noindex"),), cache_control=cache)
+    async with AsyncClient(transport=ASGITransport(app=secured), base_url=SITE_URL) as http:
+        plain = await http.get("/plain")
+        own = await http.get("/own")
+    assert plain.headers["x-robots-tag"] == "noindex"
+    assert own.headers.get_list("x-robots-tag") == ["noindex, follow"]
+    assert plain.headers["cache-control"] == "/plain 200"
+    assert plain.headers["content-security-policy"] == CONTENT_SECURITY_POLICY

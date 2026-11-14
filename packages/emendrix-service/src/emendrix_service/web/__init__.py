@@ -7,6 +7,7 @@ by root-absolute paths, which the site's server answers.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from typing import Final
 
 from fastapi import FastAPI
@@ -14,7 +15,13 @@ from fastapi import FastAPI
 from emendrix_service.db.ready import ReadyCheck
 from emendrix_service.settings import ServiceSettings, variable
 from emendrix_service.web.errors import CatchAll, install_handlers
-from emendrix_service.web.security import CookieWriter, HostCheck, RequestLog, SecurityHeaders
+from emendrix_service.web.security import (
+    CacheControl,
+    CookieWriter,
+    HostCheck,
+    RequestLog,
+    SecurityHeaders,
+)
 from emendrix_service.web.shell import Shell, ShellSource
 
 __all__ = ["PROBES", "install"]
@@ -33,12 +40,20 @@ def _shell_check(source: ShellSource | None) -> ReadyCheck:
     return shell_ready
 
 
-def install(app: FastAPI) -> None:
+def install(
+    app: FastAPI,
+    *,
+    cookies: bool = True,
+    headers: Iterable[tuple[str, str]] = (),
+    cache_control: CacheControl | None = None,
+) -> None:
     """Add the shell, its ready check, the middleware and the error handlers to `app`.
 
     Middleware added later wraps what was added earlier, so a response passes, inside out:
     the catch-all, the host check, the cookies, the request log, then the security headers,
-    which therefore reach every answer, a refused host and the 500 page included.
+    which therefore reach every answer, a refused host and the 500 page included. An app with
+    no session and no form leaves out the cookie writer (`cookies=False`); `headers` and
+    `cache_control` are handed to the security headers.
     """
     settings: ServiceSettings = app.state.settings
     source = ShellSource(settings.shell) if settings.shell is not None else None
@@ -47,6 +62,7 @@ def install(app: FastAPI) -> None:
     install_handlers(app)
     app.add_middleware(CatchAll)
     app.add_middleware(HostCheck, allowed_hosts=settings.allowed_hosts, exempt=PROBES)
-    app.add_middleware(CookieWriter)
+    if cookies:
+        app.add_middleware(CookieWriter)
     app.add_middleware(RequestLog, quiet=PROBES)
-    app.add_middleware(SecurityHeaders)
+    app.add_middleware(SecurityHeaders, extra=tuple(headers), cache_control=cache_control)

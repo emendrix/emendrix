@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import logging
 import re
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from typing import Final
 
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -26,6 +26,7 @@ from emendrix_service.web.session import REFRESH, set_session_cookie
 __all__ = [
     "CONTENT_SECURITY_POLICY",
     "SECURITY_HEADERS",
+    "CacheControl",
     "CookieWriter",
     "HostCheck",
     "RequestLog",
@@ -59,13 +60,36 @@ def loggable_path(path: str) -> str:
     return _TOKEN_PATHS.sub(r"\1/-", path)
 
 
-class SecurityHeaders:
-    """Sets the service's security headers on every response, replacing any of the same name."""
+CacheControl = Callable[[str, int], str]
+"""The `cache-control` value for a response, from its request path and its status."""
 
-    def __init__(self, app: ASGIApp) -> None:
+
+class SecurityHeaders:
+    """Sets the service's security headers on every response, replacing any of the same name.
+
+    `cache_control`, when given, chooses the `cache-control` value per response in place of
+    `private, no-store`. Each of `extra` is added only to a response that did not set it, so a
+    route can still state its own value.
+    """
+
+    def __init__(
+        self,
+        app: ASGIApp,
+        *,
+        extra: Iterable[tuple[str, str]] = (),
+        cache_control: CacheControl | None = None,
+    ) -> None:
         self.app = app
         self._names = {name.encode() for name, _ in SECURITY_HEADERS}
         self._headers = [(name.encode(), value.encode()) for name, value in SECURITY_HEADERS]
+        self._extra = [(name.lower().encode(), value.encode()) for name, value in extra]
+        self._cache_control = cache_control
+
+    def _set(self, path: str, status: int) -> list[tuple[bytes, bytes]]:
+        if self._cache_control is None:
+            return self._headers
+        chosen = self._cache_control(path, status).encode()
+        return [(k, chosen if k == b"cache-control" else v) for k, v in self._headers]
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
@@ -75,7 +99,10 @@ class SecurityHeaders:
         async def with_headers(message: Message) -> None:
             if message["type"] == "http.response.start":
                 kept = [(k, v) for k, v in message.get("headers", ()) if k not in self._names]
-                message["headers"] = [*kept, *self._headers]
+                present = {k.lower() for k, _ in kept}
+                added = [(k, v) for k, v in self._extra if k not in present]
+                headers = self._set(scope["path"], int(message["status"]))
+                message["headers"] = [*kept, *headers, *added]
             await send(message)
 
         await self.app(scope, receive, with_headers)

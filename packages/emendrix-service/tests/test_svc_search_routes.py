@@ -1,0 +1,230 @@
+"""The search process over HTTP: each route answers the query engine's model as JSON, every
+answer is `noindex`, a successful API answer is publicly cacheable and nothing else is, bad
+parameters are a one-line JSON refusal with the disclaimer, and an address is held to 60
+requests a minute.
+
+The app runs over the fixture store and the record fixture, indexed with the fake embedder.
+"""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import AsyncIterator
+from datetime import timedelta
+from pathlib import Path
+
+import pytest
+from fastapi import FastAPI
+from httpx import ASGITransport, AsyncClient, Headers
+
+from emendrix_service import DISCLAIMER
+from emendrix_service.app import create_search_app
+from emendrix_service.clock import FixedClock
+from emendrix_service.db import Db
+from emendrix_service.search.fake import FakeEmbedder
+from emendrix_service.search.models import ChangeHit, ProvisionHit, ProvisionText, SearchAnswer
+from emendrix_service.settings import ServiceSettings
+from emendrix_service.web.security import CONTENT_SECURITY_POLICY
+from tests.conftest import SITE_URL
+from tests.test_svc_search_query import indexed
+
+pytestmark = pytest.mark.anyio
+
+CLIENT_HEADER = "X-Emendrix-Client-IP"
+
+
+@pytest.fixture
+async def ready(db: Db, settings: ServiceSettings, tmp_path: Path) -> Db:
+    return await indexed(db, settings, tmp_path)
+
+
+@pytest.fixture
+async def search_app(
+    settings: ServiceSettings, clock: FixedClock, ready: Db
+) -> AsyncIterator[FastAPI]:
+    """The search app over the indexed database, taking the client address from a header."""
+    configured = settings.model_copy(update={"client_ip_header": CLIENT_HEADER})
+    app = create_search_app(configured, clock=clock, embedder=FakeEmbedder(), db=ready)
+    async with app.router.lifespan_context(app):
+        yield app
+
+
+@pytest.fixture
+async def http(search_app: FastAPI) -> AsyncIterator[AsyncClient]:
+    async with AsyncClient(transport=ASGITransport(app=search_app), base_url=SITE_URL) as client:
+        yield client
+
+
+def assert_api_headers(headers: Headers, *, cached: bool) -> None:
+    assert headers["x-robots-tag"] == "noindex"
+    assert headers["cache-control"] == ("public, max-age=300" if cached else "private, no-store")
+    assert headers["content-security-policy"] == CONTENT_SECURITY_POLICY
+    assert headers["x-content-type-options"] == "nosniff"
+    assert "set-cookie" not in headers
+
+
+async def test_svc_search_routes_provisions_answer_the_engine_model(http: AsyncClient) -> None:
+    response = await http.get("/search/v1/provisions", params={"q": "eleven"})
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "application/json"
+    assert_api_headers(response.headers, cached=True)
+    answer = SearchAnswer[ProvisionHit].model_validate(response.json())
+    assert (answer.results[0].act, answer.results[0].unit) == ("house-rules", "AR 1")
+    assert (answer.kind, answer.mode, answer.disclaimer) == ("provisions", "hybrid", DISCLAIMER)
+
+
+async def test_svc_search_routes_provisions_pass_act_date_limit_and_cursor(
+    http: AsyncClient,
+) -> None:
+    first = await http.get(
+        "/search/v1/provisions",
+        params={
+            "q": "quiet hours",
+            "act": "toy/house-rules",
+            "limit": "1",
+            "in_force_on": "2026-02-01",
+        },
+    )
+    assert first.status_code == 200
+    page = SearchAnswer[ProvisionHit].model_validate(first.json())
+    assert len(page.results) == 1
+    assert {hit.version for hit in page.results} == {"v2"}
+    assert {hit.act for hit in page.results} == {"house-rules"}
+    assert page.next_cursor == "1"
+    second = await http.get(
+        "/search/v1/provisions",
+        params={"q": "quiet hours", "act": "toy/house-rules", "limit": "1", "cursor": "1"},
+    )
+    assert second.status_code == 200
+
+
+async def test_svc_search_routes_changes_answer_the_engine_model(http: AsyncClient) -> None:
+    response = await http.get("/search/v1/changes", params={"q": "parcels hallway"})
+    assert response.status_code == 200
+    assert_api_headers(response.headers, cached=True)
+    answer = SearchAnswer[ChangeHit].model_validate(response.json())
+    assert answer.kind == "changes"
+    assert answer.results[0].location == "AR 4"
+    later = await http.get(
+        "/search/v1/changes", params={"q": "parcels hallway", "since": "2999-01-01"}
+    )
+    assert SearchAnswer[ChangeHit].model_validate(later.json()).results == ()
+
+
+async def test_svc_search_routes_text_answers_one_provision(http: AsyncClient) -> None:
+    response = await http.get(
+        "/search/v1/text",
+        params={"act": "toy/house-rules", "location": "Article 1", "max_chars": "11"},
+    )
+    assert response.status_code == 200
+    assert_api_headers(response.headers, cached=True)
+    found = ProvisionText.model_validate(response.json())
+    assert (found.location, found.version, found.disclaimer) == ("AR 1", "v3", DISCLAIMER)
+    assert found.page is not None
+    assert found.page.text.startswith("Quiet hours")
+    assert found.page.next_offset == 11
+
+
+async def test_svc_search_routes_an_unknown_provision_is_an_answer_not_an_error(
+    http: AsyncClient,
+) -> None:
+    response = await http.get("/search/v1/text", params={"act": "toy/none", "location": "AR 1"})
+    assert response.status_code == 200
+    assert ProvisionText.model_validate(response.json()).unavailable
+
+
+async def test_svc_search_routes_the_page_is_not_there_yet_and_still_noindex(
+    http: AsyncClient,
+) -> None:
+    for path in ("/search", "/search/v1/nothing", "/account/signin", "/openapi.json", "/docs"):
+        response = await http.get(path)
+        assert response.status_code == 404, path
+        assert_api_headers(response.headers, cached=False)
+
+
+@pytest.mark.parametrize(
+    ("path", "params", "named"),
+    [
+        ("provisions", {}, "q"),
+        ("provisions", {"q": "   "}, "q"),
+        ("provisions", {"q": "x" * 201}, "q"),
+        ("provisions", {"q": "bins", "limit": "0"}, "limit"),
+        ("provisions", {"q": "bins", "limit": "26"}, "limit"),
+        ("provisions", {"q": "bins", "limit": "ten"}, "limit"),
+        ("provisions", {"q": "bins", "cursor": "-1"}, "cursor"),
+        ("provisions", {"q": "bins", "cursor": "1" * 10}, "cursor"),
+        ("provisions", {"q": "bins", "in_force_on": "2026-13-01"}, "in_force_on"),
+        ("provisions", {"q": "bins", "in_force_on": "20260101"}, "in_force_on"),
+        ("changes", {"q": "bins", "since": "yesterday"}, "since"),
+        ("changes", {"q": "bins", "limit": "1.5"}, "limit"),
+        ("text", {"location": "AR 1"}, "act"),
+        ("text", {"act": "toy/house-rules"}, "location"),
+        ("text", {"act": "toy/house-rules", "location": "AR 1", "max_chars": "0"}, "max_chars"),
+        ("text", {"act": "toy/house-rules", "location": "AR 1", "max_chars": "50001"}, "max_chars"),
+        ("text", {"act": "toy/house-rules", "location": "AR 1", "offset": "-3"}, "offset"),
+        ("text", {"act": "toy/house-rules", "location": "AR 1", "at": "2026-02-30"}, "at"),
+    ],
+)
+async def test_svc_search_routes_a_bad_parameter_is_a_422_with_the_disclaimer(
+    http: AsyncClient, path: str, params: dict[str, str], named: str
+) -> None:
+    response = await http.get(f"/search/v1/{path}", params=params)
+    assert response.status_code == 422
+    assert_api_headers(response.headers, cached=False)
+    body = response.json()
+    assert set(body) == {"error", "disclaimer"}
+    assert body["disclaimer"] == DISCLAIMER
+    assert body["error"].startswith(named)
+    assert "\n" not in body["error"]
+
+
+async def test_svc_search_routes_the_61st_request_in_a_minute_is_429_until_it_ages_out(
+    http: AsyncClient, clock: FixedClock
+) -> None:
+    """Refused requests count too, so the window is filled cheaply, without a search."""
+    one = {CLIENT_HEADER: "203.0.113.1"}
+    for _ in range(60):
+        assert (await http.get("/search/v1/provisions", headers=one)).status_code == 422
+    refused = await http.get("/search/v1/provisions", params={"q": "bins"}, headers=one)
+    assert refused.status_code == 429
+    assert refused.headers["retry-after"] == "60"
+    assert_api_headers(refused.headers, cached=False)
+    assert refused.json()["disclaimer"] == DISCLAIMER
+    other = {CLIENT_HEADER: "203.0.113.2"}
+    answered = await http.get("/search/v1/provisions", params={"q": "bins"}, headers=other)
+    assert answered.status_code == 200
+    clock.advance(timedelta(seconds=60))
+    again = await http.get("/search/v1/provisions", params={"q": "bins"}, headers=one)
+    assert again.status_code == 200
+
+
+async def test_svc_search_routes_refuse_a_foreign_host_but_the_probes_answer(
+    search_app: FastAPI,
+) -> None:
+    transport = ASGITransport(app=search_app)
+    async with AsyncClient(transport=transport, base_url="https://elsewhere.example") as client:
+        refused = await client.get("/search/v1/provisions", params={"q": "bins"})
+        assert refused.status_code == 400
+        assert refused.headers["x-robots-tag"] == "noindex"
+        health = await client.get("/healthz")
+        ready = await client.get("/readyz")
+    assert (health.status_code, health.text) == (200, "ok")
+    assert (ready.status_code, ready.text) == (200, "ok")
+
+
+async def test_svc_search_routes_the_request_log_carries_no_address_and_no_query(
+    http: AsyncClient, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.INFO)
+    await http.get(
+        "/search/v1/provisions",
+        params={"q": "stairwell bicycles"},
+        headers={CLIENT_HEADER: "203.0.113.77"},
+    )
+    lines = [
+        record.getMessage()
+        for record in caplog.records
+        if record.name.startswith("emendrix_service")
+    ]
+    assert "GET /search/v1/provisions 200" in lines
+    assert not any("203.0.113.77" in line or "bicycles" in line for line in lines)

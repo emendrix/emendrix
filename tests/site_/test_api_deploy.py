@@ -201,3 +201,65 @@ def test_the_home_page_names_the_api_catalog() -> None:
     )
     assert every_page is not None
     assert "add_header" not in every_page.group(1)
+
+
+_SEARCH = re.compile(r"location ~ (\^/search\S+) \{(.*?)\n    \}", re.DOTALL)
+
+
+def _search_location() -> tuple[re.Pattern[str], str]:
+    found = _SEARCH.search(CONF.read_text(encoding="utf-8"))
+    assert found is not None
+    return re.compile(found.group(1)), found.group(2)
+
+
+@pytest.mark.parametrize(
+    ("path", "proxied"),
+    [
+        ("/search", True),
+        ("/search/", True),
+        ("/search/v1/provisions", True),
+        ("/search/v1/text", True),
+        ("/search.9ab649e2.js", False),
+        ("/search-index.json", False),
+        ("/searching", False),
+        ("/acts/search/", False),
+    ],
+)
+def test_the_search_location_takes_search_and_its_api_but_not_the_sites_files(
+    path: str, proxied: bool
+) -> None:
+    """The site serves its own `/search.<hash>.js` and `/search-index.json` from the volume."""
+    pattern, _ = _search_location()
+    assert bool(pattern.match(path)) is proxied, path
+
+
+def test_the_search_location_proxies_get_only_and_leaves_robots_to_the_process() -> None:
+    _, block = _search_location()
+    for directive in (
+        "set $search http://search:8000;",
+        "proxy_pass $search;",
+        "proxy_set_header Host $http_host;",
+        "proxy_set_header X-Emendrix-Client-IP $remote_addr;",
+        "expires off;",
+        "client_max_body_size 1k;",
+        "limit_except GET HEAD {",
+        "deny all;",
+        'add_header X-Content-Type-Options "nosniff" always;',
+        "add_header Strict-Transport-Security",
+    ):
+        assert directive in block, directive
+    assert "X-Robots-Tag" not in block
+    assert "limit_req" not in block
+    assert "Content-Security-Policy" not in block
+
+
+def test_the_search_service_publishes_no_port_and_is_read_only() -> None:
+    compose = COMPOSE.read_text(encoding="utf-8")
+    search = _service(compose, "search")
+    assert 'command: ["search", "serve"]' in search
+    assert 'profiles: ["accounts"]' in search
+    assert "read_only: true" in search
+    assert "ports:" not in search
+    assert "texts:" not in search
+    assert "<<: [*account-environment, *search-environment]" in search
+    assert "      EMENDRIX_MCP_SEARCH_URL: http://search:8000\n" in _service(compose, "mcp")
