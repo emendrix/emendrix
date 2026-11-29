@@ -3,7 +3,7 @@
 A change's document is its heading, its stored sentences and the text the change left behind
 (the text before, for a deletion), cut at the document budget. Its stored rows are the ones
 `load` wrote; the verbatim sides come from the payload, read through `emendrix_record` against
-the hash `content.events` stores for it. A payload whose bytes are no longer that hash is being
+the hash `content.events` stores for it. A payload whose bytes do not hash to it is being
 rewritten, or was loaded from other bytes: it is skipped and counted, and the next run tries
 again. An event's documents are rebuilt only when one of its changes has none built from the
 payload the event now names; a change `load` removed takes its document with it.
