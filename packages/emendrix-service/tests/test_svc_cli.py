@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 import pytest
 from typer.testing import CliRunner
 
@@ -9,6 +11,10 @@ from emendrix_service import DISCLAIMER
 from emendrix_service.cli import app
 
 runner = CliRunner()
+
+# Rich styles help text whenever it believes it has a terminal, which on CI it always does
+# (`GITHUB_ACTIONS` forces one), and the styling splits an option such as `--rebuild` in two.
+ANSI = re.compile(r"\x1b\[[0-9;]*m")
 
 COMMANDS = ("serve", "migrate", "load", "notify", "digest", "tick", "retention", "status")
 
@@ -34,8 +40,9 @@ def test_svc_search_lists_index_and_index_names_its_options() -> None:
     assert "index" in listed.output
     result = runner.invoke(app, ["search", "index", "--help"], terminal_width=200)
     assert result.exit_code == 0
+    plain = ANSI.sub("", result.output)
     for option in ("--rebuild", "--act", "--embed-limit"):
-        assert option in result.output
+        assert option in plain
 
 
 @pytest.mark.usefixtures("no_service_environment")
