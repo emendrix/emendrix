@@ -1,9 +1,10 @@
-"""The `search` schema's reads: both ranking halves, what a query resolves by, what a result shows.
+"""The `search` schema's provision reads: both ranking halves, what a query resolves by, a result.
 
 The keyword half reads `websearch_to_tsquery`, which accepts any input, so no query is an error;
 the semantic half passes the vector as a parameter. A version filter selects one version per
 act: the `current` one, or the one in force on a date (the greatest `version_date` on or before
-it). Every function returns frozen rows, never ORM objects.
+it). Every function returns frozen rows, never ORM objects. The change documents are read in
+`search_read_changes`, with the helpers here.
 """
 
 from __future__ import annotations
@@ -19,10 +20,9 @@ from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import aliased
 
 from emendrix_service.db.engine import Tx
-from emendrix_service.db.tables_content import Act, Change, Event, Provision, TableHit
+from emendrix_service.db.tables_content import Act, Event, Provision, TableHit
 from emendrix_service.db.tables_search import (
     Anchor,
-    ChangeDoc,
     Embedding,
     Page,
     SearchText,
@@ -38,16 +38,12 @@ __all__ = [
     "POOL",
     "act_names",
     "act_versions",
-    "change_details",
-    "exact_changes",
     "headlines",
     "identifier_hits",
-    "keyword_changes",
     "keyword_provisions",
     "node_text",
     "nodes_at",
     "provision_details",
-    "semantic_changes",
     "semantic_provisions",
 ]
 
@@ -215,71 +211,6 @@ async def headlines(tx: Tx, query: str, digests: Sequence[str]) -> dict[str, m.H
         found.digest: m.Headline(text=found.cut, starts=found.starts, ends=found.ends)
         for found in (await tx.execute(statement) if digests else ())
     }
-
-
-def _change_docs(act: ActFilter | None, since: date | None) -> Query:
-    columns = (getattr(ChangeDoc, name) for name in m.ChangeDocHit.model_fields)
-    statement = select(*columns).where(ChangeDoc.doc != "")
-    statement = _of_act(statement, ChangeDoc, act)
-    return statement if since is None else statement.where(ChangeDoc.in_force >= since)
-
-
-async def keyword_changes(
-    tx: Tx, query: str, *, act: ActFilter | None, since: date | None, limit: int = POOL
-) -> tuple[m.ChangeDocHit, ...]:
-    """Change documents matching `query`, best first."""
-    q = _tsquery(query)
-    statement = (
-        _change_docs(act, since)
-        .where(ChangeDoc.tsv.op("@@")(q))
-        .order_by(func.ts_rank_cd(ChangeDoc.tsv, q).desc(), ChangeDoc.corpus, ChangeDoc.act_key)
-        .order_by(ChangeDoc.location, ChangeDoc.event_key, ChangeDoc.occurrence)
-        .limit(limit)
-    )
-    return await _rows(tx, m.ChangeDocHit, statement)
-
-
-async def semantic_changes(
-    tx: Tx, vector: Vector, embedded: Model, *, act: ActFilter | None, since: date | None
-) -> tuple[m.ChangeDocHit, ...]:
-    """Change documents nearest `vector`, among vectors of one `(model, revision)`."""
-    docs = _change_docs(act, since).cte("docs")
-    return await _nearest(tx, m.ChangeDocHit, docs, vector, embedded)
-
-
-async def exact_changes(
-    tx: Tx, units: Sequence[m.UnitKey], keys: Sequence[m.ChangeKey], *, since: date | None
-) -> tuple[m.ChangeDocHit, ...]:
-    """The changes at each `(corpus, act_key, unit)` and those `keys` name, newest first."""
-    at_unit = row(ChangeDoc.corpus, ChangeDoc.act_key, ChangeDoc.unit).in_(list(units))
-    named = row(ChangeDoc.event_key, ChangeDoc.location, ChangeDoc.occurrence).in_(list(keys))
-    statement = (
-        _change_docs(None, since)
-        .where(or_(at_unit, named))
-        .order_by(ChangeDoc.in_force.desc().nulls_last(), ChangeDoc.event_key.desc())
-    )
-    return await _rows(tx, m.ChangeDocHit, statement) if units or keys else ()
-
-
-async def change_details(tx: Tx, hits: Sequence[m.ChangeDocHit]) -> tuple[m.ChangeDetail, ...]:
-    """What each change result shows."""
-    act_page = aliased(Page)
-    key = row(ChangeDoc.event_key, ChangeDoc.location, ChangeDoc.occurrence)
-    statement = (
-        select(ChangeDoc.event_key, ChangeDoc.location, ChangeDoc.occurrence, ChangeDoc.version)
-        .add_columns(ChangeDoc.in_force, Change.disputed, Change.change_type, Change.sentences)
-        .add_columns(func.left(ChangeDoc.doc, OPENING).label("opening"), Change.anchor)
-        .add_columns(Event.url.label("event_url"), Act.label.label("act_label"), Change.heading)
-        .add_columns(act_page.url.label("act_page"), Version.document_url, Anchor.fragment)
-        .join(Change, row(Change.event_key, Change.location, Change.occurrence) == key)
-        .join(Event, Event.event_key == ChangeDoc.event_key)
-        .outerjoin(Act, _same(Act, ChangeDoc))
-        .outerjoin(act_page, _same(act_page, ChangeDoc, act_page.location == ""))
-        .outerjoin(Version, _same(Version, ChangeDoc, Version.version == ChangeDoc.version))
-        .outerjoin(Anchor, _same(Anchor, ChangeDoc, Anchor.unit == ChangeDoc.unit))
-        .where(key.in_([(hit.event_key, hit.location, hit.occurrence) for hit in hits]))
-    )
-    return await _rows(tx, m.ChangeDetail, statement) if hits else ()
 
 
 async def act_names(tx: Tx) -> tuple[m.ActName, ...]:

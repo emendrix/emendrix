@@ -66,6 +66,8 @@ CHANGE_HIT = {
     "page_url": "https://site.test/acts/house-rules/v3/#ar-9",
     "authority_url": "",
     "text_args": None,
+    "heading": "Stairwell",
+    "change_type": "MODIFIED",
 }
 
 

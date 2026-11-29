@@ -19,6 +19,7 @@ from emendrix_record.texts import ShelfVersions, TextShelf
 from emendrix_record.twins import TwinMapFile, twin_maps
 from emendrix_service.db import Db, Tx, content
 from emendrix_service.db import search_read as read
+from emendrix_service.db import search_read_changes as changes_read
 from emendrix_service.db.search_write import missing_count
 from emendrix_service.search.chunks import documents, subtrees
 from emendrix_service.search.measure_labels import OPENING_CHARS, ChangeLabel, CurrentUnit
@@ -111,12 +112,12 @@ async def _changes(tx: Tx) -> tuple[int, tuple[ChangeLabel, ...]]:
         stored = await content.unit_changes(tx, act.corpus, act.act_key)
         total += len(stored)
         units.update((act.corpus, act.act_key, change.unit) for change in stored)
-    hits = await read.exact_changes(tx, sorted(units), (), since=None)
+    hits = await changes_read.exact_changes(tx, sorted(units), (), since=None)
     labels: list[ChangeLabel] = []
     for start in range(0, len(hits), DETAIL_BATCH):
         batch: Sequence[ChangeDocHit] = hits[start : start + DETAIL_BATCH]
         by_key = {(hit.event_key, hit.location, hit.occurrence): hit for hit in batch}
-        for detail in await read.change_details(tx, batch):
+        for detail in await changes_read.change_details(tx, batch):
             hit = by_key[(detail.event_key, detail.location, detail.occurrence)]
             labels.append(
                 ChangeLabel(

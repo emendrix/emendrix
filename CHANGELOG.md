@@ -1558,3 +1558,15 @@ Named rather than discovered later; the eval report's disagreement list is the l
   server still serves 0.1.0 with eight tools, until a person deploys the new image and publishes
   `server.json` with `mcp-publisher`. Until the hosted server is given the search process's
   address, its three search tools answer `unavailable`.
+
+- **A change result's excerpt is the law's own words, since 2026-11-29.** Until that date every
+  change result on `/search`, in `/search/v1/changes` and through the MCP tool `search_changes`
+  showed as its excerpt the change's first stored explanation sentence, which a model wrote,
+  against the search rule that no answer carries one. It now shows the opening of the changed
+  provision's comparison text at the version the change produced, or, for a deletion, at the
+  version it was deleted from, falling back to the unit's text and else to an empty excerpt, and
+  never to the explanation. Answers already served are corrected forward. Ranking is unchanged:
+  the explanation stays in the indexed change document. No published search figure moved,
+  because no measurement reads the excerpt. A change result also carries `heading` and
+  `change_type` as the record holds them, both appended with defaults so an older reader of the
+  JSON keeps working.

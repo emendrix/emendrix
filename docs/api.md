@@ -387,8 +387,10 @@ characters marked `[…]` where cut, `match` (`exact`, `keyword`, `similar` or `
 the version read and its date, `page_url` (the provision's page, else the act's), `authority_url`
 (EUR-Lex), how many recorded `changes` the unit has and the newest, and `text_args`, the exact
 arguments that fetch its text. A change result carries the act, location, version, `in_force`,
-`disputed` as stored, an excerpt (its first stored sentence), `match`, the event's page and
-`text_args`. A `similar` match rests on related wording alone and carries `similarity_note`
+`disputed` as stored, an `excerpt` of the changed provision's own words (its words before, for a
+deletion; never the explanation, which a model wrote), `match`, the event's page, `text_args`,
+the unit's `heading` and the record's `change_type` (`INSERTED`, `MODIFIED`, `DELETED`,
+`RENUMBERED` or `DEFERRED`) as stored. A `similar` match rests on related wording alone and carries `similarity_note`
 saying so: it is not a statement that the provision is about the query.
 
 **A text answer** is one provision per call and never more: the version asked for, else the one

@@ -112,6 +112,14 @@ its date, and two links: the provision's page on the site, or the act's page for
 change has touched, and EUR-Lex at the unit. `text_args` are the exact arguments that fetch the
 provision's text. Every address is absolute and none is a search address.
 
+A change result shows the changed provision's own words: the opening of its comparison text at
+the version the change produced, or, for a deletion, at the version it was deleted from, cut the
+same way. Where the store holds no node at the change's location, the unit's text at that
+version is read instead, and where it holds neither the excerpt is empty. It is never the
+change's explanation. The explanation, which a model wrote, is part of the indexed change
+document and so is ranked on, and it is shown on the change's page, never in a search answer. A
+change result also carries the unit's `heading` and the record's `change_type` as stored.
+
 **Provision text** (`/search/v1/text`, the MCP tool `provision_text`) returns one provision per
 call and never more: the version asked for, else the one in force on `at`, else the current one,
 paged behind the visible markers the MCP server's `get_change` uses, with the child locations in

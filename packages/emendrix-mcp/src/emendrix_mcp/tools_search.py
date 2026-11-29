@@ -254,7 +254,9 @@ def register_search(
         description=describe(
             "Search the recorded changes by meaning and by words, over each change's heading, "
             "its stored sentences and the text it left; `since` keeps changes in force on or "
-            f"after a date. Each result carries `disputed` as stored. {_EXCERPTS}"
+            "after a date. Each result carries `disputed`, `heading` and `change_type` as "
+            "stored, and its excerpt is the changed provision's own words (its former words "
+            f"for a deletion), never a stored sentence. {_EXCERPTS}"
         ),
     )
     async def search_changes_tool(

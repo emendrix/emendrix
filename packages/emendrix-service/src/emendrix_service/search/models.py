@@ -103,13 +103,25 @@ class ChangeHit(BaseModel):
     version: str = Field(description="The version the change produced.")
     in_force: date | None = Field(description="When the change entered into force, if known.")
     disputed: bool = Field(description="Whether the record marks the change disputed.")
-    excerpt: str = Field(max_length=300, description="The first stored sentence, else the text.")
+    excerpt: str = Field(
+        max_length=300,
+        description="The changed provision's own words (its words before, for a deletion), at "
+        "most 300 characters; never a model's sentence.",
+    )
     match: Match = Field(description="Why it is listed.")
     similarity_note: str | None = Field(description="Present only when `match` is `similar`.")
     page_url: str = Field(description="The event's page at the change, else the act's page.")
     authority_url: str = Field(description="The authority's text at the unit; '' when unknown.")
     text_args: TextArgs | None = Field(
         description="The arguments that fetch the text the change left; null for a deletion."
+    )
+    heading: str | None = Field(
+        default=None, description="The changed unit's heading as the record holds it."
+    )
+    change_type: str = Field(
+        default="",
+        description="The record's change type as stored: INSERTED, MODIFIED, DELETED, "
+        "RENUMBERED or DEFERRED.",
     )
 
 

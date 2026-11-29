@@ -1,4 +1,4 @@
-"""The rows the query engine reads, as `db/search_read.py` copies them out of a transaction."""
+"""The rows the query engine reads, as `db/search_read*.py` copy them out of a transaction."""
 
 from __future__ import annotations
 
@@ -143,6 +143,9 @@ class ChangeDetail(BaseModel):
     act_page: str | None
     document_url: str | None
     fragment: str | None
+    from_version: str
+    """The version the event changed from: where a deletion's words are read."""
+    unit: str
 
 
 class Headline(BaseModel):

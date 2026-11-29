@@ -6,8 +6,9 @@ its original. A field the service adds later is ignored here until it is mirrore
 disclaimer carries the shared sentence as its default, so an output schema always declares it.
 
 An excerpt is at most 300 characters of a provision's comparison text and is not the provision's
-text; `provision_text` returns that, one provision per call. A `similar` match rests on related
-wording alone and says so in `similarity_note`.
+text; `provision_text` returns that, one provision per call. A change's excerpt is the changed
+provision's own words, or its former words for a deletion, never a sentence a model wrote. A
+`similar` match rests on related wording alone and says so in `similarity_note`.
 """
 
 from __future__ import annotations
@@ -103,13 +104,25 @@ class ChangeHit(BaseModel):
     version: str = Field(description="The version the change produced.")
     in_force: date | None = Field(description="When the change entered into force, if known.")
     disputed: bool = Field(description="Whether the record marks the change disputed.")
-    excerpt: str = Field(max_length=300, description="The first stored sentence, else the text.")
+    excerpt: str = Field(
+        max_length=300,
+        description="The changed provision's own words (its words before, for a deletion), at "
+        "most 300 characters; never a model's sentence.",
+    )
     match: Match = Field(description="Why it is listed: named, by its words, by similarity.")
     similarity_note: str | None = Field(description="Present only when `match` is `similar`.")
     page_url: str = Field(description="The event's page at the change, else the act's page.")
     authority_url: str = Field(description="The authority's text at the unit; '' when unknown.")
     text_args: TextArgs | None = Field(
         description="The arguments that fetch the text the change left; null for a deletion."
+    )
+    heading: str | None = Field(
+        default=None, description="The changed unit's heading as the record holds it."
+    )
+    change_type: str = Field(
+        default="",
+        description="The record's change type as stored: INSERTED, MODIFIED, DELETED, "
+        "RENUMBERED or DEFERRED.",
     )
 
 

@@ -22,10 +22,11 @@ a date, a kind of change or a permalink. A page address is one the site catalogu
 is reported unavailable. Law text reaches it only as the verbatim sides a payload already
 stores, and as the search service's answers: `search_provisions` and `search_changes` hand over
 coordinates, excerpts of at most 300 characters and links, ranked by relevance to a query and
-nothing more, with a `similar` match labelled as a similarity match; `provision_text` hands over
-one provision's verbatim text per call, paged. `provision_twins` reads the twin maps the
-changelogs repository publishes under `twins/`: a twin is textually similar by a word ratio,
-not equivalent.
+nothing more, with a `similar` match labelled as a similarity match and a change's excerpt
+taken from the changed provision's own words, never from a sentence a model wrote;
+`provision_text` hands over one provision's verbatim text per call, paged. `provision_twins`
+reads the twin maps the changelogs repository publishes under `twins/`: a twin is textually
+similar by a word ratio, not equivalent.
 
 It is a separate distribution in the emendrix uv workspace and does not depend on `emendrix`,
 so the server cannot import the pipeline's model stage. It reads the record through

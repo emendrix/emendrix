@@ -3,7 +3,8 @@
 A change is listed once, however many halves found it. One the query names outright (every
 change at the unit a coordinate names, or every change whose table rows carry the CAS or EC
 number it names) comes first as `exact`, newest in force first. `disputed` is the record's,
-copied as it is. A result leads to the change on its event page, never to a search.
+copied as it is. A result leads to the change on its event page, never to a search, and its
+excerpt is the changed provision's own words: the explanation is ranked on and never shown.
 """
 
 from __future__ import annotations
@@ -13,7 +14,8 @@ from datetime import date
 from emendrix_record.locations import human
 from emendrix_service import DISCLAIMER
 from emendrix_service.db import Db, Tx
-from emendrix_service.db import search_read as read
+from emendrix_service.db import search_read_changes as read
+from emendrix_service.db.search_read_changes import NodeAt
 from emendrix_service.search.embedder import Embedder
 from emendrix_service.search.models import (
     NO_EMBEDDER,
@@ -33,7 +35,6 @@ from emendrix_service.search.query import (
 from emendrix_service.search.query_rank import (
     Fused,
     Vector,
-    cut,
     embed_query,
     fuse,
     normalise,
@@ -84,19 +85,27 @@ async def _exact(
     )
 
 
-def _excerpt(detail: ChangeDetail) -> str:
-    """The first stored sentence, else the document's opening after its heading."""
-    for sentence in detail.sentences:
-        said = sentence.get("text")
-        if isinstance(said, str) and said.strip() and not sentence.get("note"):
-            return cut(said)
-    opening = detail.opening
-    if detail.heading and opening.startswith(detail.heading):
-        opening = opening[len(detail.heading) :]
-    return opening_excerpt(opening)
+def _places(hit: ChangeDocHit, detail: ChangeDetail) -> tuple[NodeAt, NodeAt]:
+    """Where the changed words are stored: the change's node, then its unit.
+
+    A change is read at the version it produced; a deletion at the one it removed words from.
+    """
+    version = detail.from_version if detail.change_type == DELETED else detail.version
+    at = (hit.corpus, hit.act_key, detail.unit, version)
+    return (*at, detail.location), (*at, detail.unit)
 
 
-def _hit(entry: Fused[ChangeDocHit], detail: ChangeDetail, site_url: str) -> ChangeHit:
+def _excerpt(places: tuple[NodeAt, ...], texts: dict[NodeAt, str]) -> str:
+    """The changed provision's own words, cut; never the explanation, which a model wrote."""
+    for place in places:
+        if place in texts:
+            return opening_excerpt(texts[place])
+    return ""
+
+
+def _hit(
+    entry: Fused[ChangeDocHit], detail: ChangeDetail, excerpt: str, site_url: str
+) -> ChangeHit:
     hit = entry.hit
     event_page = join_fragment(detail.event_url, detail.anchor)
     text_args = TextArgs(
@@ -111,12 +120,14 @@ def _hit(entry: Fused[ChangeDocHit], detail: ChangeDetail, site_url: str) -> Cha
         version=detail.version,
         in_force=detail.in_force,
         disputed=detail.disputed,
-        excerpt=_excerpt(detail),
+        excerpt=excerpt,
         match=entry.match,
         similarity_note=SIMILARITY_NOTE if entry.match == "similar" else None,
         page_url=absolute(site_url, event_page or detail.act_page or ""),
         authority_url=authority(detail),
         text_args=None if detail.change_type == DELETED else text_args,
+        heading=detail.heading,
+        change_type=detail.change_type,
     )
 
 
@@ -168,10 +179,16 @@ async def search_changes(
             (detail.event_key, detail.location, detail.occurrence): detail
             for detail in await read.change_details(tx, [entry.hit for entry in window])
         }
+        shown = [
+            (entry, details[key])
+            for entry in window
+            if (key := (entry.hit.event_key, entry.hit.location, entry.hit.occurrence)) in details
+        ]
+        places = [_places(entry.hit, detail) for entry, detail in shown]
+        texts = await read.change_texts(tx, [place for both in places for place in both])
     hits = tuple(
-        _hit(entry, details[key], site_url)
-        for entry in window
-        if (key := (entry.hit.event_key, entry.hit.location, entry.hit.occurrence)) in details
+        _hit(entry, detail, _excerpt(both, texts), site_url)
+        for (entry, detail), both in zip(shown, places, strict=True)
     )
     if not listed:
         notes.append(NOTHING_FOUND)

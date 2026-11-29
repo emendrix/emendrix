@@ -461,7 +461,9 @@ carries a note saying so. A `keyword` match says only that the words occur.
 
 **Excerpts are of comparison text.** A result's excerpt is cut from the comparison form of the
 provision, with its whitespace collapsed, not from the verbatim text, and at most 300 characters
-of it; the text call returns the verbatim text.
+of it; the text call returns the verbatim text. A change result's excerpt is cut from the same
+form of the changed provision, and it is empty when the store holds neither the changed node nor
+its unit at the version read.
 
 **The keyword half stems English only, and asks for every word.** It reads the query with
 `websearch_to_tsquery('english', ...)`: English stemming and stop words, no synonyms, and every

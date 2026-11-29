@@ -1,5 +1,10 @@
 """Change search: each hit leads to its change on the event page, `since` filters by entry into
-force, and `disputed` is the record's, copied."""
+force, `disputed` is the record's, copied, and the excerpt is the law's words, never a sentence
+a model wrote.
+
+The fixture store is given the inserted `AR 4` at v2 and v3 and the deleted `AR 3` at v1, so
+those changes have words to show; the garden act's are left without, so theirs show none.
+"""
 
 from __future__ import annotations
 
@@ -7,26 +12,51 @@ from datetime import date
 from pathlib import Path
 
 import pytest
-from sqlalchemy import update
+from sqlalchemy import select, update
 
+from emendrix_record.record import Record
+from emendrix_record.texts import ShelfFile, ShelfNode, TextShelf
+from emendrix_service.clock import FixedClock
 from emendrix_service.db import Db
 from emendrix_service.db.tables import Change, ChangeDoc
+from emendrix_service.load.run import load
 from emendrix_service.search.embedder import Embedder
 from emendrix_service.search.fake import FakeEmbedder
+from emendrix_service.search.index import index_once
 from emendrix_service.search.models import SIMILARITY_NOTE, ChangeHit, SearchAnswer
 from emendrix_service.search.query_changes import search_changes
 from emendrix_service.settings import ServiceSettings
-from tests.conftest import SITE_URL
-from tests.test_svc_search_query import indexed
+from tests.conftest import NOW, SITE_URL
+from tests.search_store import configured, node, write_version
 
 pytestmark = pytest.mark.anyio
 
 V3 = "toy/house-rules@v3"
 
+PARCELS_V2 = "Parcels left in the hallway are moved to the shelf by whoever finds them."
+PARCELS_V3 = "Parcels left in the hallway are moved to the shelf within a day."
+GUESTS_V1 = "Guests staying more than three nights are announced in the group chat."
+
+
+def _add(store: Path, version: str, *added: ShelfNode) -> None:
+    """Write house-rules `version` again with `added` after the nodes it already holds."""
+    held = TextShelf(store).read("toy", "house-rules", version)
+    nodes = held.nodes if isinstance(held, ShelfFile) else ()
+    write_version(store, "toy", "house-rules", version, (*nodes, *added))
+
 
 @pytest.fixture
 async def ready(db: Db, settings: ServiceSettings, tmp_path: Path) -> Db:
-    return await indexed(db, settings, tmp_path)
+    pointed = configured(settings, tmp_path)
+    assert pointed.text_store is not None
+    assert pointed.changelogs is not None and pointed.catalogue is not None
+    _add(pointed.text_store, "v1", node("AR 3", None, "Guests", GUESTS_V1))
+    _add(pointed.text_store, "v2", node("AR 4", None, "Parcels", PARCELS_V2))
+    _add(pointed.text_store, "v3", node("AR 4", None, "Parcels", PARCELS_V3))
+    await load(db, Record(pointed.changelogs, pointed.catalogue), clock=FixedClock(NOW))
+    counts = await index_once(pointed, db, FixedClock(NOW), FakeEmbedder())
+    assert (counts.status, counts.left) == ("complete", 0)
+    return db
 
 
 async def search(
@@ -51,10 +81,13 @@ async def test_svc_search_a_change_hit_leads_to_its_anchor_on_the_event_page(rea
     pages = {hit.page_url for hit in hits}
     assert f"{SITE_URL}/acts/house-rules/v3/#v3-ar-4" in pages
     assert f"{SITE_URL}/acts/garden-rules/v2/#v2-ar-4" in pages
-    stated = next(hit for hit in hits if hit.act == "house-rules" and hit.version == "v2")
-    assert stated.excerpt == "Something about this provision changed."
+    excerpts = {(hit.act, hit.version): hit.excerpt for hit in hits}
+    assert excerpts == {
+        ("house-rules", "v2"): PARCELS_V2,
+        ("house-rules", "v3"): PARCELS_V3,
+        ("garden-rules", "v2"): "",
+    }
     bare = next(hit for hit in hits if hit.act == "house-rules" and hit.version == "v3")
-    assert bare.excerpt.startswith("Parcels left in the hallway")
     assert bare.authority_url == "doc:house-rules:v3"
     assert {hit.match for hit in hits} == {"keyword"}
     assert all(hit.label == "Article 4" and hit.text_args for hit in hits)
@@ -63,6 +96,55 @@ async def test_svc_search_a_change_hit_leads_to_its_anchor_on_the_event_page(rea
 async def test_svc_search_a_deletion_has_no_text_to_fetch(ready: Db) -> None:
     hits = changes(await search(ready, "guests announced"))
     assert hits and all(hit.location == "AR 3" and hit.text_args is None for hit in hits)
+
+
+async def test_svc_search_a_deletion_shows_the_words_it_removed(ready: Db) -> None:
+    hits = changes(await search(ready, "guests announced"))
+    shown = {(hit.act, hit.version): hit.excerpt for hit in hits}
+    assert shown == {
+        ("house-rules", "v2"): GUESTS_V1,
+        ("house-rules", "v3"): GUESTS_V1,
+        ("garden-rules", "v2"): "",
+    }
+
+
+async def test_svc_search_no_change_excerpt_is_a_stored_sentence(ready: Db) -> None:
+    async with ready.transaction() as tx:
+        stored = (await tx.execute(select(Change.heading, Change.sentences))).all()
+    said = {
+        text
+        for _, sentences in stored
+        for sentence in sentences
+        if isinstance(text := sentence.get("text"), str) and text.strip()
+    }
+    assert said
+    headings = sorted({heading for heading, _ in stored if heading})
+    assert headings
+    for heading in headings:
+        hits = changes(await search(ready, heading, FakeEmbedder()))
+        assert hits, heading
+        assert not [hit for hit in hits for text in said if text in hit.excerpt], heading
+
+
+async def test_svc_search_a_change_hit_carries_its_heading_and_type_as_stored(ready: Db) -> None:
+    async with ready.transaction() as tx:
+        stored = {
+            (found.event_key, found.location): (found.heading, found.change_type)
+            for found in await tx.execute(
+                select(Change.event_key, Change.location, Change.heading, Change.change_type)
+            )
+        }
+    hits = [
+        *changes(await search(ready, "parcels hallway")),
+        *changes(await search(ready, "guests announced")),
+    ]
+    assert {(hit.heading, hit.change_type) for hit in hits} == {
+        ("Parcels", "INSERTED"),
+        ("Guests", "DELETED"),
+    }
+    for hit in hits:
+        event = f"{hit.corpus}/{hit.act}@{hit.version}"
+        assert stored[(event, hit.location)] == (hit.heading, hit.change_type)
 
 
 async def test_svc_search_since_keeps_changes_in_force_on_or_after_it(ready: Db) -> None:
