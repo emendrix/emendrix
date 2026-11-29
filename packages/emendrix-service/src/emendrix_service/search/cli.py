@@ -4,7 +4,8 @@
 no text store: it reads the index in the database, and embeds only the query. `measure` runs
 the proxies over the index as it stands and writes their report; it reads the text store and
 the changelogs for its questions, and refuses to write a figure when the embedder does not
-answer.
+answer. `queries` prints what the anonymous query log holds over a window, for the operator
+only: its query text is reader input and is never logged, committed or published.
 """
 
 from __future__ import annotations
@@ -26,9 +27,10 @@ from emendrix_service.search.index import IndexCounts, index_once
 from emendrix_service.search.measure import MeasureRefused, measure
 from emendrix_service.search.measure_labels import DEFAULT_SAMPLE
 from emendrix_service.search.measure_report import MeasureReport, write_report
+from emendrix_service.search.querylog_report import QueryReport, query_report, render
 from emendrix_service.settings import load_settings, require
 
-__all__ = ["app", "index", "measure_command", "parse_act", "serve"]
+__all__ = ["app", "index", "measure_command", "parse_act", "queries", "serve"]
 
 app = typer.Typer(
     no_args_is_help=True,
@@ -177,3 +179,39 @@ def measure_command(
         raise typer.Exit(1)
     write_report(report, out)
     marker("search measure", status="complete", embedder=name, **_headline(report))
+
+
+@app.command("queries")
+def queries(
+    days: Annotated[
+        int,
+        typer.Option("--days", min=1, max=90, help="The window, in days ending today."),
+    ] = 30,
+    top: Annotated[
+        int,
+        typer.Option("--top", min=1, max=200, help="The most queries each list holds."),
+    ] = 20,
+    as_json: Annotated[bool, typer.Option("--json", help="Print the report as JSON.")] = False,
+) -> None:
+    """Print what the query log holds: totals, the most asked, those that found nothing."""
+    settings = load_settings()
+    until = SystemClock().now().date()
+
+    async def run() -> QueryReport:
+        db = Db.connect(settings, pool_size=COMMAND_POOL)
+        try:
+            return await query_report(db, until, days=days, top=top)
+        finally:
+            await db.dispose()
+
+    try:
+        report = anyio.run(run)
+    except Exception as error:
+        # A database error's text can carry a row's parameters, and a row here is reader input.
+        logging.getLogger(__name__).error(
+            "the query report did not complete: %s", type(error).__name__
+        )
+        marker("search queries", status="failed", error=type(error).__name__)
+        raise typer.Exit(1) from error
+    typer.echo(report.model_dump_json(indent=2) if as_json else render(report), nl=as_json)
+    marker("search queries", status="complete", rows=report.total, distinct=report.lookups.distinct)

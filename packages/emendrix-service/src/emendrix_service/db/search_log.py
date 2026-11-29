@@ -12,7 +12,8 @@ from __future__ import annotations
 from datetime import date
 from typing import Final
 
-from sqlalchemy import bindparam, insert, text
+from pydantic import BaseModel, ConfigDict
+from sqlalchemy import bindparam, func, insert, select, text
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.types import String
@@ -22,7 +23,18 @@ from emendrix_service.db.ready import NOT_ANSWERING, ReadyCheck
 from emendrix_service.db.tables import Base
 from emendrix_service.db.tables_search import LoggedQuery
 
-__all__ = ["LOG_TABLE", "READ_SCHEMAS", "log_query", "search_ready_checks", "unreadable_tables"]
+__all__ = [
+    "LOG_TABLE",
+    "READ_SCHEMAS",
+    "AskedCount",
+    "QueryCount",
+    "QuerySummary",
+    "log_query",
+    "query_summary",
+    "search_ready_checks",
+    "top_queries",
+    "unreadable_tables",
+]
 
 LOG_TABLE: Final = "search.queries"
 
@@ -47,6 +59,72 @@ async def log_query(tx: Tx, day: date, surface: str, kind: str, query: str, resu
             day=day, surface=surface, kind=kind, query=query, results=results
         )
     )
+
+
+class AskedCount(BaseModel):
+    """How many rows one surface logged for one kind of search."""
+
+    model_config = ConfigDict(frozen=True)
+
+    surface: str
+    kind: str
+    asked: int
+
+
+class QuerySummary(BaseModel):
+    """The log since a day: rows by surface and kind, and how many distinct query texts."""
+
+    model_config = ConfigDict(frozen=True)
+
+    counts: tuple[AskedCount, ...]
+    distinct: int
+
+
+class QueryCount(BaseModel):
+    """One normalised query of one kind: the rows it was logged in and the most it ever found."""
+
+    model_config = ConfigDict(frozen=True)
+
+    query: str
+    kind: str
+    asked: int
+    found: int
+
+
+async def query_summary(tx: Tx, since: date) -> QuerySummary:
+    """Rows logged on or after `since`, counted by surface and kind, in that order."""
+    asked = func.count().label("asked")
+    rows = await tx.execute(
+        select(LoggedQuery.surface, LoggedQuery.kind, asked)
+        .where(LoggedQuery.day >= since)
+        .group_by(LoggedQuery.surface, LoggedQuery.kind)
+        .order_by(LoggedQuery.surface, LoggedQuery.kind)
+    )
+    counts = tuple(AskedCount(surface=s, kind=k, asked=n) for s, k, n in rows)
+    distinct = await tx.scalar(
+        select(func.count(func.distinct(LoggedQuery.query))).where(LoggedQuery.day >= since)
+    )
+    return QuerySummary(counts=counts, distinct=distinct or 0)
+
+
+async def top_queries(
+    tx: Tx, since: date, *, limit: int, empty_only: bool
+) -> tuple[QueryCount, ...]:
+    """The most logged queries on or after `since`, by rows then text (byte order, whatever the
+    database's collation) then kind; with `empty_only`, only those that never found anything."""
+    asked = func.count().label("asked")
+    found = func.max(LoggedQuery.results).label("found")
+    statement = (
+        select(LoggedQuery.query, LoggedQuery.kind, asked, found)
+        .where(LoggedQuery.day >= since)
+        .group_by(LoggedQuery.query, LoggedQuery.kind)
+        .order_by(asked.desc(), LoggedQuery.query.collate("C"), LoggedQuery.kind)
+        .limit(limit)
+    )
+    if empty_only:
+        statement = statement.having(func.max(LoggedQuery.results) == 0)
+    rows = await tx.execute(statement)
+    return tuple(QueryCount(query=q, kind=k, asked=n, found=f) for q, k, n, f in rows)
 
 
 async def unreadable_tables(tx: Tx) -> tuple[str, ...]:
