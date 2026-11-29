@@ -17,15 +17,17 @@ section), `tags` (the adjectives a version and a change carry, one look per kind
 `forms` (fields, buttons, checkbox rows, notices and a list table, for the pages an account service
 renders into the account shell), `account` (the account service's pages: header identity, tabs,
 panels, the list switcher and banners), `account_pages` (their bodies: settings sections, cards,
-watched acts, rows and first steps), `timeline` (the act, version and amending-act pages as
-documents: header lines, the two columns and the sidebar, the rail, the version card, the version
-masthead, the act's dates list and the pager), `change` (one change as a statement: its heading,
-facts line, the note where its sources differ, the model's register and the citations), `evidence`
-(the text it quotes: the touched index, the gathered rows with no text, the diff and verbatim
-blocks, tables), `entries` (a change's table entries, the rows an act prints, keyed) and `media`
-(print and forced colours). A rule in a later module may rely on an earlier one and never the
-reverse, which is what makes the order a contract rather than a preference. A class used by
-more than one page family lives in `base`; a class one page owns lives with that page.
+watched acts, rows and first steps), `search` (the search page a search service renders into the
+same shell: its box, scope, filters, answer card and result rows), `timeline` (the act, version
+and amending-act pages as documents: header lines, the two columns and the sidebar, the rail,
+the version card, the version masthead, the act's dates list and the pager), `change` (one
+change as a statement: its heading, facts line, the note where its sources differ, the model's
+register and the citations), `evidence` (the text it quotes: the touched index, the gathered
+rows with no text, the diff and verbatim blocks, tables), `entries` (a change's table entries,
+the rows an act prints, keyed) and `media` (print and forced colours). A rule in a later
+module may rely on an earlier one and never the reverse, which is what makes the order a
+contract rather than a preference. A class used by more than one page family lives in `base`;
+a class one page owns lives with that page.
 `timeline` was split off `evidence` on 2026-09-05, when gathering an event's
 changes with no text to show needed rules that module had no room for under the cap, and `media` on
 2026-09-18, when forced colours joined print, and `change` off `evidence` the same day, when the
@@ -77,6 +79,7 @@ from emendrix.site_.style.forms import FORMS
 from emendrix.site_.style.identity import IDENTITY
 from emendrix.site_.style.media import MEDIA
 from emendrix.site_.style.pages import PAGES
+from emendrix.site_.style.search import SEARCH
 from emendrix.site_.style.tags import TAGS
 from emendrix.site_.style.timeline import TIMELINE
 from emendrix.site_.style.tokens import TOKENS
@@ -93,6 +96,7 @@ STYLE: Final = (
     + FORMS
     + ACCOUNT
     + ACCOUNT_PAGES
+    + SEARCH
     + TIMELINE
     + CHANGE
     + EVIDENCE

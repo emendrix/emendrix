@@ -75,7 +75,8 @@ MEDIA: Final = """\
    background vanishes. So every boundary that is the information becomes `CanvasText`, and the
    rail's nodes are drawn as rings the system palette keeps, the newest still filled. */
 @media (forced-colors: active) {
-  .tag, .elided, .disclaimer, .touched, .sidebar, .diff, .verbatim, #search input
+  .tag, .elided, .disclaimer, .touched, .sidebar, .diff, .verbatim, #search input,
+  form.searchbar input[type="search"], .named, .chip, .refine > summary, .hit
     { border-color: CanvasText; }
   .tag--differ-kind, .differ-kind .differ { border-width: 2px; }
   .differ-kind .differ { border-left-width: 3px; border-left-color: CanvasText; }
@@ -101,6 +102,10 @@ MEDIA: Final = """\
   .lists a[aria-current="true"], .choice:has(input:checked)
     { border: 2px solid CanvasText; box-shadow: none; }
   .act-coverage::before { border: 1px solid CanvasText; }
+  /* The search page's current scope keeps its underline, and a match its highlight. */
+  .scope button { border-bottom-color: Canvas; }
+  .scope button[aria-pressed="true"] { border-bottom-color: CanvasText; }
+  mark { forced-color-adjust: none; background: Highlight; color: HighlightText; }
   header.bar .account, .panel, .banner, .choice, .danger-zone, .state-on, .state-off, textarea
     { border-color: CanvasText; }
   /* An entry table's grid and its differing cells, and the marks inside them. */

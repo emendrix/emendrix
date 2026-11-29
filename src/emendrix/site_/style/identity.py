@@ -6,9 +6,9 @@ one question for every page type at once, and a reader should be able to find th
 
 **The masthead** is a band the full width of the window, tinted by page type, with a 4px rule
 in the type's colour along its top. Act, version, provision history and amending act each get
-a colour; the rosters and the pages about the site share a neutral hairline and no tint,
-because they are not objects a reader follows between and a fifth hue would mean only "a
-page". The band bleeds past the shell by `box-shadow` and a `border-image` outset, both ink
+a colour; the rosters, the pages about the site and the search page share a neutral hairline
+and no tint, because they are not objects a reader follows between and a fifth hue would mean
+only "a page". The band bleeds past the shell by `box-shadow` and a `border-image` outset, both ink
 overflow, and `clip-path` trims the shadow to the band's own height, so it paints the margins
 without widening the page or adding a horizontal scroll.
 
@@ -52,7 +52,7 @@ main > .masthead:first-child { margin-top: calc(-1 * var(--space-5)); }
 .masthead--version { --type: var(--type-version); --type-tint: var(--type-version-tint); }
 .masthead--provision { --type: var(--type-provision); --type-tint: var(--type-provision-tint); }
 .masthead--amending { --type: var(--type-amending); --type-tint: var(--type-amending-tint); }
-.masthead--index, .masthead--prose {
+.masthead--index, .masthead--prose, .masthead--search {
   --type: var(--muted);
   --type-tint: var(--bg);
   border-image: conic-gradient(var(--rule) 0 0) 1 / 4px 0 0 0 / 0 100vmax;
@@ -88,7 +88,8 @@ main > .masthead:first-child { margin-top: calc(-1 * var(--space-5)); }
 .masthead--version .caption::before { border-radius: 50%; }
 .masthead--provision .caption::before { width: .45rem; height: .9rem; border-radius: 1px; }
 .masthead--amending .caption::before { transform: rotate(45deg) scale(.85); border-radius: 1px; }
-.masthead--index .caption::before, .masthead--prose .caption::before { display: none; }
+.masthead--index .caption::before, .masthead--prose .caption::before,
+.masthead--search .caption::before { display: none; }
 .caption a { color: var(--link); font-weight: 600; }
 @media (max-width: 40rem) {
   .trail li { display: none; }

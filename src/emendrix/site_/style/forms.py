@@ -22,6 +22,9 @@ and top margin would reach it.
 The bordered button is `.secondary` rather than `.quiet`, because `.quiet` already names the
 gathered section of an event page and its margin would reach a button of that name.
 
+A `fieldset` groups a set of radios or checks under its `legend` with no box of its own, since
+the form around it is the box, and `min-inline-size: 0` lets it shrink on a phone like any block.
+
 On a phone, under the breakpoint every other module uses, a form's buttons fill the width.
 
 This text is minted, not escaped, like every module of the package.
@@ -39,7 +42,8 @@ form.stack { display: grid; gap: var(--space-3); max-width: var(--measure);
 form.stack > * { margin: 0; }
 label { display: block; font-weight: 600; font-size: var(--text-meta); }
 label .hint { display: block; font-weight: 400; color: var(--muted); }
-input[type="email"], input[type="text"], form.stack input[type="search"], select {
+input[type="email"], input[type="text"], input[type="date"], form.stack input[type="search"],
+select {
   display: block;
   width: 100%;
   max-width: var(--measure);
@@ -52,8 +56,10 @@ input[type="email"], input[type="text"], form.stack input[type="search"], select
   font: 400 var(--text-body)/1.4 var(--sans);
 }
 input[type="email"]:focus-visible, input[type="text"]:focus-visible,
-form.stack input[type="search"]:focus-visible, select:focus-visible
-  { outline: 3px solid var(--link); outline-offset: 1px; }
+input[type="date"]:focus-visible, form.stack input[type="search"]:focus-visible,
+select:focus-visible { outline: 3px solid var(--link); outline-offset: 1px; }
+fieldset { border: 0; padding: 0; margin: 0; min-inline-size: 0; }
+legend { padding: 0; font-weight: 600; font-size: var(--text-meta); }
 button, .button {
   display: inline-block;
   padding: .55rem 1.1rem;

@@ -34,6 +34,7 @@ from emendrix.site_.style.account import ACCOUNT
 from emendrix.site_.style.account_pages import ACCOUNT_PAGES
 from emendrix.site_.style.base import BASE
 from emendrix.site_.style.pages import PAGES
+from emendrix.site_.style.search import SEARCH
 
 _DARK = "@media (prefers-color-scheme: dark)"
 """Where the light palette stops and the override begins. Both blocks name the same tokens."""
@@ -109,6 +110,8 @@ _PAIRS: tuple[tuple[str, str], ...] = (
     ("bg", "alert"),
     ("muted", "alert-tint"),
     ("link", "kind-inserted-tint"),
+    ("type-provision", "panel"),
+    ("type-act", "panel"),
 )
 """Every foreground the sheet sets as text against every surface it sets it on.
 
@@ -128,6 +131,9 @@ rules: a primary button is written in `--bg` on `--link`, and a destructive one 
 The muted grey on the alert tint and the link on the success tint joined the same day with the
 account pages: a description sits under the heading of the danger zone, and a link or a bordered
 button may sit in a success banner.
+
+The provision and act colours on the panel joined on 2026-11-29 with the search page, whose
+answer card is a panel opening with a caption in its page type's colour.
 """
 
 _MINIMUM = 4.5
@@ -345,7 +351,8 @@ def test_the_modules_are_concatenated_in_cascade_order() -> None:
     assert STYLE.index(".cardrow") < STYLE.index("form.stack")
     assert STYLE.index("form.stack") < STYLE.index("header.bar .account {")
     assert STYLE.index("header.bar .account {") < STYLE.index(".act-group {")
-    assert STYLE.index(".act-group {") < STYLE.index(".timeline")
+    assert STYLE.index(".act-group {") < STYLE.index("form.searchbar {")
+    assert STYLE.index("form.searchbar {") < STYLE.index(".timeline")
     assert STYLE.index(".timeline") < STYLE.index(".chg {")
     assert STYLE.index(".chg {") < STYLE.index("@media print")
     assert STYLE.index("@media print") < STYLE.index(_FORCED)
@@ -675,8 +682,36 @@ _ACCOUNT_CLASSES: tuple[str, ...] = (
     ".back",
     ".button.small",
     ".button.quiet",
+    ".masthead--search",
+    "form.searchbar",
+    ".scope",
+    '.scope button[aria-pressed="true"]',
+    ".refine",
+    ".actions",
+    ".chips",
+    ".chip",
+    ".hits",
+    ".hit",
+    ".hit-head",
+    ".caption--provision",
+    ".caption--change",
+    ".excerpt",
+    ".named",
+    ".named--provision",
+    ".named--act",
+    ".named--substance",
+    ".named--missing",
+    ".doors.ways",
+    ".pager",
+    ".twin",
+    ".tag--similar",
+    "mark",
+    "fieldset",
+    "legend",
+    'input[type="date"]',
 )
-"""The classes an account service's templates are written against, by the names they use."""
+"""The classes an account or search service's templates are written against, by the names they
+use. The search page's joined on 2026-11-29, with the element rules its filters need."""
 
 _SELECTOR = re.compile(r"(?:^|[{};])\s*([^{};@]+?)\s*\{", re.MULTILINE)
 
@@ -730,3 +765,88 @@ def test_the_account_classes_keep_off_the_names_the_site_pages_already_use() -> 
     # inside `.steps`.
     assert ".steps > .step {" in ACCOUNT_PAGES
     assert not re.search(r"\.step(?![\w-])", ACCOUNT_PAGES.replace(".steps > .step", ""))
+
+
+# ------------------------------------------------------------------ the search page
+
+_RULE = re.compile(r"([^{};]+?)\s*\{([^{}]*)\}")
+_COMMENT = re.compile(r"/\*.*?\*/", re.DOTALL)
+
+
+def _rules(css: str) -> list[tuple[str, str]]:
+    """Every innermost rule as its selector, whitespace collapsed, and its body."""
+    return [(" ".join(sel.split()), body) for sel, body in _RULE.findall(_COMMENT.sub("", css))]
+
+
+def test_the_search_page_hides_the_header_box_and_only_there() -> None:
+    """A page showing two search boxes asks a reader which is the search, so the header's is
+    hidden where the page carries its own, and no other screen rule hides it. Print hides it
+    everywhere, which is paper's business and not this one."""
+    screen, _ = _print_block()
+    hiding = [
+        selector
+        for selector, body in _rules(screen)
+        if "display: none" in body
+        and any(part.strip().endswith("#search") for part in selector.split(","))
+    ]
+    assert hiding == ["body:has(.masthead--search) header.bar #search"]
+
+
+def test_a_mark_says_it_is_one_without_its_tint() -> None:
+    """A matched term is set in the semibold as well as on its tint, and forced colours draw it
+    in the system's highlight pair rather than letting the tint vanish."""
+    screen, _ = _print_block()
+    rule = screen.split("\nmark {")[1].split("}")[0]
+    assert "font-weight: 600;" in rule
+    assert "background: var(--mark);" in rule
+    assert "color: var(--fg);" in rule
+    _, _, forced = STYLE.partition(_FORCED)
+    assert (
+        "mark { forced-color-adjust: none; background: Highlight; color: HighlightText; }" in forced
+    )
+
+
+def test_every_new_search_control_has_a_visible_focus_ring() -> None:
+    """The scope, the chips and the filters' summary are named in one ring rule, and the box in
+    its own, so no reset in the module can take a ring away unnoticed."""
+    rings = [
+        selector
+        for selector, body in _rules(SEARCH)
+        if ":focus-visible" in selector and "outline: 3px solid var(--link)" in body
+    ]
+    joined = " , ".join(rings)
+    for control in (
+        'form.searchbar input[type="search"]:focus-visible',
+        ".scope button:focus-visible",
+        ".chip:focus-visible",
+        ".refine > summary:focus-visible",
+    ):
+        assert control in joined, control
+
+
+def test_the_search_box_lifts_the_stacked_forms_cap_and_stacks_on_a_phone() -> None:
+    """The stacked form's field stops at the prose measure; the search box runs the results'
+    width, and on a phone its button takes the full width under it."""
+    field = SEARCH.split('form.searchbar input[type="search"] {')[1].split("}")[0]
+    assert "max-width: none;" in field
+    assert "min-height: 3rem;" in field
+    phone = SEARCH.split("@media (max-width: 40rem) {")[1]
+    assert "form.searchbar { grid-template-columns: minmax(0, 1fr); }" in phone
+    assert "form.searchbar button { width: 100%; }" in phone
+
+
+def test_forced_colours_keep_every_search_boundary_and_the_current_scope() -> None:
+    """Each bordered search component is redrawn in `CanvasText`, and only the current scope
+    keeps its underline, as the account tabs do."""
+    _, _, forced = STYLE.partition(_FORCED)
+    boundaries = forced.split("{ border-color: CanvasText; }")[0]
+    for selector in (
+        'form.searchbar input[type="search"]',
+        ".named",
+        ".chip",
+        ".refine > summary",
+        ".hit",
+    ):
+        assert selector in boundaries, selector
+    assert ".scope button { border-bottom-color: Canvas; }" in forced
+    assert '.scope button[aria-pressed="true"] { border-bottom-color: CanvasText; }' in forced

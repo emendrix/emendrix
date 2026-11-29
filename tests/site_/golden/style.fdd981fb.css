@@ -394,7 +394,7 @@ main > .masthead:first-child { margin-top: calc(-1 * var(--space-5)); }
 .masthead--version { --type: var(--type-version); --type-tint: var(--type-version-tint); }
 .masthead--provision { --type: var(--type-provision); --type-tint: var(--type-provision-tint); }
 .masthead--amending { --type: var(--type-amending); --type-tint: var(--type-amending-tint); }
-.masthead--index, .masthead--prose {
+.masthead--index, .masthead--prose, .masthead--search {
   --type: var(--muted);
   --type-tint: var(--bg);
   border-image: conic-gradient(var(--rule) 0 0) 1 / 4px 0 0 0 / 0 100vmax;
@@ -430,7 +430,8 @@ main > .masthead:first-child { margin-top: calc(-1 * var(--space-5)); }
 .masthead--version .caption::before { border-radius: 50%; }
 .masthead--provision .caption::before { width: .45rem; height: .9rem; border-radius: 1px; }
 .masthead--amending .caption::before { transform: rotate(45deg) scale(.85); border-radius: 1px; }
-.masthead--index .caption::before, .masthead--prose .caption::before { display: none; }
+.masthead--index .caption::before, .masthead--prose .caption::before,
+.masthead--search .caption::before { display: none; }
 .caption a { color: var(--link); font-weight: 600; }
 @media (max-width: 40rem) {
   .trail li { display: none; }
@@ -478,7 +479,8 @@ main > .masthead:first-child { margin-top: calc(-1 * var(--space-5)); }
 .tag--unattributed { color: var(--provenance); background: transparent;
                      border: 1px dashed var(--edge); }
 .tag--substantive, .tag--dates-only, .tag--all-explained, .tag--unexplained, .tag--quoted,
-.tag--diff-only { color: var(--muted); background: transparent; border-color: var(--edge); }
+.tag--diff-only, .tag--similar
+  { color: var(--muted); background: transparent; border-color: var(--edge); }
 .tags-help { font-size: var(--text-meta); margin: 0 0 var(--space-3); }
 /* The small link to a definition, beside the tag or the value it defines; never the tag. */
 .define { margin-left: var(--space-2); font-size: var(--text-meta); font-weight: 400; }
@@ -574,7 +576,8 @@ form.stack { display: grid; gap: var(--space-3); max-width: var(--measure);
 form.stack > * { margin: 0; }
 label { display: block; font-weight: 600; font-size: var(--text-meta); }
 label .hint { display: block; font-weight: 400; color: var(--muted); }
-input[type="email"], input[type="text"], form.stack input[type="search"], select {
+input[type="email"], input[type="text"], input[type="date"], form.stack input[type="search"],
+select {
   display: block;
   width: 100%;
   max-width: var(--measure);
@@ -587,8 +590,10 @@ input[type="email"], input[type="text"], form.stack input[type="search"], select
   font: 400 var(--text-body)/1.4 var(--sans);
 }
 input[type="email"]:focus-visible, input[type="text"]:focus-visible,
-form.stack input[type="search"]:focus-visible, select:focus-visible
-  { outline: 3px solid var(--link); outline-offset: 1px; }
+input[type="date"]:focus-visible, form.stack input[type="search"]:focus-visible,
+select:focus-visible { outline: 3px solid var(--link); outline-offset: 1px; }
+fieldset { border: 0; padding: 0; margin: 0; min-inline-size: 0; }
+legend { padding: 0; font-weight: 600; font-size: var(--text-meta); }
 button, .button {
   display: inline-block;
   padding: .55rem 1.1rem;
@@ -922,6 +927,125 @@ textarea:focus-visible { outline: 3px solid var(--link); outline-offset: 1px; }
   .choice-cards { grid-template-columns: minmax(0, 1fr); }
   .steps { grid-template-columns: minmax(0, 1fr); }
   .row-line { padding: var(--space-3); }
+}
+/* One search box per page: on the search page the page's own box is the search. */
+body:has(.masthead--search) header.bar #search { display: none; }
+form.searchbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2);
+                 align-items: stretch; max-width: 52rem; margin: 0 0 var(--space-3); }
+form.searchbar > :not(input, button, .visually-hidden) { grid-column: 1 / -1; margin: 0; }
+/* Two classes and an attribute, so it outranks the stacked form's field rule and lifts its cap. */
+form.searchbar input[type="search"] {
+  width: 100%;
+  max-width: none;
+  min-height: 3rem;
+  margin: 0;
+  padding: .5rem .9rem;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--fg);
+  font: 400 var(--text-lede)/1.3 var(--sans);
+}
+form.searchbar input[type="search"]::placeholder { color: var(--muted); opacity: 1; }
+form.searchbar input[type="search"]:focus-visible
+  { outline: 3px solid var(--link); outline-offset: 1px; }
+form.searchbar button { min-height: 3rem; padding: 0 var(--space-4); }
+form.searchbar .hint { font-size: var(--text-meta); color: var(--muted); }
+.scope { display: flex; flex-wrap: wrap; gap: 0 var(--space-4); margin: 0 0 var(--space-3);
+         border-bottom: 1px solid var(--rule); }
+.scope button {
+  margin-bottom: -1px;
+  padding: .6rem 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--fg);
+  font-weight: 400;
+}
+.scope button[aria-pressed="true"] { font-weight: 600; border-bottom-color: var(--link); }
+.refine { max-width: 52rem; margin: 0 0 var(--space-4); }
+.refine > summary { min-height: 2.25rem; padding: .35rem .8rem; border: 1px solid var(--edge);
+                    border-radius: var(--radius); }
+.refine > .panel { padding: var(--space-3); }
+.refine form.stack { max-width: none; margin: 0; }
+.refine .actions { grid-column: 1 / -1; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4);
+           margin: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: var(--space-2); list-style: none; padding: 0;
+         margin: 0 0 var(--space-3); }
+.chips li, .chips form { margin: 0; }
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  min-height: 2rem;
+  padding: .2rem .7rem;
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--link);
+  font: 600 var(--text-meta)/1.3 var(--sans);
+}
+/* The cross is drawn and silent; the chip's words say what it removes. */
+.chip::after { content: "\2715"; content: "\2715" / ""; font-size: .8em; }
+.scope button:focus-visible, .chip:focus-visible, .refine > summary:focus-visible
+  { outline: 3px solid var(--link); outline-offset: 2px; }
+.hits { list-style: none; padding: 0; margin: 0 0 var(--space-4); max-width: 52rem; }
+.hit { padding: var(--space-3) 0; border-top: 1px solid var(--rule); }
+.hit > :last-child { margin-bottom: 0; }
+.hit .caption { flex-wrap: wrap; margin-bottom: var(--space-1); }
+.hit .caption .tag { margin-left: auto; }
+.caption--provision { --type: var(--type-provision); }
+.caption--change { --type: var(--type-version); }
+.caption--provision::before, .named--provision .caption::before
+  { width: .45rem; height: .9rem; border-radius: 1px; }
+.caption--change::before { border-radius: 50%; }
+.hit-head { margin: 0 0 var(--space-1); font-size: var(--text-h3); line-height: 1.3; }
+.hit-head .ttl, .named h2 .ttl { font-weight: 400; color: var(--fg); }
+.hit-head .ttl::before, .named h2 .ttl::before
+  { content: "\00b7\00a0"; content: "\00b7\00a0" / ""; }
+/* The law's own words, in the face the site keeps for them. */
+.excerpt { max-width: var(--measure); margin: var(--space-1) 0 var(--space-2);
+           font: 400 var(--text-legal)/1.55 var(--serif); }
+.hit .facts { margin: 0 0 var(--space-1); }
+.hit .links { display: flex; flex-wrap: wrap; gap: 0 var(--space-4); margin: 0;
+              font-size: var(--text-meta); }
+/* A match is said by its weight as well as its tint. */
+mark { background: var(--mark); color: var(--fg); font-weight: 600; }
+.twin { max-width: var(--measure); margin: var(--space-2) 0 0; padding-left: var(--space-4);
+        border-left: 2px solid var(--rule); font-size: var(--text-meta); }
+.named {
+  --type: var(--muted);
+  max-width: 52rem;
+  margin: 0 0 var(--space-4);
+  padding: var(--space-4);
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-top: 4px solid var(--type);
+  border-radius: var(--radius);
+}
+.named--provision { --type: var(--type-provision); }
+.named--act, .named--substance { --type: var(--type-act); }
+/* Nothing was found at the place named: a dashed boundary, as a tag with no text has. */
+.named--missing { border: 1px dashed var(--edge); border-top: 4px solid var(--edge); }
+.named--missing .caption::before { display: none; }
+.named h2 { margin: 0 0 var(--space-2); font-size: var(--text-h3); line-height: 1.3; }
+.named > :last-child { margin-bottom: 0; }
+.doors.ways li > form { display: flex; flex-wrap: wrap; gap: var(--space-2);
+                        margin: var(--space-2) 0 0; }
+@media (min-width: 40rem) {
+  .refine form.stack { grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
+}
+@media (min-width: 60rem) {
+  .hit .links { justify-content: flex-end; }
+}
+/* A phone stacks the button under the field, and every control is a full finger high. */
+@media (max-width: 40rem) {
+  form.searchbar { grid-template-columns: minmax(0, 1fr); }
+  form.searchbar button { width: 100%; }
+  .scope button, .refine > summary { min-height: 44px; }
+  .chip { min-height: 2.75rem; }
 }
 /* An official title or heading, in the law's own words: the serif, one step down. */
 .official {
@@ -1512,7 +1636,8 @@ th { font-size: var(--text-label); font-weight: 600; color: var(--muted); }
    background vanishes. So every boundary that is the information becomes `CanvasText`, and the
    rail's nodes are drawn as rings the system palette keeps, the newest still filled. */
 @media (forced-colors: active) {
-  .tag, .elided, .disclaimer, .touched, .sidebar, .diff, .verbatim, #search input
+  .tag, .elided, .disclaimer, .touched, .sidebar, .diff, .verbatim, #search input,
+  form.searchbar input[type="search"], .named, .chip, .refine > summary, .hit
     { border-color: CanvasText; }
   .tag--differ-kind, .differ-kind .differ { border-width: 2px; }
   .differ-kind .differ { border-left-width: 3px; border-left-color: CanvasText; }
@@ -1538,6 +1663,10 @@ th { font-size: var(--text-label); font-weight: 600; color: var(--muted); }
   .lists a[aria-current="true"], .choice:has(input:checked)
     { border: 2px solid CanvasText; box-shadow: none; }
   .act-coverage::before { border: 1px solid CanvasText; }
+  /* The search page's current scope keeps its underline, and a match its highlight. */
+  .scope button { border-bottom-color: Canvas; }
+  .scope button[aria-pressed="true"] { border-bottom-color: CanvasText; }
+  mark { forced-color-adjust: none; background: Highlight; color: HighlightText; }
   header.bar .account, .panel, .banner, .choice, .danger-zone, .state-on, .state-off, textarea
     { border-color: CanvasText; }
   /* An entry table's grid and its differing cells, and the marks inside them. */

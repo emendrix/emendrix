@@ -1168,6 +1168,16 @@ hand a crawler a search URL. The stylesheet styles a search field inside a `form
 the not-found page's form and the service's search page share; the header's field keeps its own
 `#search` rules.
 
+The search page's own components live in the same sheet, in `style/search.py`, because a search
+service carries no CSS of its own and renders into the account shell, which links this sheet and
+nothing else: the box (`form.searchbar`), the scope buttons (`.scope`), the filters
+(`details.refine`) and their removable `.chips`, the answer card (`.named` and its variants), the
+result rows (`ol.hits` of `li.hit`, with a serif `.excerpt` and `<mark>` on the matched terms,
+set in the semibold so a match never rests on its tint), the `.twin` line and the empty-state
+`.doors.ways`. A page whose masthead is `.masthead--search` hides the header's box by `:has()`,
+the only screen rule that hides `#search`, so a page never shows two search boxes; every other
+page keeps it. The class names are listed in `tests/site_/test_style.py`, so a rename fails there.
+
 ## `--comparison-cache`: the one flag that changes speed and not output
 
 Almost all of a build's time is the before/after comparisons the change pages show: a word diff

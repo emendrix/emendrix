@@ -1216,4 +1216,15 @@ list with a row to the text search, and the stylesheet from `style.01dbaca0.css`
 `<title>` or description moved, no static file links a search URL, and no measured figure
 moved. Every feed, every sitemap, `robots.txt`, both search files, the catalogue, the substance
 files, the schemas, the fonts, `icon.svg` and `og.png` are byte-identical.
+
+Read again on 2026-11-29, when the sheet grew the search page's components: the search box, its
+scope and filters, the chips, the answer card, the result rows, the highlighted match, a
+textually similar line, and real rules for `fieldset`, `legend` and a date field. The stylesheet
+moved from `style.051d8e2e.css` to `style.fdd981fb.css`, from 75 420 to 81 694 bytes. 94 files
+moved, every HTML file of the tree, each by its stylesheet link alone, and since the fingerprint
+keeps its length no page changed size and `_LARGEST_PAGE` did not move. **No `id=` moved or
+went**, no `<title>` or description did, no page carries a class the new rules style, and no
+measured figure moved. Every feed, every sitemap, `robots.txt`, both search files, the script,
+the catalogue, the substance files, the schemas, the fonts, `icon.svg` and `og.png` are
+byte-identical.
 """
