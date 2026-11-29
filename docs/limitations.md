@@ -487,8 +487,10 @@ over bodies embedded without their headings, is the honest one.
 **The twin proxy's printed expectation is doubtful.** P3's meaning, as the code prints it, says
 keyword recall is expected to be high because twins share most words. The keyword half requires
 every word of the question, a unit's first 1,000 characters, to be in the other unit, and its
-questions are also longer than any served query, so its keyword row may well be low. No
-measurement on a real embedder existed on 2026-11-14 to say which.
+questions are also longer than any served query, so its keyword row may well be low. The
+measurement of 2026-11-29 on `embeddinggemma` read it at recall@10 0.633 against the semantic
+half's 1.000: lower than the printed sentence expects, and the sentence still prints as it is
+([`../reports/search/2026-11-29/search-measure.md`](../reports/search/2026-11-29/search-measure.md)).
 
 **An embedder that does not answer gives keyword-only answers, slowly.** The query is embedded
 under the same retry rule as an index run: a 503, a refused connection or a timeout is asked

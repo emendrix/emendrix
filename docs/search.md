@@ -214,16 +214,43 @@ What each proxy means, as the report prints it:
 | P3 twin | the first 1,000 characters of a unit's text, within the sister act | the unit the published twin map pairs it with | Whether a provision finds its textual twin in the sister act; twins share most words, so keyword recall is expected to be high. Textually similar is all a twin means. |
 | P4 coordinate | an act's label with a unit's printed form | that unit, resolved | Whether the coordinate forms the site prints resolve; a check of the resolver, not of ranking. |
 
-The P3 sentence's expectation is doubtful: the keyword half requires every word of the question
-to appear in a document, and a 1,000-character opening of one twin rarely appears word for word
-in the other, so its keyword row may well be low. That question is a measurement's to answer.
-P3's questions are also longer than the 200 characters a served query may have, which its hybrid
-row notes. [`./limitations.md`](./limitations.md) §"Search" carries both.
+The P3 sentence's expectation was doubtful, and the measurement of 2026-11-29 answered it: the
+keyword half requires every word of the question to appear in a document, and its recall@10 read
+0.633 where the semantic half read 1.000, so the sentence the report prints overstates the
+keyword half. P3's questions are also longer than the 200 characters a served query may have,
+which its hybrid row notes. [`./limitations.md`](./limitations.md) §"Search" carries both.
 
-**No figure has been published.** As of 2026-11-14 the proxies have run only against the fake
-embedder in the tests, whose figures mean nothing and appear nowhere. A report measured on a real
-embedder names the date, the model and the revision it was measured with, and it is committed
-under `reports/search/` when it exists.
+### Measured on 2026-11-29
+
+[`../reports/search/2026-11-29/search-measure.md`](../reports/search/2026-11-29/search-measure.md)
+(and its `.json`) is the first reading on a real embedder: `embeddinggemma` at revision
+`914f7f89142e33e77833254d9c9b90c3cef7303b`, in the hosted cluster, over an index of 86 acts, 593
+versions, 14,476 provision documents and 3,705 stored changes, with no text lacking a vector. Each
+figure means what the table above says and nothing more: the questions come from the corpus, not
+from readers, and none was judged by hand.
+
+| Proxy | n | Row | recall@1 | recall@10 | MRR@10 | Skipped |
+|---|---|---|---|---|---|---|
+| P1 heading | 500 | semantic | 0.780 | 0.994 | 0.868 | 353 shared headings, 1,814 under 3 words |
+| | | keyword | 0.830 | 0.970 | 0.887 | |
+| | | hybrid (upper bound) | 0.916 | 0.996 | 0.948 | |
+| P2 explanation | 500 | semantic | 0.428 | 0.698 | 0.513 | 70 note-only changes, 20 units not current |
+| | | keyword | 0.054 | 0.102 | 0.069 | |
+| | | hybrid | 0.428 | 0.720 | 0.523 | |
+| P3 twin | 458 | semantic | 1.000 | 1.000 | 1.000 | 178 identical twins, 40 numbering only |
+| | | keyword | 0.517 | 0.633 | 0.547 | |
+| | | hybrid | 0.943 | 1.000 | 0.965 | |
+| P4 coordinate | 500 | resolved | | | 1.000 | none |
+
+Latency over 1,458 hybrid questions, measured in the cluster on 2026-11-29: p50 79.1 ms, p95
+234.3 ms, each including the embedder round trip.
+
+What the reading says beyond each row: **the keyword half carries little on its own once a
+question is a sentence** (P2 keyword recall@10 0.102), because it requires every word to appear,
+so a reader who types a sentence is answered by the semantic half; a reader who types a few
+words or a coordinate is answered by both. P2 is the proxy closest to a reader's question and
+still easier than one, since each sentence was written from the provision it should find; 0.720
+there is an upper bound on what a stranger's sentence would get, not an estimate of it.
 
 **The quality bar.** The figures are measured on the real embedder and published, and the operator
 reads them before the page opens and before the hosted MCP server offers the search tools. There

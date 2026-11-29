@@ -1,0 +1,167 @@
+{
+  "coordinates": {
+    "candidates": 7378,
+    "meaning": "Whether the coordinate forms the site prints resolve; a check of the resolver, not of ranking.",
+    "n": 500,
+    "proxy": "p4_coordinate",
+    "query": "the act's label, then the unit as the site prints it",
+    "rate": 1.0,
+    "resolved": 500,
+    "skipped": {},
+    "target": "that unit, named first by the resolver",
+    "title": "P4 coordinate"
+  },
+  "disclaimer": "Not legal advice: this output is machine-computed from published texts, carries no lawyer's review, and is engineering assistance only.",
+  "embedder": {
+    "model": "embeddinggemma",
+    "revision": "914f7f89142e33e77833254d9c9b90c3cef7303b"
+  },
+  "index": {
+    "acts": 86,
+    "changes": 3705,
+    "changes_without_document": 208,
+    "documents": 14476,
+    "texts_without_vector": 0,
+    "units": 7378,
+    "unreadable": 0,
+    "versions": 593
+  },
+  "latency": {
+    "note": "measured on the machine that ran it; each question's time includes the embedder round trip, both ranking halves and their fusion, not the details a served page reads",
+    "p50_ms": 79.1,
+    "p95_ms": 234.3,
+    "queries": 1458
+  },
+  "measure_schema": "1.0",
+  "measured_on": "2026-11-29",
+  "proxies": [
+    {
+      "candidates": 5211,
+      "halves": [
+        {
+          "asked": "body without its heading",
+          "half": "semantic",
+          "mrr_at_10": 0.868,
+          "n": 500,
+          "note": null,
+          "recall_at_1": 0.78,
+          "recall_at_10": 0.994
+        },
+        {
+          "asked": "body only, heading not ranked",
+          "half": "keyword",
+          "mrr_at_10": 0.887,
+          "n": 500,
+          "note": null,
+          "recall_at_1": 0.83,
+          "recall_at_10": 0.97
+        },
+        {
+          "asked": "both halves fused, as served",
+          "half": "hybrid",
+          "mrr_at_10": 0.948,
+          "n": 500,
+          "note": "an upper bound: its keyword half matches the heading, which is the question; some questions are longer than the 200 characters a served query is cut to, so no reader can ask them whole",
+          "recall_at_1": 0.916,
+          "recall_at_10": 0.996
+        }
+      ],
+      "meaning": "Whether a provision's own body finds it when asked by its title; a proxy for asking in the provision's own vocabulary, not for a person's question. The semantic row is the honest one, because the body is embedded without its heading; the hybrid row is an upper bound, because its keyword half also matches the heading, which is the question.",
+      "n": 500,
+      "proxy": "p1_heading",
+      "query": "the unit's heading",
+      "skipped": {
+        "another unit of the act has the same heading": 353,
+        "the heading has fewer than 3 words": 1814
+      },
+      "target": "that unit",
+      "title": "P1 heading to provision"
+    },
+    {
+      "candidates": 3407,
+      "halves": [
+        {
+          "asked": "body without its heading",
+          "half": "semantic",
+          "mrr_at_10": 0.513,
+          "n": 500,
+          "note": null,
+          "recall_at_1": 0.428,
+          "recall_at_10": 0.698
+        },
+        {
+          "asked": "body and heading",
+          "half": "keyword",
+          "mrr_at_10": 0.069,
+          "n": 500,
+          "note": null,
+          "recall_at_1": 0.054,
+          "recall_at_10": 0.102
+        },
+        {
+          "asked": "both halves fused, as served",
+          "half": "hybrid",
+          "mrr_at_10": 0.523,
+          "n": 500,
+          "note": "some questions are longer than the 200 characters a served query is cut to, so no reader can ask them whole",
+          "recall_at_1": 0.428,
+          "recall_at_10": 0.72
+        }
+      ],
+      "meaning": "Whether the model's description of a change finds the provision it describes; the description was written from that provision, so this is easier than a stranger's question.",
+      "n": 500,
+      "proxy": "p2_explanation",
+      "query": "the change's first stored sentence, over every act",
+      "skipped": {
+        "the change has no stored sentence other than a note": 70,
+        "the unit is not in the act's current version": 20
+      },
+      "target": "the unit the change touched",
+      "title": "P2 explanation to provision"
+    },
+    {
+      "candidates": 458,
+      "halves": [
+        {
+          "asked": "body without its heading",
+          "half": "semantic",
+          "mrr_at_10": 1.0,
+          "n": 458,
+          "note": null,
+          "recall_at_1": 1.0,
+          "recall_at_10": 1.0
+        },
+        {
+          "asked": "body and heading",
+          "half": "keyword",
+          "mrr_at_10": 0.547,
+          "n": 458,
+          "note": null,
+          "recall_at_1": 0.517,
+          "recall_at_10": 0.633
+        },
+        {
+          "asked": "both halves fused, as served",
+          "half": "hybrid",
+          "mrr_at_10": 0.965,
+          "n": 458,
+          "note": "some questions are longer than the 200 characters a served query is cut to, so no reader can ask them whole",
+          "recall_at_1": 0.943,
+          "recall_at_10": 1.0
+        }
+      ],
+      "meaning": "Whether a provision finds its textual twin in the sister act; twins share most words, so keyword recall is expected to be high. Textually similar is all a twin means.",
+      "n": 458,
+      "proxy": "p3_twin",
+      "query": "the first 1,000 characters of a unit's text, within the sister act",
+      "skipped": {
+        "the twins are identical": 178,
+        "the twins differ only in numbering": 40
+      },
+      "target": "the unit the published twin map pairs it with",
+      "title": "P3 twin to twin"
+    }
+  ],
+  "reading": "Every question and every expected answer comes from the corpus: a heading, a stored sentence, a published twin pair, a printed coordinate. None is a person's question and none was judged by hand, so these figures say how the ranking treats the corpus's own vocabulary, not whether a reader finds what they meant. Recall@k counts a question as answered when the expected unit is among the first k units listed, one per unit; MRR@10 averages one over the rank of that unit, zero beyond the tenth. The hybrid rows fuse both halves by reciprocal rank as the service does, without the step that lists a named coordinate first, which the coordinate proxy measures alone.",
+  "sample": 500
+}

@@ -1509,6 +1509,19 @@ Named rather than discovered later; the eval report's disagreement list is the l
   be low. A measurement on the real embedder will be published with its date, model and revision,
   and this bullet corrected forward by it.
 
+- **Search quality was measured on the real embedder, since 2026-11-29.**
+  `emendrix-service search measure` ran in the hosted cluster against `embeddinggemma` at
+  revision `914f7f89142e33e77833254d9c9b90c3cef7303b`, over 86 acts, 593 versions, 14,476
+  provision documents and 3,705 changes, with no text lacking a vector. Hybrid recall@10, as
+  served: P1 heading 0.996 (an upper bound by construction; semantic alone 0.994), P2
+  explanation 0.720, P3 twin 1.000, P4 coordinate resolution 1.000 of 500; hybrid latency p50
+  79.1 ms, p95 234.3 ms. The keyword half alone read 0.102 on P2 and 0.633 on P3, so the doubt
+  the bullet of 2026-11-14 raised about P3's printed expectation is answered: its keyword row is
+  lower than the sentence says. Every question comes from the corpus and none was judged by
+  hand, so none of these is a reader's success rate. The report is
+  `reports/search/2026-11-29/`, `docs/search.md` §"Measured on 2026-11-29" reads it, and the
+  2026-11-14 bullet saying no figure existed is corrected forward by this one.
+
 - **The search page is closed, and nothing hosted serves search yet, since 2026-11-14.** `/search`
   answers the site's not-found page until `EMENDRIX_SERVICE_SEARCH_PAGE_OPEN=true` reaches the
   process; `deploy/compose.yaml` as committed passes no such variable, so a compose deployment
