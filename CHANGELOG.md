@@ -1570,3 +1570,16 @@ Named rather than discovered later; the eval report's disagreement list is the l
   because no measurement reads the excerpt. A change result also carries `heading` and
   `change_type` as the record holds them, both appended with defaults so an older reader of the
   JSON keeps working.
+
+- **A search answer says how many results it kept, where the words sit, and whether a provision
+  is disputed, and both searches take a sector, since 2026-11-29.** `/search/v1/provisions`,
+  `/search/v1/changes` and the MCP tools `search_provisions` and `search_changes` gain, each
+  appended with a default so an older reader of the JSON keeps working, `matches` (the results
+  kept over every page together, bounded by the 50 documents each ranking half returns, so the
+  best N and never a total), `marks` on both result kinds (half-open offsets, in Unicode code
+  points, of the query's words in a provision's keyword excerpt; always empty on a change) and
+  `disputed` on a provision result (whether any stored change to its unit is marked disputed, as
+  the record stores it). `sector` keeps only acts whose watchlist domain is exactly that string,
+  in both ranking halves and in what the query names outright; a sector no act carries finds
+  nothing and is not refused. With no sector the rankings are unchanged, so no published search
+  figure moved.

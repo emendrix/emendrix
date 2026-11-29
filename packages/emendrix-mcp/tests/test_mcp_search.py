@@ -54,6 +54,8 @@ PROVISION_HIT = {
     "changes": 2,
     "last_changed": "v3",
     "text_args": TEXT_ARGS,
+    "marks": [[0, 4]],
+    "disputed": True,
 }
 CHANGE_HIT = {
     **{key: PROVISION_HIT[key] for key in ("corpus", "act", "act_label", "location", "label")},
@@ -68,6 +70,7 @@ CHANGE_HIT = {
     "text_args": None,
     "heading": "Stairwell",
     "change_type": "MODIFIED",
+    "marks": [],
 }
 
 
@@ -81,6 +84,7 @@ def _answer(kind: str, hit: dict[str, Any]) -> dict[str, Any]:
         "next_cursor": "10",
         "notes": [],
         "disclaimer": DISCLAIMER,
+        "matches": 11,
     }
 
 
@@ -141,8 +145,9 @@ def test_each_search_tool_returns_the_decoded_answer_and_sends_the_surface() -> 
         assert provisions.unavailable == ()
         assert provisions.answer is not None
         assert provisions.answer.model_dump(mode="json") == ANSWERS["/search/v1/provisions"]
-        changes = await search_changes(client, "quiet", cursor="10")
+        changes = await search_changes(client, "quiet", cursor="10", sector="Housing")
         assert changes.answer is not None and changes.answer.results[0].disputed
+        assert (changes.answer.matches, provisions.answer.results[0].marks) == (11, ((0, 4),))
         text = await provision_text(client, "toy/house-rules", "AR 9", at=date(2026, 2, 1))
         assert text.model_dump(mode="json") == TEXT
 
@@ -152,7 +157,12 @@ def test_each_search_tool_returns_the_decoded_answer_and_sends_the_surface() -> 
     assert str(first.url) == (
         f"{BASE}/search/v1/provisions?q=quiet&act=house-rules&in_force_on=2026-01-01&limit=5"
     )
-    assert dict(second.url.params) == {"q": "quiet", "limit": "10", "cursor": "10"}
+    assert dict(second.url.params) == {
+        "q": "quiet",
+        "limit": "10",
+        "cursor": "10",
+        "sector": "Housing",
+    }
     assert dict(third.url.params) == {
         "act": "toy/house-rules",
         "location": "AR 9",
@@ -239,13 +249,14 @@ def test_an_unpaired_unit_and_an_unknown_act_say_why() -> None:
 
 
 def test_the_tools_answer_through_the_server() -> None:
-    server = build_server(_record(), search=_client(Service()), twins=TWINS)
+    service = Service()
+    server = build_server(_record(), search=_client(service), twins=TWINS)
 
     async def main() -> list[dict[str, Any] | None]:
         async with mcp.Client(server) as client:
             calls = [
-                ("search_provisions", {"query": "quiet"}),
-                ("search_changes", {"query": "quiet", "since": "2026-01-01"}),
+                ("search_provisions", {"query": "quiet", "sector": "Housing"}),
+                ("search_changes", {"query": "quiet", "since": "2026-01-01", "sector": "Gardens"}),
                 ("provision_text", {"act": "toy/house-rules", "location": "AR 9"}),
                 ("provision_twins", {"act": "toy/alpha", "location": "AR 2"}),
             ]
@@ -259,5 +270,7 @@ def test_the_tools_answer_through_the_server() -> None:
     provisions, changes, text, twins = anyio.run(main)
     assert provisions is not None and provisions["answer"]["results"][0]["match"] == "similar"
     assert changes is not None and changes["answer"]["kind"] == "changes"
+    sent = [each.url.params.get("sector") for each in service.requests[:2]]
+    assert sent == ["Housing", "Gardens"]
     assert text == TEXT
     assert twins is not None and twins["answer"]["twins"][0]["twin_unit"] == "AR 1"

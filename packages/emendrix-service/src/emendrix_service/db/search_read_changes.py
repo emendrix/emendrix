@@ -52,20 +52,26 @@ NodeAt = tuple[str, str, str, str, str]
 """One node of one stored version: corpus, act key, unit, version, location."""
 
 
-def _change_docs(act: m.ActFilter | None, since: date | None) -> Query:
+def _change_docs(act: m.ActFilter | None, since: date | None, sector: str | None = None) -> Query:
     columns = (getattr(ChangeDoc, name) for name in m.ChangeDocHit.model_fields)
     statement = select(*columns).where(ChangeDoc.doc != "")
-    statement = _of_act(statement, ChangeDoc, act)
+    statement = _of_act(statement, ChangeDoc, act, sector)
     return statement if since is None else statement.where(ChangeDoc.in_force >= since)
 
 
 async def keyword_changes(
-    tx: Tx, query: str, *, act: m.ActFilter | None, since: date | None, limit: int = POOL
+    tx: Tx,
+    query: str,
+    *,
+    act: m.ActFilter | None,
+    since: date | None,
+    sector: str | None = None,
+    limit: int = POOL,
 ) -> tuple[m.ChangeDocHit, ...]:
     """Change documents matching `query`, best first."""
     q = _tsquery(query)
     statement = (
-        _change_docs(act, since)
+        _change_docs(act, since, sector)
         .where(ChangeDoc.tsv.op("@@")(q))
         .order_by(func.ts_rank_cd(ChangeDoc.tsv, q).desc(), ChangeDoc.corpus, ChangeDoc.act_key)
         .order_by(ChangeDoc.location, ChangeDoc.event_key, ChangeDoc.occurrence)
@@ -75,10 +81,16 @@ async def keyword_changes(
 
 
 async def semantic_changes(
-    tx: Tx, vector: Vector, embedded: Model, *, act: m.ActFilter | None, since: date | None
+    tx: Tx,
+    vector: Vector,
+    embedded: Model,
+    *,
+    act: m.ActFilter | None,
+    since: date | None,
+    sector: str | None = None,
 ) -> tuple[m.ChangeDocHit, ...]:
     """Change documents nearest `vector`, among vectors of one `(model, revision)`."""
-    docs = _change_docs(act, since).cte("docs")
+    docs = _change_docs(act, since, sector).cte("docs")
     return await _nearest(tx, m.ChangeDocHit, docs, vector, embedded)
 
 

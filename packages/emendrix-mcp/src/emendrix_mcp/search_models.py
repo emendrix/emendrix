@@ -37,6 +37,10 @@ _FROZEN = ConfigDict(frozen=True)
 Match = Literal["exact", "keyword", "similar", "keyword+similar"]
 
 AUTHENTIC: Final = "Consolidated text is documentation; only the Official Journal is authentic."
+_MARKS: Final = (
+    "Where the query's words sit in `excerpt`: sorted, disjoint, half-open `[start, end)` "
+    "offsets counted in Unicode code points; empty when the excerpt was not cut around the words."
+)
 
 
 class TextArgs(BaseModel):
@@ -89,6 +93,12 @@ class ProvisionHit(BaseModel):
     changes: int = Field(ge=0, description="How many recorded changes the unit has.")
     last_changed: str | None = Field(description="The newest version a change produced.")
     text_args: TextArgs = Field(description="The arguments that fetch this provision's text.")
+    marks: tuple[tuple[int, int], ...] = Field(default=(), description=_MARKS)
+    disputed: bool = Field(
+        default=False,
+        description="Whether any stored change to this provision's unit is marked disputed, as "
+        "the record stores it.",
+    )
 
 
 class ChangeHit(BaseModel):
@@ -124,6 +134,7 @@ class ChangeHit(BaseModel):
         description="The record's change type as stored: INSERTED, MODIFIED, DELETED, "
         "RENUMBERED or DEFERRED.",
     )
+    marks: tuple[tuple[int, int], ...] = Field(default=(), description=_MARKS)
 
 
 class SearchAnswer[Hit: (ProvisionHit, ChangeHit)](BaseModel):
@@ -143,6 +154,13 @@ class SearchAnswer[Hit: (ProvisionHit, ChangeHit)](BaseModel):
     )
     notes: tuple[str, ...] = Field(description="Sentences on how the answer was made.")
     disclaimer: str = Field(default=DISCLAIMER, description="The not-legal-advice disclaimer.")
+    matches: int = Field(
+        default=0,
+        ge=0,
+        description="How many results the search kept for this query, every page together; "
+        "bounded by the size of each ranking's pool, so it is the best N, never a total of "
+        "everything that mentions the words.",
+    )
 
 
 class ProvisionText(BaseModel):

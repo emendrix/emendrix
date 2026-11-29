@@ -111,6 +111,26 @@ async def test_svc_search_routes_changes_answer_the_engine_model(http: AsyncClie
     assert SearchAnswer[ChangeHit].model_validate(later.json()).results == ()
 
 
+async def test_svc_search_routes_take_a_sector_and_answer_the_new_fields(
+    http: AsyncClient,
+) -> None:
+    for path in ("provisions", "changes"):
+        housing = await http.get(
+            f"/search/v1/{path}", params={"q": "bins", "sector": "Housing", "limit": "25"}
+        )
+        assert housing.status_code == 200
+        body = housing.json()
+        assert body["matches"] == len(body["results"]) > 0
+        assert all("marks" in hit for hit in body["results"])
+        unknown = await http.get(f"/search/v1/{path}", params={"q": "bins", "sector": "x" * 64})
+        assert unknown.status_code == 200
+        assert (unknown.json()["results"], unknown.json()["matches"]) == ([], 0)
+    provisions = await http.get("/search/v1/provisions", params={"q": "eleven"})
+    hit, *_ = provisions.json()["results"]
+    assert (hit["unit"], hit["disputed"]) == ("AR 1", False)
+    assert [hit["excerpt"][start:end] for start, end in hit["marks"]] == ["eleven"]
+
+
 async def test_svc_search_routes_text_answers_one_provision(http: AsyncClient) -> None:
     response = await http.get(
         "/search/v1/text",
@@ -157,6 +177,8 @@ async def test_svc_search_routes_the_page_is_not_there_yet_and_still_noindex(
         ("provisions", {"q": "bins", "in_force_on": "20260101"}, "in_force_on"),
         ("changes", {"q": "bins", "since": "yesterday"}, "since"),
         ("changes", {"q": "bins", "limit": "1.5"}, "limit"),
+        ("provisions", {"q": "bins", "sector": "x" * 65}, "sector"),
+        ("changes", {"q": "bins", "sector": "x" * 65}, "sector"),
         ("text", {"location": "AR 1"}, "act"),
         ("text", {"act": "toy/house-rules"}, "location"),
         ("text", {"act": "toy/house-rules", "location": "AR 1", "max_chars": "0"}, "max_chars"),

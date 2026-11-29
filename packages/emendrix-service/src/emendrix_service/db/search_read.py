@@ -20,7 +20,7 @@ from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.orm import aliased
 
 from emendrix_service.db.engine import Tx
-from emendrix_service.db.tables_content import Act, Event, Provision, TableHit
+from emendrix_service.db.tables_content import Act, Change, Event, Provision, TableHit
 from emendrix_service.db.tables_search import (
     Anchor,
     Embedding,
@@ -32,12 +32,13 @@ from emendrix_service.db.tables_search import (
     Version,
 )
 from emendrix_service.search import query_rows as m
-from emendrix_service.search.query_rows import ActFilter
+from emendrix_service.search.query_rows import MARK_START, MARK_STOP, ActFilter
 
 __all__ = [
     "POOL",
     "act_names",
     "act_versions",
+    "acts_in",
     "headlines",
     "identifier_hits",
     "keyword_provisions",
@@ -53,8 +54,11 @@ POOL: Final = 50
 OPENING: Final = 2000
 """Characters of a text read back for an excerpt: far more than one cut sentence needs."""
 
-HEADLINE: Final = 'MaxWords=35, MinWords=12, ShortWord=2, StartSel="", StopSel=""'
+_FRAGMENT: Final = "MaxWords=35, MinWords=12, ShortWord=2"
+HEADLINE: Final = f'{_FRAGMENT}, StartSel="", StopSel=""'
 """`ts_headline` options: a fragment of about a sentence, unmarked (`HighlightAll` is off)."""
+MARKED: Final = f'{_FRAGMENT}, StartSel="{MARK_START}", StopSel="{MARK_STOP}"'
+"""The same fragment with each matched word between the two sentinels."""
 
 _ENGLISH: ColumnElement[Any] = literal_column("'english'::regconfig")
 Query = Select[*tuple[Any, ...]]
@@ -76,7 +80,12 @@ def _same(table: Any, other: Any, *more: ColumnElement[bool]) -> ColumnElement[b
     return and_(table.corpus == other.corpus, table.act_key == other.act_key, *more)
 
 
-def _of_act(statement: Query, table: Any, act: ActFilter | None) -> Query:
+def _of_act(
+    statement: Query, table: Any, act: ActFilter | None, sector: str | None = None
+) -> Query:
+    if sector is not None:
+        in_sector = select(Act.corpus, Act.act_key).where(Act.domain == sector)
+        statement = statement.where(row(table.corpus, table.act_key).in_(in_sector))
     if act is None:
         return statement
     corpus, key = act
@@ -84,9 +93,10 @@ def _of_act(statement: Query, table: Any, act: ActFilter | None) -> Query:
     return statement if corpus is None else statement.where(table.corpus == corpus)
 
 
-def _nodes(act: ActFilter | None, in_force_on: date | None) -> Query:
-    """Every node of the version of each act the filter selects."""
-    chosen = _of_act(select(Version.corpus, Version.act_key, Version.version), Version, act)
+def _nodes(act: ActFilter | None, in_force_on: date | None, sector: str | None = None) -> Query:
+    """Every node of the version of each act the filters select."""
+    every = select(Version.corpus, Version.act_key, Version.version)
+    chosen = _of_act(every, Version, act, sector)
     if in_force_on is None:
         chosen = chosen.where(Version.current)
     else:
@@ -135,6 +145,7 @@ async def keyword_provisions(
     *,
     act: ActFilter | None,
     in_force_on: date | None,
+    sector: str | None = None,
     limit: int = POOL,
     heading_weight: float = 2.0,
 ) -> tuple[m.DocHit, ...]:
@@ -146,7 +157,7 @@ async def keyword_provisions(
         score = score + heading_weight * func.ts_rank_cd(Tree.heading_tsv, q)
         matched = or_(matched, Tree.heading_tsv.op("@@")(q))
     statement = (
-        _nodes(act, in_force_on)
+        _nodes(act, in_force_on, sector)
         .join(SearchText, SearchText.digest == Tree.digest)
         .where(Tree.document, matched)
         .order_by(score.desc(), Unit.corpus, Unit.act_key, Tree.location)
@@ -156,10 +167,16 @@ async def keyword_provisions(
 
 
 async def semantic_provisions(
-    tx: Tx, vector: Vector, embedded: Model, *, act: ActFilter | None, in_force_on: date | None
+    tx: Tx,
+    vector: Vector,
+    embedded: Model,
+    *,
+    act: ActFilter | None,
+    in_force_on: date | None,
+    sector: str | None = None,
 ) -> tuple[m.DocHit, ...]:
     """Documents nearest `vector` by cosine distance, among vectors of one `(model, revision)`."""
-    docs = _nodes(act, in_force_on).where(Tree.document).cte("docs")
+    docs = _nodes(act, in_force_on, sector).where(Tree.document).cte("docs")
     return await _nearest(tx, m.DocHit, docs, vector, embedded)
 
 
@@ -175,13 +192,19 @@ async def provision_details(tx: Tx, hits: Sequence[m.DocHit]) -> tuple[m.NodeDet
     """What each result shows."""
     unit_page, act_page = aliased(Page), aliased(Page)
     key = row(Unit.corpus, Unit.act_key, Tree.location, Unit.version)
+    disputed = (
+        select(Change.event_key)
+        .join(Event, Event.event_key == Change.event_key)
+        .where(_same(Event, Unit, Change.unit == Unit.unit), Change.disputed)
+        .exists()
+    )
     statement = (
         select(Unit.corpus, Unit.act_key, Tree.location, Unit.version, Tree.heading)
         .add_columns(Unit.heading.label("unit_heading"), Version.version_date)
         .add_columns(func.left(SearchText.comparison_text, OPENING).label("opening"))
         .add_columns(Version.document_url, Anchor.fragment, Act.label.label("act_label"))
         .add_columns(unit_page.url.label("provision_page"), act_page.url.label("act_page"))
-        .add_columns(Provision.changes, Provision.newest_version)
+        .add_columns(Provision.changes, Provision.newest_version, disputed.label("disputed"))
         .join(Tree, Tree.tree_key == Unit.tree_key)
         .join(SearchText, SearchText.digest == Tree.digest)
         .join(Version, _same(Version, Unit, Version.version == Unit.version))
@@ -202,14 +225,19 @@ async def headlines(tx: Tx, query: str, digests: Sequence[str]) -> dict[str, m.H
         .where(SearchText.digest.in_(list(digests)))
         .subquery()
     )
+    # The unmarked cut is the one found in the body: the marked one holds the sentinels.
     cut = func.ts_headline(_ENGLISH, texts.c.body, _tsquery(query), HEADLINE)
-    shown = select(texts.c.digest, texts.c.body, cut.label("cut")).subquery()
-    at, length = func.strpos(shown.c.body, shown.c.cut), func.length(shown.c.cut)
-    ends = and_(at > 0, at - 1 + length == func.length(shown.c.body))
-    statement = select(shown.c.digest, shown.c.cut, (at == 1).label("starts"), ends.label("ends"))
+    marked = func.ts_headline(_ENGLISH, texts.c.body, _tsquery(query), MARKED)
+    shown = select(texts.c.digest, texts.c.body, cut.label("cut"), marked.label("marked"))
+    found = shown.subquery()
+    at, length = func.strpos(found.c.body, found.c.cut), func.length(found.c.cut)
+    ends = and_(at > 0, at - 1 + length == func.length(found.c.body))
+    statement = select(found.c.digest, found.c.cut, found.c.marked).add_columns(
+        (at == 1).label("starts"), ends.label("ends")
+    )
     return {
-        found.digest: m.Headline(text=found.cut, starts=found.starts, ends=found.ends)
-        for found in (await tx.execute(statement) if digests else ())
+        one.digest: m.Headline(text=one.cut, starts=one.starts, ends=one.ends, marked=one.marked)
+        for one in (await tx.execute(statement) if digests else ())
     }
 
 
@@ -217,6 +245,12 @@ async def act_names(tx: Tx) -> tuple[m.ActName, ...]:
     """Every loaded act with its names and its announced, unconsolidated versions."""
     statement = select(Act.corpus, Act.act_key, Act.label, Act.aliases, Act.waiting)
     return await _rows(tx, m.ActName, statement.order_by(Act.corpus, Act.act_key))
+
+
+async def acts_in(tx: Tx, sector: str) -> frozenset[tuple[str, str]]:
+    """The `(corpus, act_key)` of every loaded act whose domain is exactly `sector`."""
+    statement = select(Act.corpus, Act.act_key).where(Act.domain == sector)
+    return frozenset((found.corpus, found.act_key) for found in await tx.execute(statement))
 
 
 async def identifier_hits(tx: Tx, identifier: str) -> tuple[m.IdentifierHit, ...]:

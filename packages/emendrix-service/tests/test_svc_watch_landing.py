@@ -17,7 +17,7 @@ from emendrix_service.db import Db
 from emendrix_service.db.accounts import create_user_with_consents
 from emendrix_service.db.enums import ItemKind
 from emendrix_service.db.tables import WatchItem
-from emendrix_service.db.watchlists import add_item, create_watchlist
+from emendrix_service.db.watchlists import act_by_key, acts_roster, add_item, create_watchlist
 from emendrix_service.mail.port import RecordingMailer
 from emendrix_service.settings import ServiceSettings
 from tests.conftest import NOW, SITE_URL
@@ -301,3 +301,11 @@ async def test_svc_watch_landing_a_value_that_is_no_number_says_why(
     for page in (wrong, both, index):
         assert "regulated" not in page.text and "restricted" not in page.text
         assert_clean(page.text)
+
+
+async def test_svc_watch_an_act_view_carries_the_watchlist_domain(loaded: Db) -> None:
+    async with loaded.transaction() as tx:
+        roster = await acts_roster(tx)
+        one = await act_by_key(tx, HOUSE)
+    assert {view.domain for view in roster} == {"Housing"}
+    assert one is not None and one.domain == "Housing"

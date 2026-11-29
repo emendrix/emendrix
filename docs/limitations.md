@@ -465,6 +465,17 @@ of it; the text call returns the verbatim text. A change result's excerpt is cut
 form of the changed provision, and it is empty when the store holds neither the changed node nor
 its unit at the version read.
 
+**A change result's excerpt carries no marks.** A provision's keyword excerpt says where the
+query's words sit in it; a change's excerpt is the opening of the changed provision's text, read
+with no headline, so its `marks` is always empty and a reader of a change result cannot see
+which of its words matched. Marking it would take a second `ts_headline` per page over another
+text.
+
+**`matches` is the best N, not a total.** An answer's `matches` counts the results the search
+kept for the query, every page together, and each ranking half returns at most 50 documents, so
+a common word that occurs in hundreds of provisions still reads at most about a hundred. It
+says how far the cursor can page, never how much of the law mentions the words.
+
 **The keyword half stems English only, and asks for every word.** It reads the query with
 `websearch_to_tsquery('english', ...)`: English stemming and stop words, no synonyms, and every
 word of the query required in one document unless the query says `or`. A long query therefore

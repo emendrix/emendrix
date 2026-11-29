@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 from datetime import date
+from typing import Final
 
 from pydantic import BaseModel, ConfigDict
 
 __all__ = [
+    "MARK_START",
+    "MARK_STOP",
     "ActFilter",
     "ActName",
     "ChangeDetail",
@@ -31,6 +34,11 @@ UnitKey = tuple[str, str, str]
 
 ChangeKey = tuple[str, str, int]
 """A stored change: its event key, its location and that location's occurrence."""
+
+# Where a marked headline's matched words start and stop: control characters, which comparison
+# text never holds, so neither can be mistaken for one of the law's own characters.
+MARK_START: Final = "\x02"
+MARK_STOP: Final = "\x03"
 
 
 class DocHit(BaseModel):
@@ -120,6 +128,8 @@ class NodeDetail(BaseModel):
     act_label: str | None
     changes: int | None
     newest_version: str | None
+    disputed: bool
+    """Whether any stored change to the unit is marked disputed."""
 
 
 class ChangeDetail(BaseModel):
@@ -158,6 +168,8 @@ class Headline(BaseModel):
     """Whether the excerpt is the text's beginning."""
     ends: bool
     """Whether the excerpt reaches the text's end."""
+    marked: str
+    """`text` with each matched word between `MARK_START` and `MARK_STOP`."""
 
 
 class StoredVersion(BaseModel):

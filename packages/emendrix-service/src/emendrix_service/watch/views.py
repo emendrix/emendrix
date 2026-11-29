@@ -79,6 +79,7 @@ class ActView(BaseModel):
     url: str = Field(description="The act's page.")
     checked_through: date | None = Field(description="How far the poller has read, or None.")
     waiting: tuple[CatalogueWaiting, ...] = Field(description="Versions announced, not read.")
+    domain: str = Field(default="", description="The watchlist's domain (the site's sector).")
 
 
 class ProvisionView(BaseModel):

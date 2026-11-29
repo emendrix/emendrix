@@ -66,6 +66,7 @@ def _act(row: Act) -> ActView:
         url=row.url,
         checked_through=row.checked_through,
         waiting=tuple(CatalogueWaiting.model_validate(entry) for entry in row.waiting),
+        domain=row.domain,
     )
 
 

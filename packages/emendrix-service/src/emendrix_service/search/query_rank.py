@@ -15,7 +15,7 @@ from typing import Final, Protocol
 
 from emendrix_service.search.embedder import Embedder, EmbedFailed
 from emendrix_service.search.models import Match
-from emendrix_service.search.query_rows import DocHit, Headline
+from emendrix_service.search.query_rows import MARK_START, MARK_STOP, DocHit, Headline
 
 __all__ = [
     "CUT",
@@ -23,12 +23,14 @@ __all__ = [
     "QUERY_CHARS",
     "RRF_K",
     "Fused",
+    "Marks",
     "Vector",
     "collapse",
     "cut",
     "embed_query",
     "fuse",
     "headline_excerpt",
+    "marked_excerpt",
     "normalise",
     "opening_excerpt",
 ]
@@ -45,6 +47,9 @@ _END: Final = re.compile(r"[.!?;](?=\s|$)")
 
 Vector = tuple[tuple[float, ...], tuple[str, str]]
 """A query's vector, and the model and revision that made it."""
+
+Marks = tuple[tuple[int, int], ...]
+"""Half-open `[start, end)` offsets into a text, in code points: sorted and disjoint."""
 
 
 class _Keyed(Protocol):
@@ -143,12 +148,61 @@ def opening_excerpt(text: str) -> str:
     return cut(flat)
 
 
-def headline_excerpt(headline: Headline) -> str:
-    """A keyword headline, marked `[…]` on each side where the text goes on."""
-    body = " ".join(headline.text.split())
+def _unmark(marked: str) -> tuple[str, list[bool]]:
+    """`marked` without its sentinels, whitespace collapsed, and whether each character is marked.
+
+    A collapsed run of whitespace is marked only when all of it was.
+    """
+    chars: list[str] = []
+    flags: list[bool] = []
+    inside = False
+    space: bool | None = None
+    for char in marked:
+        if char in (MARK_START, MARK_STOP):
+            inside = char == MARK_START
+        elif char.isspace():
+            space = inside if space is None else space and inside
+        else:
+            if space is not None and chars:
+                chars.append(" ")
+                flags.append(space)
+            space = None
+            chars.append(char)
+            flags.append(inside)
+    return "".join(chars), flags
+
+
+def _runs(flags: Sequence[bool], shift: int) -> Marks:
+    """Each run of marked characters as `(start, end)`, every offset moved by `shift`."""
+    runs: list[tuple[int, int]] = []
+    start: int | None = None
+    for index, flag in enumerate((*flags, False)):
+        if flag and start is None:
+            start = index
+        elif not flag and start is not None:
+            runs.append((start + shift, index + shift))
+            start = None
+    return tuple(runs)
+
+
+def marked_excerpt(headline: Headline) -> tuple[str, Marks]:
+    """A keyword headline, marked `[…]` on each side where the text goes on, and where its
+    matched words sit in it; a mark the cut runs through is clipped, one it removes is gone.
+
+    Marks are read only from a marked text that is the headline's own text with sentinels added;
+    any other gives the excerpt of `text` with none.
+    """
+    body, flags = _unmark(headline.marked)
+    if body != " ".join(headline.text.split()):
+        body, flags = " ".join(headline.text.split()), []
     before = "" if headline.starts else f"{CUT} "
     after = "" if headline.ends else f" {CUT}"
     if len(before) + len(body) + len(after) > EXCERPT_CHARS:
         room = body[: EXCERPT_CHARS - len(before) - len(CUT) - 1]
         body, after = (room.rsplit(" ", 1)[0] if " " in room else room), f" {CUT}"
-    return f"{before}{body}{after}"
+    return f"{before}{body}{after}", _runs(flags[: len(body)], len(before))
+
+
+def headline_excerpt(headline: Headline) -> str:
+    """A keyword headline, marked `[…]` on each side where the text goes on."""
+    return marked_excerpt(headline)[0]

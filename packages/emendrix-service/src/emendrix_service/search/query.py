@@ -30,7 +30,7 @@ from emendrix_service.search.query_rank import (
     collapse,
     embed_query,
     fuse,
-    headline_excerpt,
+    marked_excerpt,
     normalise,
     opening_excerpt,
 )
@@ -74,20 +74,28 @@ async def keyword_ranking(
     *,
     act: ActFilter | None = None,
     in_force_on: date | None = None,
+    sector: str | None = None,
     heading_weight: float = 2.0,
 ) -> tuple[DocHit, ...]:
     """The keyword half alone: documents by `ts_rank_cd`, the heading weighted."""
     return await read.keyword_provisions(
-        tx, query, act=act, in_force_on=in_force_on, heading_weight=heading_weight
+        tx, query, act=act, in_force_on=in_force_on, sector=sector, heading_weight=heading_weight
     )
 
 
 async def semantic_ranking(
-    tx: Tx, vector: Vector, *, act: ActFilter | None = None, in_force_on: date | None = None
+    tx: Tx,
+    vector: Vector,
+    *,
+    act: ActFilter | None = None,
+    in_force_on: date | None = None,
+    sector: str | None = None,
 ) -> tuple[DocHit, ...]:
     """The semantic half alone: documents by cosine distance to the query's vector."""
     values, embedded = vector
-    return await read.semantic_provisions(tx, values, embedded, act=act, in_force_on=in_force_on)
+    return await read.semantic_provisions(
+        tx, values, embedded, act=act, in_force_on=in_force_on, sector=sector
+    )
 
 
 async def _exact(
@@ -116,7 +124,7 @@ def _hit(
 ) -> ProvisionHit:
     hit = entry.hit
     keyword = headline is not None and entry.keyword and not entry.exact
-    excerpt = headline_excerpt(headline) if headline is not None and keyword else None
+    excerpt, marks = marked_excerpt(headline) if headline is not None and keyword else ("", ())
     return ProvisionHit(
         corpus=hit.corpus,
         act=hit.act_key,
@@ -137,6 +145,8 @@ def _hit(
         text_args=TextArgs(
             act=f"{hit.corpus}/{hit.act_key}", location=hit.location, version=hit.version
         ),
+        marks=marks,
+        disputed=detail.disputed,
     )
 
 
@@ -148,6 +158,7 @@ async def search_provisions(
     *,
     act: str | None = None,
     in_force_on: date | None = None,
+    sector: str | None = None,
     limit: int = DEFAULT_LIMIT,
     offset: int = 0,
 ) -> SearchAnswer[ProvisionHit]:
@@ -178,12 +189,20 @@ async def search_provisions(
         exact = await _exact(tx, resolution, in_force_on)
         if resolution is not None and resolution.resolved.kind == "provision" and not exact:
             notes.append(f"the version searched holds no {resolution.resolved.label} of that act")
-        keyword = await keyword_ranking(tx, searched, act=limited, in_force_on=in_force_on)
+        if sector is not None:
+            within = await read.acts_in(tx, sector)
+            exact = tuple(e for e in exact if (e.hit.corpus, e.hit.act_key) in within)
+        keyword = await keyword_ranking(
+            tx, searched, act=limited, in_force_on=in_force_on, sector=sector
+        )
         semantic = (
             ()
             if vector is None
-            else await semantic_ranking(tx, vector, act=limited, in_force_on=in_force_on)
+            else await semantic_ranking(
+                tx, vector, act=limited, in_force_on=in_force_on, sector=sector
+            )
         )
+
         named = {entry.hit.unit_key for entry in exact}
         ranked = [
             entry for entry in collapse(fuse(keyword, semantic)) if entry.hit.unit_key not in named
@@ -209,5 +228,6 @@ async def search_provisions(
             "results": hits,
             "next_cursor": next_cursor(offset, limit, len(listed)),
             "notes": tuple(notes),
+            "matches": len(listed),
         }
     )

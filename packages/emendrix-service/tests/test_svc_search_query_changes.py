@@ -18,7 +18,7 @@ from emendrix_record.record import Record
 from emendrix_record.texts import ShelfFile, ShelfNode, TextShelf
 from emendrix_service.clock import FixedClock
 from emendrix_service.db import Db
-from emendrix_service.db.tables import Change, ChangeDoc
+from emendrix_service.db.tables import Act, Change, ChangeDoc
 from emendrix_service.load.run import load
 from emendrix_service.search.embedder import Embedder
 from emendrix_service.search.fake import FakeEmbedder
@@ -189,3 +189,24 @@ async def test_svc_search_changes_are_hybrid_and_a_coordinate_lists_its_changes_
     assert {hit.page_url for hit in changes(whole)}.isdisjoint(
         {hit.page_url for hit in changes(rest)}
     )
+
+
+async def test_svc_search_sector_keeps_only_changes_to_acts_of_that_domain(ready: Db) -> None:
+    async with ready.transaction() as tx:
+        await tx.execute(update(Act).where(Act.act_key == "garden-rules").values(domain="Gardens"))
+    every = changes(await search(ready, "parcels hallway"))
+    assert {hit.act for hit in every} == {"house-rules", "garden-rules"}
+    for sector, act in (("Gardens", "garden-rules"), ("Housing", "house-rules")):
+        kept = changes(await search(ready, "parcels hallway", FakeEmbedder(), sector=sector))
+        assert kept and {hit.act for hit in kept} == {act}
+    named = await search(ready, "house rules Article 2", sector="Gardens")
+    assert all(hit.match != "exact" and hit.act == "garden-rules" for hit in named.results)
+    assert (await search(ready, "parcels hallway", sector="Offices")).results == ()
+
+
+async def test_svc_search_change_matches_counts_every_page_and_marks_nothing(ready: Db) -> None:
+    whole = await search(ready, "bins recycling", FakeEmbedder(), limit=25)
+    assert whole.matches == len(whole.results) > 2
+    first = await search(ready, "bins recycling", FakeEmbedder(), limit=2)
+    assert (first.matches, len(first.results)) == (whole.matches, 2)
+    assert all(hit.marks == () for hit in whole.results)

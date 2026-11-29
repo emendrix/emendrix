@@ -115,6 +115,7 @@ async def search_provisions(
     in_force_on: date | None = None,
     limit: int = 10,
     cursor: str | None = None,
+    sector: str | None = None,
 ) -> ProvisionSearch:
     """Provisions for `query`, as the search service ranks them."""
     if client is None:
@@ -125,6 +126,7 @@ async def search_provisions(
         "in_force_on": _day(in_force_on),
         "limit": limit,
         "cursor": cursor,
+        "sector": sector,
     }
     answer = await client.provisions(params)
     if isinstance(answer, Unavailable):
@@ -139,6 +141,7 @@ async def search_changes(
     since: date | None = None,
     limit: int = 10,
     cursor: str | None = None,
+    sector: str | None = None,
 ) -> ChangeSearch:
     """Recorded changes for `query`, as the search service ranks them."""
     if client is None:
@@ -149,6 +152,7 @@ async def search_changes(
         "since": _day(since),
         "limit": limit,
         "cursor": cursor,
+        "sector": sector,
     }
     answer = await client.changes(params)
     if isinstance(answer, Unavailable):
@@ -220,6 +224,7 @@ _ACT = Annotated[str, Field(description="The act's key, or `corpus/key`.")]
 _LOCATION = Annotated[str, Field(description="A canonical location such as `AR 50` or `AN I`.")]
 _LIMIT = Annotated[int, Field(description="Results per page, 1 to 25.")]
 _CURSOR = Annotated[str | None, Field(description="The `next_cursor` of the previous page.")]
+_SECTOR = Annotated[str | None, Field(description="An act `domain` as `list_acts` spells it.")]
 
 
 def register_search(
@@ -245,8 +250,9 @@ def register_search(
         ] = None,
         limit: _LIMIT = 10,
         cursor: _CURSOR = None,
+        sector: _SECTOR = None,
     ) -> ProvisionSearch:
-        return await search_provisions(client, query, act, in_force_on, limit, cursor)
+        return await search_provisions(client, query, act, in_force_on, limit, cursor, sector)
 
     @server.tool(
         name="search_changes",
@@ -267,8 +273,9 @@ def register_search(
         ] = None,
         limit: _LIMIT = 10,
         cursor: _CURSOR = None,
+        sector: _SECTOR = None,
     ) -> ChangeSearch:
-        return await search_changes(client, query, act, since, limit, cursor)
+        return await search_changes(client, query, act, since, limit, cursor, sector)
 
     @server.tool(
         name="provision_text",

@@ -15,6 +15,7 @@ from emendrix_record.locations import human
 from emendrix_service import DISCLAIMER
 from emendrix_service.db import Db, Tx
 from emendrix_service.db import search_read_changes as read
+from emendrix_service.db.search_read import acts_in
 from emendrix_service.db.search_read_changes import NodeAt
 from emendrix_service.search.embedder import Embedder
 from emendrix_service.search.models import (
@@ -56,18 +57,25 @@ async def change_ranking(
     *,
     act: ActFilter | None = None,
     since: date | None = None,
+    sector: str | None = None,
 ) -> tuple[Fused[ChangeDocHit], ...]:
     """Both halves over change documents, fused."""
-    keyword = await read.keyword_changes(tx, query, act=act, since=since)
+    keyword = await read.keyword_changes(tx, query, act=act, since=since, sector=sector)
     if vector is None:
         return fuse(keyword, ())
     values, embedded = vector
-    semantic = await read.semantic_changes(tx, values, embedded, act=act, since=since)
+    semantic = await read.semantic_changes(
+        tx, values, embedded, act=act, since=since, sector=sector
+    )
     return fuse(keyword, semantic)
 
 
 async def _exact(
-    tx: Tx, resolution: Resolution | None, act: ActFilter | None, since: date | None
+    tx: Tx,
+    resolution: Resolution | None,
+    act: ActFilter | None,
+    since: date | None,
+    sector: str | None,
 ) -> tuple[Fused[ChangeDocHit], ...]:
     """The changes the query named: at the unit of a coordinate, or carrying an identifier."""
     kind = None if resolution is None else resolution.resolved.kind
@@ -80,6 +88,9 @@ async def _exact(
         found = tuple(
             hit for hit in found if hit.act_key == act[1] and act[0] in (None, hit.corpus)
         )
+    if sector is not None:
+        within = await acts_in(tx, sector)
+        found = tuple(hit for hit in found if (hit.corpus, hit.act_key) in within)
     return tuple(
         Fused(hit=hit, score=0.0, keyword=False, semantic=False, exact=True) for hit in found
     )
@@ -139,6 +150,7 @@ async def search_changes(
     *,
     act: str | None = None,
     since: date | None = None,
+    sector: str | None = None,
     limit: int = DEFAULT_LIMIT,
     offset: int = 0,
 ) -> SearchAnswer[ChangeHit]:
@@ -166,11 +178,13 @@ async def search_changes(
             resolution = None
         if resolution is not None and resolution.resolved.kind == "act":
             limited = (resolution.resolved.corpus, resolution.resolved.act or "")
-        exact = await _exact(tx, resolution, limited, since)
+        exact = await _exact(tx, resolution, limited, since, sector)
         keys = {entry.hit.key for entry in exact}
         ranked = [
             entry
-            for entry in await change_ranking(tx, searched, vector, act=limited, since=since)
+            for entry in await change_ranking(
+                tx, searched, vector, act=limited, since=since, sector=sector
+            )
             if entry.hit.key not in keys
         ]
         listed = [*exact, *ranked]
@@ -200,5 +214,6 @@ async def search_changes(
             "results": hits,
             "next_cursor": next_cursor(offset, limit, len(listed)),
             "notes": tuple(notes),
+            "matches": len(listed),
         }
     )

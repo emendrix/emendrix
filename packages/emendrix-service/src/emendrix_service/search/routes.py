@@ -21,10 +21,12 @@ from emendrix_service.search import querylog
 from emendrix_service.search.query import DEFAULT_LIMIT, MAX_LIMIT, search_provisions
 from emendrix_service.search.query_changes import search_changes
 from emendrix_service.search.routes_params import (
+    SECTOR_CHARS,
     Refused,
     bounded,
     iso_date,
     optional,
+    optional_short,
     required,
     required_query,
 )
@@ -77,12 +79,14 @@ async def provisions(
     q: str | None = None,
     act: str | None = None,
     in_force_on: str | None = None,
+    sector: str | None = None,
     limit: str | None = None,
     cursor: str | None = None,
 ) -> JSONResponse:
     """Provisions for `q`, in the version in force on `in_force_on` (default the current one)."""
     query = required_query(q)
     on = iso_date("in_force_on", in_force_on)
+    domain = optional_short("sector", sector, SECTOR_CHARS)
     size = bounded("limit", limit, 1, MAX_LIMIT, DEFAULT_LIMIT)
     offset = bounded("cursor", cursor, 0, None, 0)
     state = request.app.state
@@ -93,6 +97,7 @@ async def provisions(
         query,
         act=optional(act),
         in_force_on=on,
+        sector=domain,
         limit=size,
         offset=offset,
     )
@@ -113,12 +118,14 @@ async def changes(
     q: str | None = None,
     act: str | None = None,
     since: str | None = None,
+    sector: str | None = None,
     limit: str | None = None,
     cursor: str | None = None,
 ) -> JSONResponse:
     """Recorded changes for `q`, those in force on or after `since` when it is given."""
     query = required_query(q)
     after = iso_date("since", since)
+    domain = optional_short("sector", sector, SECTOR_CHARS)
     size = bounded("limit", limit, 1, MAX_LIMIT, DEFAULT_LIMIT)
     offset = bounded("cursor", cursor, 0, None, 0)
     state = request.app.state
@@ -129,6 +136,7 @@ async def changes(
         query,
         act=optional(act),
         since=after,
+        sector=domain,
         limit=size,
         offset=offset,
     )

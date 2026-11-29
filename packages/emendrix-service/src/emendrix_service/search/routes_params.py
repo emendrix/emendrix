@@ -19,17 +19,22 @@ from emendrix_service.search.querylog import LOGGED_CHARS
 
 __all__ = [
     "MAX_DIGITS",
+    "SECTOR_CHARS",
     "Refused",
     "answer_refusal",
     "bounded",
     "iso_date",
     "optional",
+    "optional_short",
     "required",
     "required_query",
 ]
 
 MAX_DIGITS: Final = 9
 """Longer than any offset a page of results reaches; a longer number is refused unread."""
+
+SECTOR_CHARS: Final = 64
+"""Longer than any watchlist's domain; a longer sector is refused unread."""
 
 
 class Refused(Exception):
@@ -62,6 +67,14 @@ def optional(value: str | None) -> str | None:
     if value is None:
         return None
     return value.strip() or None
+
+
+def optional_short(name: str, value: str | None, most: int) -> str | None:
+    """`value` stripped, as `optional` reads it, refused when longer than `most` characters."""
+    found = optional(value)
+    if found is not None and len(found) > most:
+        raise _invalid(f"{name} must be at most {most} characters")
+    return found
 
 
 def required(name: str, value: str | None) -> str:

@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 __all__ = [
     "AUTHENTIC",
+    "MARKS",
     "NO_EMBEDDER",
     "SIMILARITY_NOTE",
     "ChangeHit",
@@ -36,6 +37,10 @@ SIMILARITY_NOTE: Final = (
 )
 AUTHENTIC: Final = "Consolidated text is documentation; only the Official Journal is authentic."
 NO_EMBEDDER: Final = "the embedder did not answer; keyword results only"
+MARKS: Final = (
+    "Where the query's words sit in `excerpt`: sorted, disjoint, half-open `[start, end)` "
+    "offsets counted in Unicode code points; empty when the excerpt was not cut around the words."
+)
 
 
 class TextArgs(BaseModel):
@@ -88,6 +93,12 @@ class ProvisionHit(BaseModel):
     changes: int = Field(ge=0, description="How many recorded changes the unit has.")
     last_changed: str | None = Field(description="The newest version a change produced.")
     text_args: TextArgs = Field(description="The arguments that fetch this provision's text.")
+    marks: tuple[tuple[int, int], ...] = Field(default=(), description=MARKS)
+    disputed: bool = Field(
+        default=False,
+        description="Whether any stored change to this provision's unit is marked disputed, as "
+        "the record stores it.",
+    )
 
 
 class ChangeHit(BaseModel):
@@ -123,6 +134,7 @@ class ChangeHit(BaseModel):
         description="The record's change type as stored: INSERTED, MODIFIED, DELETED, "
         "RENUMBERED or DEFERRED.",
     )
+    marks: tuple[tuple[int, int], ...] = Field(default=(), description=MARKS)
 
 
 class SearchAnswer[Hit: (ProvisionHit, ChangeHit)](BaseModel):
@@ -140,6 +152,13 @@ class SearchAnswer[Hit: (ProvisionHit, ChangeHit)](BaseModel):
     next_cursor: str | None = Field(description="The cursor of the next page; null at the end.")
     notes: tuple[str, ...] = Field(description="Sentences on how the answer was made.")
     disclaimer: str = Field(description="The not-legal-advice disclaimer.")
+    matches: int = Field(
+        default=0,
+        ge=0,
+        description="How many results the search kept for this query, every page together; "
+        "bounded by the size of each ranking's pool, so it is the best N, never a total of "
+        "everything that mentions the words.",
+    )
 
 
 class TextPage(BaseModel):

@@ -373,25 +373,33 @@ whether, which or how anything changed.
 
 | Route | Parameters | Answers |
 |---|---|---|
-| `/search/v1/provisions` | `q` (1 to 200 characters, required), `act`, `in_force_on` (`YYYY-MM-DD`), `limit` (1 to 25, default 10), `cursor` | one page of provisions, best first, from the version in force on `in_force_on`, else the current one |
-| `/search/v1/changes` | `q` (required), `act`, `since` (`YYYY-MM-DD`, in force on or after), `limit`, `cursor` | one page of recorded changes, best first |
+| `/search/v1/provisions` | `q` (1 to 200 characters, required), `act`, `in_force_on` (`YYYY-MM-DD`), `sector` (at most 64 characters), `limit` (1 to 25, default 10), `cursor` | one page of provisions, best first, from the version in force on `in_force_on`, else the current one |
+| `/search/v1/changes` | `q` (required), `act`, `since` (`YYYY-MM-DD`, in force on or after), `sector`, `limit`, `cursor` | one page of recorded changes, best first |
 | `/search/v1/text` | `act` and `location` (required), `version`, `at` (`YYYY-MM-DD`), `offset`, `max_chars` (1 to 50,000, default 8,000) | one provision's verbatim text, one page of it |
 
 **A search answer** carries `query` (as searched: whitespace collapsed), `kind` (`provisions` or
 `changes`), `mode` (`hybrid`, or `keyword-only` when the embedding service did not answer, with a
-sentence in `notes` saying so), `resolved` (the act, provision or CAS or EC number the query
-named outright, answered first, else `null`), `results`, `next_cursor` (pass it as `cursor` for
-the next page; `null` at the end), `notes` and the disclaimer. A provision result carries the
-act, its `location` and `unit`, a human `label`, the heading, an `excerpt` of at most 300
-characters marked `[…]` where cut, `match` (`exact`, `keyword`, `similar` or `keyword+similar`),
-the version read and its date, `page_url` (the provision's page, else the act's), `authority_url`
-(EUR-Lex), how many recorded `changes` the unit has and the newest, and `text_args`, the exact
-arguments that fetch its text. A change result carries the act, location, version, `in_force`,
-`disputed` as stored, an `excerpt` of the changed provision's own words (its words before, for a
-deletion; never the explanation, which a model wrote), `match`, the event's page, `text_args`,
-the unit's `heading` and the record's `change_type` (`INSERTED`, `MODIFIED`, `DELETED`,
-`RENUMBERED` or `DEFERRED`) as stored. A `similar` match rests on related wording alone and carries `similarity_note`
-saying so: it is not a statement that the provision is about the query.
+sentence in `notes` saying so), `resolved` (the act, provision or CAS or EC number the query named
+outright, answered first, else `null`), `results`, `next_cursor` (pass it as `cursor` for the next
+page; `null` at the end), `notes`, the disclaimer and `matches`: how many results the search kept
+for the query, every page together, bounded by the 50 documents each ranking half returns, so it is
+the best N and never a total of everything that mentions the words. `sector` keeps only the acts
+whose watchlist domain (the `domain` the catalogue and `list_acts` give) is exactly that string; one
+no act carries finds nothing and is not refused. A provision result carries the act, its `location`
+and `unit`, a human `label`, the heading, an `excerpt` of at most 300 characters marked `[…]` where
+cut, `match` (`exact`, `keyword`, `similar` or `keyword+similar`), the version read and its date,
+`page_url` (the provision's page, else the act's), `authority_url` (EUR-Lex), how many recorded
+`changes` the unit has and the newest, `text_args`, the exact arguments that fetch its text, `marks`
+(where the query's words sit in the excerpt: sorted, disjoint, half-open `[start, end)` pairs of
+offsets counted in Unicode code points, so a reader in a language that counts UTF-16 units converts
+them; empty for an excerpt not cut around the words) and `disputed` (whether any stored change to
+the unit is marked disputed, as stored). A change result carries the act, location, version,
+`in_force`, `disputed` as stored, an `excerpt` of the changed provision's own words (its words
+before, for a deletion; never the explanation, which a model wrote), `match`, the event's page,
+`text_args`, the unit's `heading` and the record's `change_type` (`INSERTED`, `MODIFIED`, `DELETED`,
+`RENUMBERED` or `DEFERRED`) as stored, and `marks`, always empty for a change. A `similar` match
+rests on related wording alone and carries `similarity_note` saying so: it is not a statement that
+the provision is about the query.
 
 **A text answer** is one provision per call and never more: the version asked for, else the one
 in force on `at`, else the current one, with `heading`, a `page` (`text`, `offset`,

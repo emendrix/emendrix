@@ -51,7 +51,11 @@ Two rules bind every member that searches, and both are checked by the member's 
 - **Changes**: every change the published record states, as `load` put it in `content`, read
   with its payload through `emendrix_record`. `since` keeps changes in force on or after a date.
 
-Both can be narrowed to one act (`act=eu/32017R0745`, or the bare key).
+Both can be narrowed to one act (`act=eu/32017R0745`, or the bare key), and to one sector
+(`sector=`, matched exactly against the domain the watchlist gives each act, the `domain` that
+`list_acts` and the catalogue name). The sector filter narrows both ranking halves and what the
+query names outright alike; a sector no act carries finds nothing, which the answer's notes say,
+and is not refused.
 
 **Documents.** What the semantic half embeds and ranks is a document, one text short enough for
 the embedder to read whole:
@@ -110,7 +114,17 @@ characters of comparison text (one sentence where one can be cut, `[…]` where 
 matched, the history the record holds ("changed 3 times, last 2025-01-10"), the version read and
 its date, and two links: the provision's page on the site, or the act's page for a provision no
 change has touched, and EUR-Lex at the unit. `text_args` are the exact arguments that fetch the
-provision's text. Every address is absolute and none is a search address.
+provision's text. Every address is absolute and none is a search address. `disputed` is true
+when any stored change to the provision's unit is marked disputed, as the record stores it; the
+search decides nothing about it. `marks` says where the query's words sit in a keyword excerpt,
+as half-open offsets counted in Unicode code points, read from a second `ts_headline` of the same
+fragment with control characters as its selectors, so the page can mark the words without
+parsing the excerpt; an excerpt not cut around the words (an `exact` or a `similar` result, or
+the opening of a text) has none.
+
+An answer's `matches` is how many results the search kept for the query, every page together:
+the fused list, collapsed, before paging. Each half returns at most 50 documents, so it is
+bounded by those pools and is the best N, never a total of everything that mentions the words.
 
 A change result shows the changed provision's own words: the opening of its comparison text at
 the version the change produced, or, for a deletion, at the version it was deleted from, cut the
@@ -118,7 +132,8 @@ same way. Where the store holds no node at the change's location, the unit's tex
 version is read instead, and where it holds neither the excerpt is empty. It is never the
 change's explanation. The explanation, which a model wrote, is part of the indexed change
 document and so is ranked on, and it is shown on the change's page, never in a search answer. A
-change result also carries the unit's `heading` and the record's `change_type` as stored.
+change result also carries the unit's `heading` and the record's `change_type` as stored, and
+`marks`, which is always empty: no headline is cut from a change's excerpt.
 
 **Provision text** (`/search/v1/text`, the MCP tool `provision_text`) returns one provision per
 call and never more: the version asked for, else the one in force on `at`, else the current one,

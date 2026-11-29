@@ -12,10 +12,12 @@ from datetime import date
 from pathlib import Path
 
 import pytest
+from sqlalchemy import select, update
 
 from emendrix_record.record import Record
 from emendrix_service.clock import FixedClock
 from emendrix_service.db import Db
+from emendrix_service.db.tables import Act, Change, Event, SearchText
 from emendrix_service.load.run import load
 from emendrix_service.search.embedder import Embedder
 from emendrix_service.search.fake import FailingEmbedder, FakeEmbedder
@@ -23,7 +25,7 @@ from emendrix_service.search.index import index_once
 from emendrix_service.search.models import NO_EMBEDDER, SIMILARITY_NOTE, ProvisionHit, SearchAnswer
 from emendrix_service.search.query import search_provisions
 from emendrix_service.search.query_rank import fuse
-from emendrix_service.search.query_rows import DocHit
+from emendrix_service.search.query_rows import MARK_START, MARK_STOP, DocHit
 from emendrix_service.settings import ServiceSettings
 from tests.conftest import NOW, SITE_URL
 from tests.search_store import configured
@@ -186,3 +188,74 @@ async def test_svc_search_every_url_is_absolute_and_none_is_a_search(ready: Db) 
             assert len(hit.excerpt) <= 300
             assert hit.label and hit.text_args.act == f"toy/{hit.act}"
         assert answer.disclaimer.startswith("Not legal advice")
+
+
+async def test_svc_search_no_comparison_text_holds_a_mark_sentinel(ready: Db) -> None:
+    async with ready.transaction() as tx:
+        texts = list(await tx.scalars(select(SearchText.comparison_text)))
+    assert texts
+    assert not any(MARK_START in text or MARK_STOP in text for text in texts)
+
+
+async def test_svc_search_a_keyword_hit_marks_the_query_words_in_its_excerpt(ready: Db) -> None:
+    answer = await search(ready, "quiet hours")
+    first = answer.results[0]
+    assert first.match == "keyword" and first.marks
+    marked = [first.excerpt[start:end].casefold() for start, end in first.marks]
+    assert all(any(stem in word for stem in ("quiet", "hour")) for word in marked)
+    assert {"quiet", "hours"} <= set(marked)
+    assert list(first.marks) == sorted(first.marks)
+    assert all(
+        end <= start for (_, end), (start, _) in zip(first.marks, first.marks[1:], strict=False)
+    )
+    exact = await search(ready, "house rules Article 9")
+    assert exact.results[0].match == "exact" and exact.results[0].marks == ()
+    similar = await search(ready, "hedges trimmed autumn", FakeEmbedder())
+    assert all(hit.marks == () for hit in similar.results if hit.match == "similar")
+
+
+async def test_svc_search_matches_counts_every_page_together(ready: Db) -> None:
+    whole = await search(ready, "who keeps the house", FakeEmbedder(), limit=25)
+    walked: list[ProvisionHit] = []
+    cursor: str | None = "0"
+    while cursor is not None:
+        page = await search(
+            ready, "who keeps the house", FakeEmbedder(), limit=2, offset=int(cursor)
+        )
+        assert page.matches == whole.matches
+        walked.extend(page.results)
+        cursor = page.next_cursor
+    assert whole.matches == len(walked) == len(whole.results)
+    nothing = await search(ready, "zzzqqq")
+    assert (nothing.matches, nothing.results) == (0, ())
+
+
+async def test_svc_search_a_provision_is_disputed_when_a_change_to_its_unit_is(ready: Db) -> None:
+    async with ready.transaction() as tx:
+        statement = select(Event.corpus, Event.act_key, Change.unit).join(Event).distinct()
+        disputed = {tuple(found) for found in await tx.execute(statement.where(Change.disputed))}
+    assert ("toy", "house-rules", "AR 9") in disputed
+    every = await search(ready, "who keeps the house", FakeEmbedder(), limit=25)
+    assert {hit.disputed for hit in every.results} == {True, False}
+    for hit in every.results:
+        assert hit.disputed == ((hit.corpus, hit.act, hit.unit) in disputed)
+    async with ready.transaction() as tx:
+        await tx.execute(update(Change).where(Change.unit == "AR 9").values(disputed=False))
+    after = await search(ready, "house rules Article 9")
+    assert (after.results[0].unit, after.results[0].disputed) == ("AR 9", False)
+
+
+async def test_svc_search_sector_keeps_only_acts_of_that_domain(ready: Db) -> None:
+    async with ready.transaction() as tx:
+        await tx.execute(update(Act).where(Act.act_key == "garden-rules").values(domain="Gardens"))
+    query = "who keeps the house"
+    every = await search(ready, query, FakeEmbedder(), limit=25)
+    assert {hit.act for hit in every.results} == {"house-rules", "garden-rules"}
+    for sector, act in (("Gardens", "garden-rules"), ("Housing", "house-rules")):
+        kept = await search(ready, query, FakeEmbedder(), limit=25, sector=sector)
+        assert kept.results and {hit.act for hit in kept.results} == {act}
+        assert kept.matches == len(kept.results)
+    named = await search(ready, "house rules Article 9", sector="Gardens")
+    assert all(hit.match != "exact" and hit.act == "garden-rules" for hit in named.results)
+    unknown = await search(ready, query, FakeEmbedder(), sector="housing")
+    assert unknown.results == () and "nothing matched the query" in unknown.notes
