@@ -112,6 +112,8 @@ function readIdentifier(text) {
   input.setAttribute("aria-label", asked);
   input.setAttribute("role", "combobox");
   input.setAttribute("aria-autocomplete", "list");
+  // The list below is the only one: the browser's saved entries for `q` would open over it.
+  input.setAttribute("autocomplete", "off");
   input.setAttribute("aria-haspopup", "listbox");
   input.setAttribute("aria-controls", "search-results");
   input.setAttribute("aria-expanded", "false");

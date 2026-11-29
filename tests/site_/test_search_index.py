@@ -251,6 +251,12 @@ def test_the_script_builds_a_combobox_over_a_listbox() -> None:
         assert call in script, call
 
 
+def test_the_script_turns_the_browsers_own_suggestions_off() -> None:
+    """Once the script shows its own list, the browser's saved entries for a field named `q`
+    must not open over it; without the script the field keeps them, which is the only list then."""
+    assert 'setAttribute("autocomplete", "off")' in search_js()
+
+
 def test_the_script_moves_the_highlight_by_key() -> None:
     """Arrow keys, the two ends of the list, and the two keys that were already handled.
 
