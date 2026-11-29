@@ -76,7 +76,7 @@ def test_svc_the_secret_key_may_be_url_safe_and_unpadded() -> None:
 
 def test_svc_lists_are_comma_split_and_lower_cased() -> None:
     settings = build(allowed_hosts=" Example.org, service:8000 ,", signup_allowlist="A@Example.org")
-    assert settings.allowed_hosts == ("example.org", "service:8000")
+    assert settings.allowed_hosts == ("example.org", "service")
     assert settings.signup_allowlist == ("a@example.org",)
     with pytest.raises(ValidationError, match="allowed_hosts"):
         build(allowed_hosts=" , ")
@@ -218,3 +218,18 @@ def test_svc_a_missing_revision_stops_naming_it(
         load_settings()
     error = capsys.readouterr().err
     assert error.startswith("emendrix-service: EMENDRIX_SERVICE_EMBEDDER_REVISION is not valid: ")
+
+
+def test_svc_an_allowed_host_is_kept_without_its_port() -> None:
+    """Starlette's host check compares the name with the port dropped, so a port kept here would
+    make the entry match nothing."""
+    settings = build(
+        allowed_hosts="emendrix.eu,emendrix-search:8000,localhost:8080,search,[::1]:80,[::1]"
+    )
+    assert settings.allowed_hosts == (
+        "emendrix.eu",
+        "emendrix-search",
+        "localhost",
+        "search",
+        "[::1]",
+    )

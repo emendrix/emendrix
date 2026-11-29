@@ -45,6 +45,18 @@ DATABASE_SCHEME: Final = "postgresql+psycopg"
 image does not carry, and the failure would show only at the first query."""
 
 Hosts = Annotated[tuple[str, ...], NoDecode]
+
+
+def _without_port(host: str) -> str:
+    """`name:8000` as `name`, `[::1]:8000` as `[::1]`; a bracketed address keeps its colons."""
+    name, colon, port = host.rpartition(":")
+    return (
+        name
+        if colon and port.isdigit() and (not name.startswith("[") or name.endswith("]"))
+        else host
+    )
+
+
 """A comma-separated list in the environment rather than JSON."""
 
 
@@ -171,6 +183,13 @@ class ServiceSettings(BaseSettings):
         if isinstance(parts, list | tuple):
             return tuple(str(part).strip().lower() for part in parts if str(part).strip())
         return value
+
+    @field_validator("allowed_hosts")
+    @classmethod
+    def _drop_ports(cls, value: tuple[str, ...]) -> tuple[str, ...]:
+        """Starlette's host check compares the name with any port dropped, so a port kept in an
+        entry would make it match nothing."""
+        return tuple(dict.fromkeys(_without_port(host) for host in value))
 
     @field_validator("database_url")
     @classmethod

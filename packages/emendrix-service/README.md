@@ -57,7 +57,7 @@ secret types and never print.
 |---|---|---|
 | `DATABASE_URL` | everything | `postgresql+psycopg://user:password@host:5432/name`; no other scheme is accepted |
 | `SITE_URL` | everything | the public base, `https://...` with no trailing slash; every emailed link is built on it |
-| `ALLOWED_HOSTS` | everything | comma-separated `Host` values the web process answers |
+| `ALLOWED_HOSTS` | everything | comma-separated `Host` values the web process answers; a port is dropped (`localhost:8000` is `localhost`), because the check compares names only |
 | `SECRET_KEY` | everything | base64 of at least 32 bytes; the root of every signed token. Changing it signs everyone out and voids every unsubscribe link |
 | `CHANGELOGS` | `load`, `tick`, `search index`, `search measure` | the changelogs repository's directory, read-only |
 | `CATALOGUE` | `load`, `tick`, `search index` | a built site's `api/v1/catalogue.json` |

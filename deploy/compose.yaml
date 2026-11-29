@@ -334,6 +334,8 @@ services:
     environment:
       <<: [*account-environment, *search-environment]
       EMENDRIX_SERVICE_DATABASE_URL: "${EMENDRIX_SEARCH_DATABASE_URL:-postgresql+psycopg://emendrix:${POSTGRES_PASSWORD:-}@db:5432/emendrix}"
+      # `mcp` asks for `http://search:8000`, so that Host is answered here as well as the public one.
+      EMENDRIX_SERVICE_ALLOWED_HOSTS: "${EMENDRIX_SERVICE_ALLOWED_HOSTS:-${EMENDRIX_PUBLIC_HOST},localhost:8080},search"
     volumes:
       - site:/srv/site:ro
     read_only: true

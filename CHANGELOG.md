@@ -1509,6 +1509,28 @@ Named rather than discovered later; the eval report's disagreement list is the l
   be low. A measurement on the real embedder will be published with its date, model and revision,
   and this bullet corrected forward by it.
 
+- **Search is public, since 2026-11-29.** On the operator's go after the measurement, the hosted
+  instance serves `/search` and `/search/v1/`, the site is built with
+  `--search`, so the header box and the not-found page are forms to it, and the MCP server is
+  0.2.0 with its four search tools. Checked from the edge the same day: the page answers 200 with
+  `X-Robots-Tag: noindex, follow` and `Cache-Control: private, no-store`; the API answers with
+  `noindex` and each result's page and EUR-Lex addresses; `AI Act Article 50` resolves `exact`;
+  a `POST` is refused; `robots.txt` and the three sitemaps name no search address; the MCP
+  server lists twelve tools and `search_provisions`, `search_changes`, `provision_text` and
+  `provision_twins` answer. The privacy notice names the anonymous query log from the same date.
+  The search Postgres is `pgvector/pgvector:pg17`, moved by dump and restore with every count
+  equal, and the index embeds 21,897 documents hourly. This corrects forward the bullet of
+  2026-11-14 saying the page is closed and nothing hosted serves search.
+
+- **An allowed host given with its port matched nothing, until 2026-11-29.**
+  `EMENDRIX_SERVICE_ALLOWED_HOSTS` was compared by Starlette's host check, which drops the port
+  from the request's `Host` first, so an entry such as `localhost:8080` (as `deploy/compose.yaml`
+  set it) or `search:8000` never matched and every request naming it was answered 400. Found when
+  the hosted MCP server's search tools, which reach search serve by its Service name, got 400 for
+  every call. The setting now keeps each entry without its port (a bracketed IPv6 address keeps
+  its colons), and compose's `search` service also answers `search`, the Host the `mcp` container
+  sends.
+
 - **Search quality was measured on the real embedder, since 2026-11-29.**
   `emendrix-service search measure` ran in the hosted cluster against `embeddinggemma` at
   revision `914f7f89142e33e77833254d9c9b90c3cef7303b`, over 86 acts, 593 versions, 14,476

@@ -301,3 +301,17 @@ async def test_svc_web_security_headers_add_extras_unless_set_and_choose_the_cac
     assert own.headers.get_list("x-robots-tag") == ["noindex, follow"]
     assert plain.headers["cache-control"] == "/plain 200"
     assert plain.headers["content-security-policy"] == CONTENT_SECURITY_POLICY
+
+
+async def test_svc_web_a_host_listed_with_its_port_is_answered_with_or_without_it(
+    clock: FixedClock, mailer: RecordingMailer
+) -> None:
+    listed = ServiceSettings.model_validate(
+        {**settings_values(), "allowed_hosts": "example.org,service:8000"}
+    )
+    transport = ASGITransport(app=create_app(listed, clock=clock, mailer=mailer))
+    for base in ("http://service:8000", "http://service"):
+        async with AsyncClient(transport=transport, base_url=base) as http:
+            assert (await http.get("/account/signin")).status_code != 400
+    async with AsyncClient(transport=transport, base_url="http://elsewhere:8000") as http:
+        assert (await http.get("/account/signin")).status_code == 400
