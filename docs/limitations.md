@@ -465,11 +465,13 @@ of it; the text call returns the verbatim text. A change result's excerpt is cut
 form of the changed provision, and it is empty when the store holds neither the changed node nor
 its unit at the version read.
 
-**A change result's excerpt carries no marks.** A provision's keyword excerpt says where the
-query's words sit in it; a change's excerpt is the opening of the changed provision's text, read
-with no headline, so its `marks` is always empty and a reader of a change result cannot see
-which of its words matched. Marking it would take a second `ts_headline` per page over another
-text.
+**A change result's marks are read after the excerpt is cut.** A provision's keyword excerpt
+is marked from the same `ts_headline` that chose its fragment; a change's excerpt, and a
+`similar` provision's, is the opening of a text, marked afterwards by one `ts_headline` per page
+over the excerpts themselves. A word is marked wherever the keyword half's parser matches it in
+those 300 characters, which is not the same as saying the change was found by that word: the
+change document it was ranked on also holds the explanation, which a search answer never shows.
+An `exact` result carries no marks.
 
 **`matches` is the best N, not a total.** An answer's `matches` counts the results the search
 kept for the query, every page together, and each ranking half returns at most 50 documents, so
