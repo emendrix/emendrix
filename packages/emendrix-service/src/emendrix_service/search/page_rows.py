@@ -17,7 +17,7 @@ from markupsafe import Markup, escape
 from pydantic import BaseModel, ConfigDict, Field
 
 from emendrix_service.search.models import ChangeHit, ProvisionHit
-from emendrix_service.search.twins import TwinIndex
+from emendrix_service.search.twins import TwinIndex, UnitKey
 
 __all__ = [
     "DIFFER_TAG",
@@ -78,6 +78,7 @@ class TwinLine(BaseModel):
     label: str = Field(description="The location as the site writes it.")
     caption: str = Field(description="The act's label.")
     page_url: str = Field(description="The Emendrix page it links.")
+    facts: str = Field(default="", description="A change's in-force date; '' for a provision.")
 
 
 class Row(BaseModel):
@@ -101,6 +102,7 @@ class Row(BaseModel):
     authority_url: str = Field(description="The authority's text; '' when unknown.")
     unit_key: tuple[str, str, str] = Field(description="`(corpus, act, location)`.")
     whole_unit: bool = Field(default=False, description="A provision hit on its unit's own node.")
+    unit: str = Field(default="", description="The top-level unit; '' when not known.")
     twins: tuple[TwinLine, ...] = Field(default=(), description="Textually similar units grouped.")
 
 
@@ -131,6 +133,20 @@ def _caps(heading: str | None) -> bool:
     return heading is not None and heading.isupper()
 
 
+def _plain(text: str) -> str:
+    return " ".join(text.split()).casefold()
+
+
+def _shown_heading(label: str, heading: str | None) -> str | None:
+    """`heading`, unless it only repeats `label` (case and spacing aside, `Art.` as `Article`)."""
+    if heading is None:
+        return None
+    said = _plain(heading)
+    plain = _plain(label)
+    spelled = "article " + plain.removeprefix("art. ") if plain.startswith("art. ") else plain
+    return None if said in (plain, spelled) else heading
+
+
 def provision_facts(hit: ProvisionHit) -> tuple[str, ...]:
     """How often the unit changed and, when the version read is the newest change's, its date.
 
@@ -158,13 +174,14 @@ def _kind_tag(kind: str) -> Tag | None:
 
 def provision_row(hit: ProvisionHit) -> Row:
     """One provision found."""
+    heading = _shown_heading(hit.label, hit.heading)
     return Row(
         kind="provision",
         caption=hit.act_label,
         caption_shape="provision",
         label=hit.label,
-        heading=hit.heading,
-        heading_caps=_caps(hit.heading),
+        heading=heading,
+        heading_caps=_caps(heading),
         excerpt_html=excerpt_markup(hit.excerpt, hit.marks),
         facts=provision_facts(hit),
         kind_tag=None,
@@ -175,18 +192,20 @@ def provision_row(hit: ProvisionHit) -> Row:
         authority_url=hit.authority_url,
         unit_key=(hit.corpus, hit.act, hit.location),
         whole_unit=hit.location == hit.unit,
+        unit=hit.unit,
     )
 
 
 def change_row(hit: ChangeHit) -> Row:
     """One recorded change found."""
+    heading = _shown_heading(hit.label, hit.heading)
     return Row(
         kind="change",
         caption=hit.act_label,
         caption_shape="change",
         label=hit.label,
-        heading=hit.heading,
-        heading_caps=_caps(hit.heading),
+        heading=heading,
+        heading_caps=_caps(heading),
         excerpt_html=excerpt_markup(hit.excerpt, hit.marks),
         facts=change_facts(hit),
         kind_tag=_kind_tag(hit.change_type),
@@ -196,6 +215,7 @@ def change_row(hit: ChangeHit) -> Row:
         page_text=CHANGE_LINK,
         authority_url=hit.authority_url,
         unit_key=(hit.corpus, hit.act, hit.location),
+        unit=hit.unit,
     )
 
 
@@ -204,26 +224,40 @@ def row_for(hit: ProvisionHit | ChangeHit) -> Row:
     return provision_row(hit) if isinstance(hit, ProvisionHit) else change_row(hit)
 
 
+def _pairable(row: Row) -> UnitKey | None:
+    """The unit a row stands for: a provision on its unit's own node, or a change's unit."""
+    if row.kind == "provision" and not row.whole_unit:
+        return None
+    if not row.unit:
+        return None
+    return (row.unit_key[0], row.unit_key[1], row.unit)
+
+
 def group_twins(rows: Sequence[Row], index: TwinIndex) -> tuple[Row, ...]:
     """`rows` with each twin of an earlier row moved under that row, the rest in rank order.
 
-    Only provision rows on a unit's own node are compared, by `(corpus, act, unit)`: a hit
-    below a unit is not its unit, and a change pairs nothing the maps publish. A row joins the
-    highest-ranked row it is a twin of that is itself listed, so no line names a pair the maps
-    do not hold.
+    The maps pair units, by `(corpus, act, unit)`, so a provision row is compared only when it
+    is on its unit's own node, and a change row by the unit it changed: its line then says the
+    two changed units are textually similar, never that the two changes are. A change joins only
+    a change and a provision only a provision, and a row joins the highest-ranked row it is a
+    twin of that is itself listed, so no line names a pair the maps do not hold.
     """
     kept: list[Row] = []
-    listed: dict[tuple[str, str, str], int] = {}
+    listed: dict[tuple[str, str, str, str], int] = {}
     for row in rows:
+        unit = _pairable(row)
         host = None
-        if row.kind == "provision" and row.whole_unit:
-            hosts = [listed[twin] for twin in index.of(row.unit_key) if twin in listed]
+        if unit is not None:
+            hosts = [
+                listed[(row.kind, *twin)] for twin in index.of(unit) if (row.kind, *twin) in listed
+            ]
             host = min(hosts) if hosts else None
         if host is None:
-            if row.kind == "provision" and row.whole_unit:
-                listed.setdefault(row.unit_key, len(kept))
+            if unit is not None:
+                listed.setdefault((row.kind, *unit), len(kept))
             kept.append(row)
             continue
-        line = TwinLine(label=row.label, caption=row.caption, page_url=row.page_url)
+        facts = " · ".join(row.facts) if row.kind == "change" else ""
+        line = TwinLine(label=row.label, caption=row.caption, page_url=row.page_url, facts=facts)
         kept[host] = kept[host].model_copy(update={"twins": (*kept[host].twins, line)})
     return tuple(kept)

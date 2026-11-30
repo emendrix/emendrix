@@ -177,7 +177,9 @@ paragraph is the one in-page link). From the top:
 - **The box.** One field and its button, under the trail and a "Search" caption; the field takes
   the focus only when nothing has been asked. The header's own box is hidden on this page.
 - **The scope**, "Provisions" or "Changes": two submit buttons that keep the query and the
-  filters; the date is dropped when the scope becomes provisions.
+  filters; the date is dropped when the scope becomes provisions. The buttons sit in a
+  `role="group"` element labelled "Search in" inside their form, since a `<form>` may not carry
+  that role itself.
 - **Refine**, a `<details>` whose summary names the filters in force ("every act · any date"),
   open whenever a filter is set or one could not be read: the act, the sector (an act's domain,
   as `/acts/` groups them) and, for changes only, "In force on or after". An unreadable date is
@@ -196,15 +198,24 @@ paragraph is the one in-page link). From the top:
   "In-force date not recorded") and EUR-Lex. A history line names a date only when the version
   read is the one the newest change produced; it never prints a version identifier. Tags: "≈
   similar" on a similarity match only, "sources differ" on a disputed provision or change, and a
-  change's kind (Inserted, Modified, Deleted, Renumbered, Deferred).
-- **Textually similar units together.** When two provision results on one page are a published
-  twin pair, the lower-ranked one is not listed as a row of its own but as a line under the
-  higher-ranked one, "Textually similar: Art. 40, IVDR", linking its page. "Textually similar"
-  means the two units share most of their words by the twin map's measure, and the similarity
-  paragraph then says it says nothing about whether they mean the same. Only results on a
-  unit's own node are paired, by `(corpus, act, unit)`, never by label, since twins are often
-  numbered apart; a hit below a unit, and every change result, stays a row of its own, and a
-  result joins only a row it is itself paired with. This is presentation only: the ranking,
+  change's kind (Inserted, Modified, Deleted, Renumbered, Deferred). A heading that only repeats
+  the label, compared case-insensitively with spacing collapsed and "Art." read as "Article"
+  ("Annex VII" over "ANNEX VII", "Art. 44" over "Article 44"), is not shown; the API's `heading`
+  is the record's and keeps it.
+- **Textually similar units together.** When two results of one kind on one page stand for the
+  two units of a published twin pair, the lower-ranked one is not listed as a row of its own but
+  as a line under the higher-ranked one, "Textually similar: Art. 40, IVDR", linking its page.
+  "Textually similar" means the two units share most of their words by the twin map's measure,
+  and the similarity paragraph then says it says nothing about whether they mean the same.
+  Results are paired by `(corpus, act, unit)`, never by label, since twins are often numbered
+  apart: a provision result only when it is on its unit's own node (a hit below a unit stays a
+  row of its own), a change result by the unit it changed, wherever in that unit the change
+  sits. A change joins only a change and a provision only a provision, and a result joins only a
+  row it is itself paired with. A change's line carries its in-force date ("Textually similar:
+  Annex VII, IVDR · In force 26 May 2022"), the one fact of its row; the similarity paragraph
+  then adds that under a change it pairs the two units, not the two changes, for the maps say
+  nothing about the amendments. A change result from an answer that names no unit is never
+  paired. This is presentation only: the ranking,
   `matches`, the header, the pager's "Results a–b" (which counts ranked positions, so a page
   with a grouped result shows fewer rows than its span), the API and the MCP server are
   unchanged, and nothing is grouped across pages. The maps are read from the `api/v1/twins/` of
@@ -216,6 +227,12 @@ paragraph is the one in-page link). From the top:
   form of two buttons around "Results 1–10 of the best 47", and the last of several pages says it
   is every match the search keeps. The sentence on what a similarity match means appears once, at
   the foot of the results.
+- **When the words matched nothing.** An answer that is `nothing_matched` but lists similarity
+  rows shows the "Nothing matched" card first, its sentence, the filter chips and "Try instead",
+  then the rows under "Nearest by meaning, may be unrelated", never "Best N". The pager's span
+  reads "Results 1–10 of the nearest 17", and its last page says it is every result the search
+  keeps. The ways in are not shown under rows. An answer with no rows at all is the plain
+  "Nothing matched" state below.
 - **The ways in**, when nothing is asked or nothing matched: a provision example and a words
   example, each read off the record in a fixed order and never written by hand (the first changed
   article numbered above 2 of the first act by label; the first heading, acts in roster order and

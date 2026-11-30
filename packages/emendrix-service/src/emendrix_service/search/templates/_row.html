@@ -4,5 +4,5 @@
 {% if row.excerpt_html %}<p class="excerpt">{{ row.excerpt_html }}</p>
 {% endif %}<p class="facts">{{ row.facts | join(" · ") }}{% for css, words in row.fact_tags %} <span class="{{ css }}">{{ words }}</span>{% endfor %}</p>
 <p class="links">{% if row.page_text %}<a href="{{ row.page_url }}">{{ row.page_text }}</a> {% endif %}{% with url = row.authority_url, text = "EUR-Lex" %}{% include "search/_ext.html" %}{% endwith %}</p>
-{% for twin in row.twins %}<p class="twin">Textually similar: <a href="{{ twin.page_url }}">{{ twin.label }}, {{ twin.caption }}</a></p>
+{% for twin in row.twins %}<p class="twin">Textually similar: <a href="{{ twin.page_url }}">{{ twin.label }}, {{ twin.caption }}</a>{% if twin.facts %} · {{ twin.facts }}{% endif %}</p>
 {% endfor %}</li>

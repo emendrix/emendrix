@@ -1,0 +1,8 @@
+<h2>Nothing matched</h2>
+<p>{{ nothing_line }}</p>
+{% if chips %}<ul class="chips">{% for button in chips %}<li>{% include "search/_button.html" %}</li>{% endfor %}</ul>
+{% endif %}
+{% if try_instead %}
+<p>Try instead:</p>
+<div class="actions">{% for button in try_instead %}{% include "search/_button.html" %}{% endfor %}</div>
+{% endif %}

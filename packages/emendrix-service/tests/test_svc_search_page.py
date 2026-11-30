@@ -203,7 +203,10 @@ async def test_svc_search_page_the_scope_switch_keeps_the_query_and_filters(
 ) -> None:
     params = {"q": "bins", "kind": "changes", "act": "toy/house-rules", "since": "2020-01-01"}
     body = main(await page.get("/search", params=params))
-    scope = body.split('<form class="scope"', 1)[1].split("</form>", 1)[0]
+    group = '<div class="scope" role="group" aria-label="Search in">'
+    assert body.count(group) == 1 and not re.search(r'<form[^>]*role="group"', body)
+    scope = body.split(group, 1)[0].rsplit("<form", 1)[1] + body.split(group, 1)[1]
+    scope = scope.split("</form>", 1)[0]
     assert '<input type="hidden" name="q" value="bins">' in scope
     assert '<input type="hidden" name="act" value="toy/house-rules">' in scope
     assert '<input type="hidden" name="since" value="2020-01-01">' in scope
@@ -262,6 +265,24 @@ async def test_svc_search_page_nothing_found_offers_what_to_try(
     assert [row[1:] for row in rows] == [("site", "changes", "xylophone", 0)]
 
 
+async def test_svc_search_page_words_that_match_nothing_show_the_card_then_the_nearest(
+    page: AsyncClient, ready: Db
+) -> None:
+    body = main(await page.get("/search", params={"q": "xqzvplm frobnicate"}))
+    card = body.index("<h2>Nothing matched</h2>")
+    tried = body.index("Try instead:")
+    nearest = body.index("<h2>Nearest by meaning, may be unrelated</h2>")
+    assert card < tried < nearest < body.index('<ol class="hits">')
+    assert "Nothing matched “xqzvplm frobnicate” in Provisions." in body
+    assert "Best " not in body and "of the best" not in body
+    assert re.search(r"Results 1\u2013\d+ of the nearest \d+", body)
+    assert all("tag--similar" in hit for hit in hits(body))
+    assert '<section class="doors ways"' not in body
+    assert [row[1:] for row in await logged(ready)] == [
+        ("site", "provisions", "xqzvplm frobnicate", 0)
+    ]
+
+
 async def test_svc_search_page_links_no_search_address(page: AsyncClient) -> None:
     for params in (
         {},
@@ -270,6 +291,7 @@ async def test_svc_search_page_links_no_search_address(page: AsyncClient) -> Non
         {"q": "House Rules of Flat 3B Art. 1"},
         {"q": "parcels hallway", "kind": "changes", "act": "toy/house-rules"},
         {"q": "xylophone"},
+        {"q": "xqzvplm frobnicate"},
     ):
         response = await page.get("/search", params=params)
         for href in HREF.findall(response.text):

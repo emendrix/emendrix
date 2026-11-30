@@ -1642,3 +1642,16 @@ Named rather than discovered later; the eval report's disagreement list is the l
   words are marked; the bullet of 2026-11-29 that says `marks` is "always empty on a change" no
   longer holds. Excerpts are read at query time, so no index is rebuilt, and no measured figure
   moves: the measurement ranks by unit and never reads an excerpt.
+- **The search page says when nothing matched the words, since 2026-11-30.** When an answer is
+  `nothing_matched` and still lists similarity rows, the page shows the "Nothing matched" card
+  with "Try instead" first, then the rows under "Nearest by meaning, may be unrelated", and the
+  pager counts "of the nearest N" rather than "of the best N"; no "Best N" header is written in
+  that state. A row whose heading only repeats its label ("Annex VII" over "ANNEX VII", "Art. 44"
+  over "Article 44") shows no heading, while the API keeps the record's heading. Change results
+  now group by unit as provision results do: when two change results on one page changed the two
+  units of a published twin pair, the lower-ranked one is a "Textually similar" line under the
+  higher-ranked one, with its in-force date. The line pairs the units, not the changes: the maps
+  say the two units share most of their words, and nothing about the two amendments, which the
+  page then says. A change joins only a change and a provision only a provision, and the bullet
+  above that says every change result stays apart no longer holds. The scope switch's
+  `role="group"` moved from its `<form>` onto an element inside it.

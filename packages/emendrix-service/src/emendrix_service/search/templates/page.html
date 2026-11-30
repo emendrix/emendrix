@@ -12,9 +12,11 @@
 <button type="submit">Search</button>
 <p class="hint" id="q-hint">Words, a provision like “MDR 10(9)”, or a CAS or EC number.</p>
 </form>
-<form class="scope" method="get" action="{{ page_path }}" role="group" aria-label="Search in">
+<form method="get" action="{{ page_path }}">
 {%- for name, value in scope_carried %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+<div class="scope" role="group" aria-label="Search in">
 {%- for value, words, pressed in scopes %}<button type="submit" name="kind" value="{{ value }}" aria-pressed="{{ 'true' if pressed else 'false' }}">{{ words }}</button>{% endfor -%}
+</div>
 </form>
 <details class="refine"{% if refine_open %} open{% endif %}>
 <summary>Refine: <span>{{ refine_summary }}</span></summary>
@@ -57,37 +59,13 @@
 {% if unread %}<p class="facts">{{ unread }}</p>
 {% endif %}
 {% if found %}
+{% if nothing_matched %}
+{% include "search/_nothing.html" %}
+{% endif %}
 <h2>{{ header }}</h2>
-{% if any_similar %}<p class="facts">≈ marks a similar-wording match; <a href="#about-similar">what that means</a>.</p>
-{% endif %}
-{% if chips %}<ul class="chips">{% for button in chips %}<li>{% include "search/_button.html" %}</li>{% endfor %}</ul>
-{% endif %}
-{% if rows %}
-<ol class="hits">
-{% for row in rows %}
-{% include "search/_row.html" %}
-{% endfor %}
-</ol>
-{% endif %}
-<form class="pager" method="get" action="{{ page_path }}">
-{%- for name, value in pager.params %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor -%}
-{% if pager.previous is not none %}<button type="submit" class="secondary" name="cursor" value="{{ pager.previous }}">← Previous</button>{% endif %}
-<span class="small">{{ pager.span }}</span>
-{% if pager.next is not none %}<button type="submit" class="secondary" name="cursor" value="{{ pager.next }}">Next →</button>{% endif %}
-</form>
-{% if pager.last_line %}<p class="facts">{{ pager.last_line }}</p>
-{% endif %}
-<p class="facts" id="about-similar">{{ similar_line }}{% if any_twins %} {{ twin_line }}{% endif %}</p>
-<p class="facts">The same search for programs and assistants: <a href="/api/">the API and MCP server</a>.</p>
+{% include "search/_results.html" %}
 {% else %}
-<h2>Nothing matched</h2>
-<p>{{ nothing_line }}</p>
-{% if chips %}<ul class="chips">{% for button in chips %}<li>{% include "search/_button.html" %}</li>{% endfor %}</ul>
-{% endif %}
-{% if try_instead %}
-<p>Try instead:</p>
-<div class="actions">{% for button in try_instead %}{% include "search/_button.html" %}{% endfor %}</div>
-{% endif %}
+{% include "search/_nothing.html" %}
 {% include "search/_ways.html" %}
 {% endif %}
 {% else %}

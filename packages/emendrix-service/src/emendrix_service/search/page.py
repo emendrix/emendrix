@@ -2,9 +2,11 @@
 
 The page is an answer page: one box, a scope switch and the filters in one form, then the card
 for what the query named, a header counting the best results, the rows, a pager and, once, what
-a similarity match means. Every navigation inside it is a GET form button, so the page links no
-search address at all, and it is `noindex` besides. The parameters, rows and cards are read and
-built in `page_query`, `page_rows` and `page_ways`; this module puts one page together.
+a similarity match means. When the query's words matched nothing, the "Nothing matched" card
+comes first and the similarity rows follow as the nearest by meaning, never as the best. Every
+navigation inside it is a GET form button, so the page links no search address at all, and it
+is `noindex` besides. The parameters, rows and cards are read and built in `page_query`,
+`page_rows` and `page_ways`; this module puts one page together.
 """
 
 from __future__ import annotations
@@ -41,7 +43,9 @@ from emendrix_service.search.twins import TwinIndex
 
 __all__ = [
     "BAD_DATE",
+    "CHANGE_TWIN_LINE",
     "KEYWORD_ONLY",
+    "NEAREST_HEADER",
     "PAGE_PATH",
     "SIMILAR_LINE",
     "TWIN_LINE",
@@ -68,6 +72,10 @@ TWIN_LINE: Final = (
     "nothing about whether they mean the same."
 )
 """Said beside the similarity sentence when a row has a textually similar unit under it."""
+CHANGE_TWIN_LINE: Final = "Under a change, it pairs the two units, not the two changes."
+"""Said after the twin sentence when a change row has a textually similar unit under it."""
+NEAREST_HEADER: Final = "Nearest by meaning, may be unrelated"
+"""The header over the rows of an answer whose words matched nothing."""
 
 
 class Pager(BaseModel):
@@ -90,19 +98,24 @@ def results_header(answer: Answer) -> str:
     return f"Best {answer.matches} {noun}s for “{answer.query}”"
 
 
-def pager(query: PageQuery, answer: Answer) -> Pager:
-    """Previous and next as cursors, and the span shown, counted over the results kept."""
+def pager(query: PageQuery, answer: Answer, *, nearest: bool = False) -> Pager:
+    """Previous and next as cursors, and the span shown, counted over the results kept.
+
+    `nearest` counts the results as the nearest by meaning rather than the best matches.
+    """
     first, last = query.cursor + 1, query.cursor + len(answer.results)
     following = int(answer.next_cursor) if answer.next_cursor is not None else None
     earlier = max(0, query.cursor - DEFAULT_LIMIT) if query.cursor > 0 else None
+    kept = f"nearest {answer.matches}" if nearest else f"best {answer.matches}"
     ending = ""
     if following is None and earlier is not None:
-        ending = f"That is every match the search keeps (best {answer.matches})."
+        what = "result" if nearest else "match"
+        ending = f"That is every {what} the search keeps ({kept})."
     return Pager(
         params=carried(query),
         previous=earlier,
         next=following,
-        span=f"Results {first}\u2013{last} of the best {answer.matches}",
+        span=f"Results {first}\u2013{last} of the {kept}",
         last_line=ending,
     )
 
@@ -153,6 +166,11 @@ def page_context(
         if twins is not None:
             rows = group_twins(rows, twins)
     found = answer is not None and bool(answer.results)
+    nearest = answer is not None and answer.nothing_matched and found
+    missed = answer is not None and (nearest or not found)
+    header = ""
+    if answer is not None and found:
+        header = NEAREST_HEADER if nearest else results_header(answer)
     filtered = query.act is not None or query.sector is not None or query.since is not None
     return {
         "query": query,
@@ -177,12 +195,15 @@ def page_context(
         "rows": rows,
         "keyword_only": answer is not None and answer.mode == "keyword-only",
         "keyword_only_line": KEYWORD_ONLY,
-        "header": results_header(answer) if answer is not None and found else "",
+        "nothing_matched": nearest,
+        "header": header,
         "any_similar": any(SIMILAR_TAG in row.tags for row in rows),
         "similar_line": SIMILAR_LINE,
         "any_twins": any(row.twins for row in rows),
         "twin_line": TWIN_LINE,
-        "pager": pager(query, answer) if answer is not None and found else None,
-        "try_instead": try_instead(query) if answer is not None and not found else (),
-        "nothing_line": nothing_line(query, acts) if answer is not None and not found else "",
+        "any_change_twins": any(row.twins for row in rows if row.kind == "change"),
+        "change_twin_line": CHANGE_TWIN_LINE,
+        "pager": pager(query, answer, nearest=nearest) if answer is not None and found else None,
+        "try_instead": try_instead(query) if missed else (),
+        "nothing_line": nothing_line(query, acts) if missed else "",
     }

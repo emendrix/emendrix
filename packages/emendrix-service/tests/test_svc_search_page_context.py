@@ -21,7 +21,9 @@ from emendrix_service.search.models import (
 )
 from emendrix_service.search.page import (
     BAD_DATE,
+    CHANGE_TWIN_LINE,
     KEYWORD_ONLY,
+    NEAREST_HEADER,
     TWIN_LINE,
     ActChoice,
     PageQuery,
@@ -115,6 +117,7 @@ def answer(
     resolved: Resolved | None = None,
     notes: tuple[str, ...] = (),
     matches: int | None = None,
+    nothing_matched: bool = False,
 ) -> Answer:
     values = {
         "query": "obligations",
@@ -125,6 +128,7 @@ def answer(
         "notes": notes,
         "disclaimer": DISCLAIMER,
         "matches": len(hits) if matches is None else matches,
+        "nothing_matched": nothing_matched,
     }
     if hits and isinstance(hits[0], ChangeHit):
         return SearchAnswer[ChangeHit].model_validate({**values, "kind": "changes"})
@@ -411,6 +415,61 @@ def test_svc_search_page_context_keyword_only_and_nothing_matched() -> None:
     }
 
 
+def test_svc_search_page_context_nothing_matched_shows_the_card_then_the_nearest() -> None:
+    similar = tuple(provision(match="similar", unit=f"AR {n}") for n in (1, 2, 3))
+    built = context(query(), answer(similar, nothing_matched=True))
+    assert built["found"] is True and built["nothing_matched"] is True
+    assert built["header"] == NEAREST_HEADER == "Nearest by meaning, may be unrelated"
+    assert built["nothing_line"] == "Nothing matched “obligations” in Provisions."
+    tried = built["try_instead"]
+    assert isinstance(tried, tuple) and all(isinstance(button, Button) for button in tried)
+    assert [button.text for button in tried] == ["Search Changes instead"]
+    shown = built["pager"]
+    assert isinstance(shown, Pager) and shown.span == "Results 1\u20133 of the nearest 3"
+    last = pager(query(cursor=10), answer(similar, matches=13), nearest=True)
+    assert last.last_line == "That is every result the search keeps (nearest 13)."
+    plain = context(query(), answer(similar))
+    assert plain["header"] == "Best 3 provisions for “obligations”"
+    assert (plain["nothing_matched"], plain["nothing_line"], plain["try_instead"]) == (
+        False,
+        "",
+        (),
+    )
+    # With no rows the page is the plain nothing state, whatever the flag says.
+    empty = context(query(), answer((), nothing_matched=True))
+    assert (empty["found"], empty["nothing_matched"], empty["header"]) == (False, False, "")
+
+
+@pytest.mark.parametrize(
+    ("label", "heading", "shown"),
+    [
+        ("Annex VII", "ANNEX VII", None),
+        ("Art. 44", "Article 44", None),
+        ("Art. 44", "  article   44 ", None),
+        (
+            "Art. 44",
+            "Monitoring and re-assessment of notified bodies",
+            "Monitoring and re-assessment of notified bodies",
+        ),
+        (
+            "Annex VII",
+            "REQUIREMENTS TO BE MET BY NOTIFIED BODIES",
+            "REQUIREMENTS TO BE MET BY NOTIFIED BODIES",
+        ),
+        ("Art. 44", None, None),
+    ],
+)
+def test_svc_search_page_context_a_heading_that_repeats_the_label_is_not_shown(
+    label: str, heading: str | None, shown: str | None
+) -> None:
+    for row in (
+        provision_row(provision(label=label, heading=heading)),
+        change_row(change(label=label, heading=heading)),
+    ):
+        assert row.heading == shown
+        assert row.heading_caps == (shown is not None and shown.isupper())
+
+
 def test_svc_search_page_context_without_a_query_shows_no_results() -> None:
     built = context(query(q=None), None)
     assert (built["searched"], built["rows"], built["named"]) == (False, (), None)
@@ -514,3 +573,68 @@ def test_svc_search_page_context_twins_move_no_count() -> None:
     assert built["any_twins"] is True and built["twin_line"] == TWIN_LINE
     assert "equivalent" not in TWIN_LINE and "same effect" not in TWIN_LINE
     assert len(rows(context(query(), answer(hits)))) == 2
+
+
+MDR_AN7: UnitKey = ("eu", "32017R0745", "AN VII")
+IVDR_AN7: UnitKey = ("eu", "32017R0746", "AN VII")
+ANNEXES = TwinIndex(twins={MDR_AN7: frozenset({IVDR_AN7}), IVDR_AN7: frozenset({MDR_AN7})})
+
+
+def unit_change(key: UnitKey, **changed: object) -> ChangeHit:
+    corpus, act, unit = key
+    values: dict[str, object] = {
+        "corpus": corpus,
+        "act": act,
+        "act_label": "IVDR" if act == "32017R0746" else "MDR",
+        "location": unit,
+        "unit": unit,
+        "label": "Annex VII",
+        "in_force": date(2022, 5, 26),
+        "page_url": f"{SITE}/acts/{act}/v2/#v2-{unit.lower().replace(' ', '-')}",
+    }
+    return change(**{**values, **changed})
+
+
+def test_svc_search_page_context_group_twins_pairs_changes_by_unit() -> None:
+    first = change_row(unit_change(MDR_AN7))
+    other = change_row(unit_change(("eu", "32017R0745", "AR 10"), label="Art. 10"))
+    twin = change_row(unit_change(IVDR_AN7))
+    grouped = group_twins((first, other, twin), ANNEXES)
+    assert [row.label for row in grouped] == ["Annex VII", "Art. 10"]
+    line = grouped[0].twins
+    assert [(t.label, t.caption, t.page_url, t.facts) for t in line] == [
+        ("Annex VII", "IVDR", f"{SITE}/acts/32017R0746/v2/#v2-an-vii", "In force 26 May 2022")
+    ]
+    # A change sitting below its unit still pairs by the unit it changed.
+    deep = change_row(unit_change(IVDR_AN7, location="AN VII PT 1"))
+    assert len(group_twins((first, deep), ANNEXES)) == 1
+    # A change never joins a provision of a twin unit, nor a provision a change.
+    provision_first = provision_row(unit_hit(MDR_AN7, "Annex VII"))
+    provision_twin = provision_row(unit_hit(IVDR_AN7, "Annex VII"))
+    assert group_twins((provision_first, twin), ANNEXES) == (provision_first, twin)
+    assert group_twins((first, provision_twin), ANNEXES) == (first, provision_twin)
+    # An answer older than the change's unit carries none, and never groups.
+    unknown = change_row(unit_change(IVDR_AN7, unit=""))
+    assert group_twins((first, unknown), ANNEXES) == (first, unknown)
+
+
+def test_svc_search_page_context_a_change_twin_says_it_pairs_units() -> None:
+    hits = (unit_change(MDR_AN7), unit_change(IVDR_AN7))
+    built = page_context(
+        query(kind="changes"),
+        answer(hits),
+        acts=ACTS,
+        sectors=(),
+        doors=(),
+        site_url=SITE,
+        twins=ANNEXES,
+    )
+    assert len(rows(built)) == 1 and built["any_change_twins"] is True
+    assert built["change_twin_line"] == CHANGE_TWIN_LINE
+    for line in (TWIN_LINE, CHANGE_TWIN_LINE):
+        assert "equivalent" not in line and "same effect" not in line
+    provisions = (unit_hit(MDR_44, "Art. 44"), unit_hit(IVDR_40, "Art. 40"))
+    built = page_context(
+        query(), answer(provisions), acts=ACTS, sectors=(), doors=(), site_url=SITE, twins=PAIRED
+    )
+    assert built["any_twins"] is True and built["any_change_twins"] is False
