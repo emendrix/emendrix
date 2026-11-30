@@ -111,6 +111,12 @@ def test_the_mcp_section_names_the_endpoint_under_the_site_url(page: str) -> Non
     assert page.count('id="mcp"') == 1
 
 
+def test_the_mcp_section_links_the_connect_page_in_prose(page: str) -> None:
+    section = _mcp_section(page)
+    assert '<a href="../connect/">Connect your AI</a>' in section
+    assert len(_PRE.findall(section)) == 2
+
+
 def test_the_mcp_section_names_the_twin_tool_last(page: str) -> None:
     section = _mcp_section(page)
     assert "Its twelve tools are" in section

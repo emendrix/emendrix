@@ -123,6 +123,12 @@ def llms_txt(site: SiteInputs) -> str:
                     "the endpoint, version and transport as JSON, for a client that configures "
                     "itself",
                 ),
+                _link(
+                    url,
+                    "Connect a client",
+                    "connect/",
+                    "step-by-step setup for ChatGPT, Claude, Claude Code, Cursor and VS Code",
+                ),
             )
         ),
         *search,

@@ -45,7 +45,9 @@ The type scale is a major third on a 17px body, written as named roles (`--text-
 `clamp()`ed against the viewport and the rest is fixed. `--shell` is the width the header, the
 page and the footer hold their content to. `--measure` is the prose column and
 `--legal-measure` the column verbatim text is held to, in `rem` rather than `ch` so the label
-strip above a diff, set smaller, is exactly as wide as the text under it.
+strip above a diff, set smaller, is exactly as wide as the text under it. `--mono` is a stack of
+faces the reader's system already has, so a value to copy is set in one with no request, and
+`--radius-pill` rounds a control into a pill.
 
 This text is minted, not escaped, like every module of the package.
 """
@@ -121,6 +123,8 @@ TOKENS: Final = """\
   --index-width: 19rem;
   --context-height: 2.75rem;
   --radius: 4px;
+  --radius-pill: 999px;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 }
 @media (prefers-color-scheme: dark) {
   :root {

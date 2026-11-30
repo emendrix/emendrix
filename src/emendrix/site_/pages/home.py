@@ -267,7 +267,8 @@ def _for_models(site: SiteInputs) -> tuple[Html, ...]:
         Html(
             f'<p>A model client can start at <a href="{up(_DEPTH)}{LLMS}">{LLMS}</a>, which '
             f"lists every machine-readable form of the record, and connect to the MCP server at "
-            f"<code>{endpoint}</code>.</p>"
+            f"<code>{endpoint}</code>. People can follow "
+            f'<a href="{up(_DEPTH)}connect/">Connect your AI</a>.</p>'
         ),
     )
 

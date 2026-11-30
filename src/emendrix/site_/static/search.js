@@ -1,8 +1,10 @@
-// The one script on the site: client-side search over the prebuilt index.
-// Without JavaScript this file never runs and the site stays fully navigable;
-// the #search container is empty until this fills it, or, on a site with a text
-// search, is a form whose own field submits to it. No cookies, no storage, no
-// requests except the two index fetches, relative to the page.
+// The one script on the site: client-side search over the prebuilt index, a
+// copy button for every value or question a page offers to copy, and the tabs of
+// the client picker on /connect/. Without JavaScript this file never runs and the
+// site stays fully navigable; the #search container is empty until this fills
+// it, or, on a site with a text search, is a form whose own field submits to it.
+// No cookies, no storage, no requests except the two index fetches, relative to
+// the page.
 //
 // Where #search is that form and carries dataset.textSearch, the script adopts
 // its field rather than adding one, and every list it shows ends with a row
@@ -342,4 +344,209 @@ function readIdentifier(text) {
   document.addEventListener("click", function (event) {
     if (!container.contains(event.target)) render([], false);
   });
+})();
+
+// Copy buttons. Every element carrying data-copy offers its value: the
+// attribute's own when it has one, else the element's text, which is what the
+// page shows, so what is copied is what was read. A question chip (q.ask-q)
+// becomes the button itself; any other value gets a "Copy" button beside it, in
+// the room the sheet reserved, so nothing moves. The clipboard API is tried
+// first and the selection with execCommand second; when both fail the text is
+// left selected and the reader is told the keys to press. One polite live
+// region, made once, says what happened.
+(function () {
+  if (!document.querySelectorAll) return;
+  var targets = document.querySelectorAll("[data-copy]");
+  if (targets.length === 0) return;
+  var keys = /Mac/.test(navigator.platform || "") ? "Press ⌘C" : "Press Ctrl+C";
+  var live = document.querySelector(".copied");
+  if (!live) {
+    live = document.createElement("p");
+    live.className = "copied visually-hidden";
+    live.setAttribute("aria-live", "polite");
+    document.body.appendChild(live);
+  }
+
+  function say(words) {
+    live.textContent = "";
+    window.setTimeout(function () { live.textContent = words; }, 50);
+  }
+
+  function selectAll(node) {
+    var range = document.createRange();
+    range.selectNodeContents(node);
+    var selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+  }
+
+  function legacy(node) {
+    selectAll(node);
+    var copied = false;
+    try { copied = document.execCommand("copy"); } catch (error) { copied = false; }
+    if (copied) window.getSelection().removeAllRanges();
+    return copied;
+  }
+
+  function write(text, node, done) {
+    if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(
+        function () { done(true); },
+        function () { done(legacy(node)); }
+      );
+    } else {
+      done(legacy(node));
+    }
+  }
+
+  // The glyph is drawn by the sheet, a copy mark that .is-copied turns into a
+  // check; with the label, the state never rests on colour alone.
+  function glyph() {
+    var mark = document.createElement("span");
+    mark.className = "cx-copy";
+    mark.setAttribute("aria-hidden", "true");
+    return mark;
+  }
+
+  function show(button, label, copied) {
+    var words = button.querySelector(".copy-label");
+    if (words) words.textContent = label;
+    button.classList.toggle("is-copied", copied);
+  }
+
+  function failed(button, node, hint) {
+    selectAll(node);
+    say(keys + " to copy");
+    if (hint) {
+      hint.textContent = keys + " to copy";
+      hint.hidden = false;
+    } else {
+      show(button, keys, false);
+    }
+    window.setTimeout(function () {
+      if (hint) hint.hidden = true; else show(button, "Copy", false);
+    }, 4000);
+  }
+
+  function offer(button, node, text, hint, idle) {
+    var timer = 0;
+    button.addEventListener("click", function () {
+      write(text, node, function (copied) {
+        if (!copied) { failed(button, node, hint); return; }
+        show(button, "Copied", true);
+        say("Copied");
+        window.clearTimeout(timer);
+        timer = window.setTimeout(function () { show(button, idle, false); }, 2000);
+      });
+    });
+  }
+
+  [].forEach.call(targets, function (node) {
+    var text = node.getAttribute("data-copy") || node.textContent;
+    var button = document.createElement("button");
+    button.type = "button";
+    if (node.tagName === "Q" && node.classList.contains("ask-q")) {
+      button.className = "ask-q";
+      button.setAttribute("aria-label", text + ", copy");
+      node.parentNode.replaceChild(button, node);
+      node.removeAttribute("class");
+      node.removeAttribute("data-copy");
+      button.appendChild(node);
+      button.appendChild(glyph());
+      var hint = document.createElement("span");
+      hint.className = "copy-hint";
+      hint.hidden = true;
+      button.parentNode.insertBefore(hint, button.nextSibling);
+      offer(button, node, text, hint, "");
+      return;
+    }
+    button.className = "copy";
+    var label = document.createElement("span");
+    label.className = "copy-label";
+    label.textContent = "Copy";
+    button.appendChild(glyph());
+    button.appendChild(label);
+    var box = node.closest(".install") || node.parentNode;
+    box.appendChild(button);
+    offer(button, node, text, null, "Copy");
+  });
+})();
+
+// The client picker on /connect/: without the script, six in-page links over six
+// stacked panels; with it, a tablist showing one panel. Left and Right move along
+// the tiles and wrap, Home and End go to either end, and moving selects, as the
+// WAI-ARIA tabs pattern with automatic activation does; Enter and Space select
+// too. The fragment follows the selection through replaceState, so a link to a
+// tab still opens it, and a page opened on one scrolls the picker into view.
+(function () {
+  if (!document.querySelector) return;
+  var picker = document.querySelector("nav.picker");
+  if (!picker) return;
+  var list = picker.querySelector("ul");
+  var tabs = [].slice.call(picker.querySelectorAll("a"));
+  if (!list || tabs.length === 0) return;
+  list.setAttribute("role", "tablist");
+  [].forEach.call(list.children, function (item) { item.setAttribute("role", "presentation"); });
+
+  function slugOf(tab) { return tab.hash.slice(1); }
+
+  function select(slug, focus) {
+    tabs.forEach(function (tab) {
+      var on = slugOf(tab) === slug;
+      var panel = document.getElementById(slugOf(tab));
+      tab.setAttribute("aria-selected", on ? "true" : "false");
+      tab.tabIndex = on ? 0 : -1;
+      if (panel) panel.hidden = !on;
+      if (on && focus) tab.focus();
+    });
+  }
+
+  function choose(slug, focus) {
+    select(slug, focus);
+    history.replaceState(null, "", "#" + slug);
+  }
+
+  function known(slug) {
+    return tabs.some(function (tab) { return slugOf(tab) === slug; });
+  }
+
+  tabs.forEach(function (tab, at) {
+    var slug = slugOf(tab);
+    var panel = document.getElementById(slug);
+    tab.id = "tab-" + slug;
+    tab.setAttribute("role", "tab");
+    tab.setAttribute("aria-controls", slug);
+    if (panel) {
+      panel.setAttribute("role", "tabpanel");
+      panel.setAttribute("aria-labelledby", tab.id);
+    }
+    tab.addEventListener("click", function (event) {
+      event.preventDefault();
+      choose(slug, false);
+    });
+    tab.addEventListener("keydown", function (event) {
+      var next = null;
+      if (event.key === "ArrowRight") next = at + 1;
+      else if (event.key === "ArrowLeft") next = at - 1;
+      else if (event.key === "Home") next = 0;
+      else if (event.key === "End") next = tabs.length - 1;
+      else if (event.key === " " || event.key === "Enter") next = at;
+      if (next === null) return;
+      event.preventDefault();
+      next = (next + tabs.length) % tabs.length;
+      choose(slugOf(tabs[next]), true);
+    });
+  });
+
+  function fromHash(scroll) {
+    var wanted = location.hash.slice(1);
+    if (!known(wanted)) return false;
+    select(wanted, false);
+    var heading = document.getElementById("pick");
+    if (scroll && heading) heading.scrollIntoView();
+    return true;
+  }
+
+  if (!fromHash(true)) select(slugOf(tabs[0]), false);
+  window.addEventListener("hashchange", function () { fromHash(true); });
 })();

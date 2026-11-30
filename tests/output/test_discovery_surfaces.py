@@ -11,11 +11,14 @@ document to the tree. Like `test_record_contract.py`, it imports both `emendrix`
 
 from __future__ import annotations
 
+import base64
+import html
 import json
 import re
 import tomllib
 from pathlib import Path
 from typing import Any
+from urllib.parse import parse_qs, unquote, urlsplit
 
 from emendrix.eval_.readme_table import latest_report
 from emendrix.eval_.runner import EvalRun
@@ -24,6 +27,7 @@ from emendrix.site_.head import canonical_url
 from emendrix.site_.inputs import SiteInputs
 from emendrix.site_.llms import llms_txt
 from emendrix.site_.pages.api_prose import CLIENTS
+from emendrix.site_.pages.connect import render_connect
 from emendrix_mcp import __version__
 from emendrix_mcp.card import CARD_PATH, MEDIA_TYPE, build_card, endpoint, registry_name
 from eu_pins import OBSERVED_ON
@@ -99,6 +103,18 @@ def test_the_site_documents_name_the_endpoint_the_server_reports() -> None:
     assert described[0]["service-desc"][0]["href"] == f"{SITE_URL}{CARD_PATH}"
     catalog = json.loads(wellknown.ai_catalog(_inputs()) or "{}")
     assert [entry["url"] for entry in catalog["entries"]] == [f"{SITE_URL}{CARD_PATH}"]
+
+
+def test_the_connect_page_names_the_endpoint_the_server_reports() -> None:
+    """Catches `/connect/` handing a reader an install value for an address the card lacks."""
+    hosted = endpoint(HOSTED)
+    page = html.unescape(render_connect(_inputs()))
+    found = re.findall(r"https?://[^\s\"<]*/mcp\b", page)
+    assert found
+    assert set(found) == {hosted}
+    (link,) = re.findall(r'href="(cursor://[^"]+)"', page)
+    config = parse_qs(urlsplit(link).query)["config"][0]
+    assert json.loads(base64.b64decode(unquote(config))) == {"url": hosted}
 
 
 def _surfaces_table() -> list[list[str]]:

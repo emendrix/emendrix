@@ -237,8 +237,9 @@ def _how_this_site_is_built(site: SiteInputs) -> list[Html]:
             "question its inputs do not already contain, which is what makes "
             "<em>no number here lacks provenance</em> structural rather than aspirational. Two "
             "builds of one repository state produce the same bytes: nothing on the site reads a "
-            "clock, reaches the network, or calls a model. One small script adds search; no "
-            "link leaves the site except to EUR-Lex and the repositories this page names.</p>"
+            "clock, reaches the network, or calls a model. One small script adds search and copy "
+            "buttons; no link leaves the site except to EUR-Lex and the repositories this page "
+            "names.</p>"
         ),
         Html(f"<p>{_MAGNITUDE}</p>"),
     ]

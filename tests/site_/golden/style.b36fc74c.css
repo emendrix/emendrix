@@ -118,6 +118,8 @@
   --index-width: 19rem;
   --context-height: 2.75rem;
   --radius: 4px;
+  --radius-pill: 999px;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -1593,8 +1595,154 @@ th { font-size: var(--text-label); font-weight: 600; color: var(--muted); }
 .entries ins { background: var(--ins); text-decoration: underline; text-underline-offset: .2em; }
 .entries del { background: var(--del); text-decoration: line-through; }
 .entry-keys { columns: 16rem; margin: 0 0 var(--space-2); font-size: var(--text-meta); }
+.cx-glyph { flex: none; width: 1rem; height: 1rem; fill: none; stroke: currentColor;
+            stroke-width: 1.5; stroke-linecap: round; }
+/* The copy mark, drawn here so the script adds a bare span: two offset squares, the back one
+   an outline corner. Copied, the back square goes and the front one turns into a check. */
+.cx-copy { position: relative; display: inline-block; flex: none; width: 1rem; height: 1rem; }
+.cx-copy::before, .cx-copy::after { content: ""; position: absolute; box-sizing: border-box;
+                                    width: .6rem; height: .6rem; border-radius: 2px; }
+.cx-copy::before { left: .1rem; top: .1rem; border-top: 1.5px solid currentColor;
+                   border-left: 1.5px solid currentColor; }
+.cx-copy::after { right: .1rem; bottom: .1rem; border: 1.5px solid currentColor; }
+.is-copied .cx-copy::before { display: none; }
+.is-copied .cx-copy::after { right: .3rem; bottom: .25rem; width: .35rem; height: .65rem;
+                             border-width: 0 1.75px 1.75px 0; border-radius: 0;
+                             rotate: 45deg; }
+.ask-q {
+  position: relative; display: inline-block; max-width: 100%; box-sizing: border-box;
+  padding: .4rem 2.1rem .4rem .75rem; margin: 0;
+  background: var(--mark); color: var(--fg); border: 1px solid transparent;
+  border-radius: var(--radius); font: 400 var(--text-meta)/1.4 var(--sans); text-align: left;
+  quotes: none; -webkit-user-select: all; user-select: all; cursor: text;
+}
+.ask-q::before, .ask-q::after, .ask-q q::before, .ask-q q::after { content: none; }
+button.ask-q { cursor: copy; -webkit-user-select: none; user-select: none; }
+button.ask-q:hover { border-color: var(--edge); text-decoration: none; }
+button.ask-q:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+.ask-q .cx-copy { position: absolute; right: .6rem; top: 50%; translate: 0 -50%;
+                  color: var(--muted); }
+button.ask-q:hover .cx-copy, .ask-q.is-copied .cx-copy { color: var(--link); }
+.ask-q.is-copied { border-color: var(--link); }
+.ask-tool { display: block; margin-top: .2rem; font-size: var(--text-label); color: var(--muted); }
+.ask-tool code { font-family: var(--mono); font-size: .75rem; }
+.copy-hint { display: block; margin: .35rem 0 0; font-size: var(--text-label); color: var(--fg); }
+
+.cx-lede { font-size: var(--text-lede); line-height: 1.5; margin: 0 0 var(--space-4); }
+.endpoint { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3);
+            max-width: 52rem; margin: 0 0 var(--space-5); }
+.endpoint-label { flex-basis: 100%; margin: 0; font: 600 var(--text-meta)/1.4 var(--sans);
+                  color: var(--muted); }
+.endpoint-note { margin: 0; font-size: var(--text-meta); color: var(--muted); }
+.install { position: relative; max-width: 52rem; margin: var(--space-2) 0 var(--space-3); }
+.endpoint .install { flex: 1 1 24rem; margin: 0; }
+.install pre {
+  margin: 0; padding: .7rem 6.5rem .7rem .9rem;
+  background: var(--panel); color: var(--fg); border: 1px solid var(--edge);
+  border-radius: var(--radius); font: 400 .875rem/1.55 var(--mono);
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.install code { font: inherit; background: none; padding: 0; -webkit-user-select: all;
+                user-select: all; }
+.install--big pre { font-size: 1rem; padding-block: .8rem; }
+.copy {
+  position: absolute; top: .4rem; right: .4rem;
+  display: inline-flex; align-items: center; gap: .35rem; min-height: 2rem;
+  padding: .3rem .65rem; border: 1px solid var(--edge); border-radius: var(--radius);
+  background: var(--bg); color: var(--fg); font: 600 var(--text-label)/1.2 var(--sans);
+}
+.copy:hover { border-color: var(--link); color: var(--link); text-decoration: none; }
+.copy.is-copied { border-color: var(--link); color: var(--link); }
+
+.picker ul { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-2);
+             max-width: 62rem; margin: 0 0 var(--space-4); padding: 0; list-style: none; }
+.picker a { display: flex; flex-direction: column; gap: .15rem; height: 100%;
+            box-sizing: border-box; padding: .7rem .85rem .75rem; border: 1px solid var(--edge);
+            border-radius: var(--radius); background: var(--panel); color: var(--fg);
+            text-decoration: none; }
+.picker a b { font-weight: 600; font-size: var(--text-body); line-height: 1.3; }
+.picker a span { font-size: var(--text-label); line-height: 1.35; color: var(--muted); }
+.picker a:hover { border-color: var(--link); }
+.picker a:hover b { color: var(--link); }
+.picker a:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+.picker a[aria-selected="true"] { border-color: var(--link); background: var(--mark);
+                                  box-shadow: inset 0 0 0 1px var(--link); }
+.picker a[aria-selected="true"] b { color: var(--fg); }
+
+.client { max-width: 52rem; margin: 0 0 var(--space-5); }
+.client[hidden] { display: none; }
+.client > h3 { font-size: var(--text-h3); margin: 0 0 var(--space-2); }
+.client-note { max-width: 52rem; margin: 0 0 var(--space-3); padding: .6rem .9rem;
+               background: var(--notice); border: 1px solid transparent;
+               border-radius: var(--radius); font-size: var(--text-meta); line-height: 1.5; }
+ol.how { counter-reset: how; list-style: none; margin: 0 0 var(--space-3); padding: 0; }
+ol.how > li { counter-increment: how; position: relative; padding: 0 0 var(--space-3) 2.6rem; }
+ol.how > li::before {
+  content: counter(how); position: absolute; left: 0; top: .05rem;
+  display: grid; place-items: center; width: 1.7rem; height: 1.7rem; border-radius: 50%;
+  border: 1px solid var(--edge); background: var(--panel); color: var(--fg);
+  font: 600 var(--text-meta)/1 var(--sans);
+}
+ol.how > li:not(:last-child)::after { content: ""; position: absolute; left: .85rem; top: 2rem;
+                                      bottom: .3rem; border-left: 1px solid var(--rule); }
+ol.how strong { font-weight: 600; }
+.checked, .scope-note { max-width: 52rem; }
+.checked { margin: 0; font-size: var(--text-label); color: var(--muted); }
+.button--big { display: inline-flex; align-items: center; gap: .5rem; padding: .7rem 1.25rem;
+               font-size: var(--text-body); }
+
+.asks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4);
+        max-width: 62rem; margin: 0 0 var(--space-5); }
+.asks h3 { margin: 0 0 var(--space-2); font-size: var(--text-meta); color: var(--muted);
+           letter-spacing: .01em; }
+.asks ul { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.asks .ask-q { display: block; width: 100%; }
+
+.receives { max-width: 52rem; margin: 0 0 var(--space-5); border: 1px solid var(--rule);
+            border-radius: var(--radius); background: var(--panel); }
+.receives figcaption { padding: .6rem var(--space-3); border-bottom: 1px solid var(--rule);
+                       font-size: var(--text-label); color: var(--muted); }
+.receives figcaption b { color: var(--fg); }
+.rx-q { display: flex; justify-content: flex-end; margin: 0;
+        padding: var(--space-3) var(--space-3) 0; }
+.rx-q span { padding: .5rem .85rem; border-radius: var(--radius) var(--radius) 0 var(--radius);
+             background: var(--mark); font-size: var(--text-meta); }
+.rx-call { margin: var(--space-3) var(--space-3) var(--space-2); font-size: var(--text-meta);
+           color: var(--muted); }
+.rx-call code { font-family: var(--mono); font-size: .8125rem; color: var(--fg); }
+.rx-rows { margin: 0 var(--space-3) var(--space-3); padding: 0; list-style: none;
+           border-left: 2px solid var(--edge); }
+.rx-rows li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .1rem var(--space-3);
+              padding: .55rem 0 .55rem .9rem; border-bottom: 1px solid var(--rule); }
+.rx-rows li:last-child { border-bottom: 0; }
+.rx-what { font-weight: 600; font-size: var(--text-meta); }
+.rx-facts { grid-column: 1; font-size: var(--text-label); color: var(--muted); }
+.rx-rows .tag { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+.rx-foot { margin: 0; padding: .6rem var(--space-3); border-top: 1px solid var(--rule);
+           font-size: var(--text-label); color: var(--muted); }
+
+.scope2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4);
+          max-width: 52rem; margin: 0 0 var(--space-4); }
+.scope2 h3 { margin: 0 0 var(--space-2); font-size: var(--text-body); }
+.scope2 ul { margin: 0; padding-left: 1.1rem; font-size: var(--text-meta); line-height: 1.6; }
+.scope-note { margin: 0 0 var(--space-4); font-size: var(--text-meta); color: var(--fg); }
+
+@media (max-width: 40rem) {
+  .picker ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .picker a { min-height: 44px; }
+  .asks, .scope2 { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+  .install pre { padding-right: .9rem; padding-top: 3.4rem; }
+  .copy { min-height: 44px; min-width: 44px; justify-content: center; }
+  .ask-q { min-height: 44px; }
+  .rx-rows li { grid-template-columns: minmax(0, 1fr); }
+  .rx-rows .tag { grid-column: 1; grid-row: auto; justify-self: start; }
+}
+@media (min-width: 40.01rem) and (max-width: 64rem) {
+  .picker ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 @media print {
-  #search, header.bar nav, header.bar .account, .skip, .tabs { display: none; }
+  #search, header.bar nav, header.bar .account, .skip, .tabs, .copy, .copy-hint
+    { display: none; }
   body { background: white; color: black; }
   main, header.bar, footer { max-width: none; padding-left: 0; padding-right: 0; }
   /* A scroll box cannot be scrolled on paper, so both indexes print whole. */
@@ -1673,4 +1821,8 @@ th { font-size: var(--text-label); font-weight: 600; color: var(--muted); }
   .entries th, .entries td, .entries td.differs { border-color: CanvasText; }
   .entries ins { text-decoration: underline; }
   .entries del { text-decoration: line-through; }
+  /* Connecting an AI client: every box keeps its edge, and the chosen tile a doubled one. */
+  .ask-q, .install pre, .copy, .picker a, .receives, .client-note, ol.how > li::before
+    { border-color: CanvasText; }
+  .picker a[aria-selected="true"] { border: 2px solid Highlight; box-shadow: none; }
 }

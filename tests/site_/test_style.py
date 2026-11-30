@@ -446,6 +446,29 @@ def test_forced_colours_keep_every_mark_that_was_drawn_as_a_background() -> None
     assert "CanvasText" in forced
 
 
+def test_forced_colours_keep_the_edges_of_every_control_that_copies_or_picks() -> None:
+    """A chip, an install box, its copy button, a tile and the panels are told apart by an edge.
+
+    Each is drawn on a surface the reader's palette replaces, so each is named in the forced-
+    colours block, and the chosen tile keeps a doubled edge so it is never told by colour alone.
+    """
+    _, _, forced = STYLE.partition(_FORCED)
+    for selector in (".ask-q", ".install pre", ".copy", ".picker a", ".receives", ".client-note"):
+        assert selector in forced, selector
+    assert '.picker a[aria-selected="true"] { border: 2px solid Highlight;' in forced
+
+
+def test_the_copy_button_does_not_print() -> None:
+    _, printed = _print_block()
+    assert ".copy" in printed.split("{ display: none; }")[0]
+
+
+def test_the_two_new_tokens_name_no_colour_and_no_remote_face() -> None:
+    assert "--radius-pill: 999px;" in STYLE
+    mono = STYLE.split("--mono:", 1)[1].split(";", 1)[0]
+    assert "url(" not in mono and "monospace" in mono
+
+
 # ------------------------------------------------------------------ long pages, small screens
 
 

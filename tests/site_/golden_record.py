@@ -1227,4 +1227,30 @@ went**, no `<title>` or description did, no page carries a class the new rules s
 measured figure moved. Every feed, every sitemap, `robots.txt`, both search files, the script,
 the catalogue, the substance files, the schemas, the fonts, `icon.svg` and `og.png` are
 byte-identical.
+
+Read again on 2026-11-30, when the site gained `/connect/`, the page that takes a person from an
+AI client they already use to a connected one and a first question. One file is new,
+`connect/index.html`, 13 113 bytes: a `prose` masthead captioned `Connect your AI` over the
+heading `Ask your AI what changed in EU law`, the endpoint in a copyable box, six tiles over six
+panels of dated steps, the example questions, the three newest changes as records, the scope
+lists and a line for developers. Its title is `Connect your AI to Emendrix — emendrix`. Every
+`id=` on it is new to the tree: `pick`, `chatgpt`, `chatgpt-h`, `claude`, `claude-h`,
+`claude-code`, `claude-code-h`, `cursor`, `cursor-h`, `vscode`, `vscode-h`, `other`, `other-h`,
+`ask`, `asks-changed`, `asks-one`, `receives`, `scope`, `will`, `wont` and `developers`. The
+script moved from `search.9cc99d50.js` to `search.7cef7bf1.js`, from 14 638 to 22 031 bytes, by
+two blocks after the search: copy buttons for every `data-copy` element and the picker's tabs.
+The stylesheet moved from `style.fdd981fb.css` to `style.b36fc74c.css`, from 81 694 to 91 440
+bytes, by the page's components, the question chip, `--mono` and `--radius-pill`, and their
+forced-colours and print rules. Every one of the 94 HTML files already in the tree moved by
+those two links, and since both fingerprints keep their length, 91 of them by nothing else and
+at no change of size. Three moved further: `index.html` from 5 859 to 5 917 bytes, its sentence
+for model clients now ending `People can follow Connect your AI.`; `api/index.html` from 17 621
+to 17 727, by one paragraph after the MCP section's two blocks linking the page; and
+`methodology/index.html` from 21 196 to 21 213, where the script now adds search and copy
+buttons. `llms.txt` grew from 4 887 to 5 020 by a `Connect a client` link after the server
+card's, and `sitemap.xml` from 2 340 to 2 402 by `connect/`, after `api/` and with no
+`<lastmod>`. **No other `id=` moved or went**, no other `<title>` or description moved, the
+footer did not, `_LARGEST_PAGE` did not, and no measured figure moved. Every feed, the other
+sitemaps, `robots.txt`, both search files, the catalogue, the substance files, the schemas, the
+fonts, `icon.svg` and `og.png` are byte-identical.
 """

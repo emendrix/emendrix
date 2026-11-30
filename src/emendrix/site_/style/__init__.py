@@ -24,7 +24,9 @@ the version card, the version masthead, the act's dates list and the pager), `ch
 change as a statement: its heading, facts line, the note where its sources differ, the model's
 register and the citations), `evidence` (the text it quotes: the touched index, the gathered
 rows with no text, the diff and verbatim blocks, tables), `entries` (a change's table entries,
-the rows an act prints, keyed) and `media` (print and forced colours). A rule in a later
+the rows an act prints, keyed), `connect` (connecting an AI client: the `/connect/` page, its
+install boxes and copy buttons, and the question chip any page may offer) and `media` (print and
+forced colours). A rule in a later
 module may rely on an earlier one and never the reverse, which is what makes the order a
 contract rather than a preference. A class used by more than one page family lives in `base`;
 a class one page owns lives with that page.
@@ -72,6 +74,7 @@ from emendrix.site_.style.account import ACCOUNT
 from emendrix.site_.style.account_pages import ACCOUNT_PAGES
 from emendrix.site_.style.base import BASE
 from emendrix.site_.style.change import CHANGE
+from emendrix.site_.style.connect import CONNECT
 from emendrix.site_.style.entries import ENTRIES
 from emendrix.site_.style.evidence import EVIDENCE
 from emendrix.site_.style.fonts import FONTS_CSS
@@ -101,6 +104,7 @@ STYLE: Final = (
     + CHANGE
     + EVIDENCE
     + ENTRIES
+    + CONNECT
     + MEDIA
 )
 """The whole sheet, in cascade order. `build.py` writes exactly this, and `fingerprint`

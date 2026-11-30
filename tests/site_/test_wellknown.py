@@ -131,6 +131,12 @@ def test_the_home_page_points_at_both_with_a_site_url() -> None:
     assert f"<code>{SITE_URL}/mcp</code>" in home
 
 
+def test_the_home_page_sends_people_to_the_connect_page_with_a_site_url() -> None:
+    home = render_home(_inputs(SITE_URL))
+    assert '<a href="connect/">Connect your AI</a>' in home
+    assert 'href="connect/"' not in render_home(_inputs(""))
+
+
 def test_the_home_page_names_neither_without_one() -> None:
     home = render_home(_inputs(""))
     assert 'rel="api-catalog"' not in home

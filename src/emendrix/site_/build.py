@@ -46,6 +46,7 @@ api/v1/schema/<name>.schema.json  the JSON Schema of each document the API serve
 api/v1/substances.json          every number with a page, and every Index No landing on one
 api/v1/substances/<scheme>-<value>.json  one number's page as data
 api/v1/twins/<pair>.json        one committed twin map, its bytes unaltered
+connect/index.html              how to connect an AI client to the MCP server, and what to ask it
 ```
 
 The stylesheet, the script and the icon live at the site root because `chrome.page` links them
@@ -117,6 +118,7 @@ from emendrix.site_.pages.acts_index import render_acts_index
 from emendrix.site_.pages.amendment import render_amendment_page
 from emendrix.site_.pages.amendments_index import render_amendments_index
 from emendrix.site_.pages.api_page import render_api_page
+from emendrix.site_.pages.connect import render_connect
 from emendrix.site_.pages.dates import render_dates
 from emendrix.site_.pages.event import render_event_page
 from emendrix.site_.pages.feeds_page import render_feeds_page
@@ -232,6 +234,7 @@ def _files(site: SiteInputs, home_limit: int, comparisons: Comparisons) -> dict[
         "about/index.html": render_about(site),
         "feeds/index.html": render_feeds_page(site),
         "api/index.html": render_api_page(site),
+        "connect/index.html": render_connect(site),
     }
     files.update(api_files(site))
     files.update(substance_pages(site))

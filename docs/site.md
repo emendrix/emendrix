@@ -42,6 +42,7 @@ api/v1/schema/        the JSON Schema of each document the API serves, one file 
 api/v1/substances.json  every CAS and EC number with a page, and every Index No landing on one
 api/v1/substances/<scheme>-<value>.json  one number's entries and changes as data
 api/v1/twins/<pair>.json  one committed twin map, its bytes unaltered
+connect/              how to connect an AI client to the MCP server, step by step, and what to ask it
 substances/           every act whose table entries print a CAS or EC number, counted, and the lookup
 substances/acts/<celex>/  one act's numbers, sorted, 2,000 to a page, continued under 2/, 3/ ...
 substances/<scheme>-<value>/  one number: where it appears now, and every change to those entries
@@ -176,7 +177,7 @@ page already names four, and it follows the masthead in the markup so a keyboard
 once. Nothing scrolls under it: the page's `scroll-padding-top` is the bar's height wherever the
 bar exists, so a fragment link and a link reached by the keyboard both land below it, and the
 sticky index column starts below it too. The bar and every `Index` link are hidden in print. All of
-it is CSS; the site's one script is still search. From one to five changes the page carries
+it is CSS; the site's one script does none of it. From one to five changes the page carries
 none of these; its masthead names the changes on one line instead, so every page with changes
 maps them near its top, and zero prints neither.
 
@@ -548,7 +549,7 @@ and the page's own heading. Home keeps its hero, which is its identity, and has 
 | `provision` | `acts/<celex>/<prov>/` | `Provision history · {act}`, the act linked | `Annex II · {its title}`, the title only where one says more than the coordinate (see the provision's title above) |
 | `amending` | `amendments/<celex>/` | `Amending act` | the amending act's short name |
 | `index` | `acts/`, `amendments/` | `Index` | `All watched acts`, `Amending acts` |
-| `prose` | `dates/`, `methodology/`, `about/`, `feeds/`, `api/`, `404.html` | what the page is about | its own heading |
+| `prose` | `dates/`, `methodology/`, `about/`, `feeds/`, `api/`, `connect/`, `404.html` | what the page is about | its own heading |
 
 The first four kinds are the objects a reader moves between, and each gets a band tinted in its
 own colour with a shape before the caption; the rosters and the pages about the site share a
@@ -999,6 +1000,48 @@ with a site URL, and `--prune` never deletes them, so one the build stops writin
 from the host by hand. Every surface that describes the server, and what to amend when it
 changes, is listed in [`./mcp-discovery.md`](./mcp-discovery.md).
 
+## `/connect/`: connecting an AI client
+
+`/connect/` is the same route written for a person rather than a program: someone who already
+uses ChatGPT, Claude, Claude Code, Cursor or VS Code, and wants it to read the record. Its
+masthead is `prose`, captioned "Connect your AI". It leads with the one address a client needs,
+then six tiles, one per kind of client, each opening a panel of steps with the values to paste;
+then example questions, the rows an AI is handed, what it will and won't do, and one line for
+developers. The rules it is held to:
+
+- **Every install value comes from `canonical_url(site_url, "mcp")`**, the expression `/api/` and
+  `llms.txt` fill their install lines with: the address itself, the `claude mcp add` command,
+  Cursor's install link (`cursor://`, the server's config as base64 JSON), the JSON for
+  `~/.cursor/mcp.json` and for any client configured by a file, and VS Code's `code --add-mcp`
+  command. Without `--site-url` the address is not known, and the page says so in the words
+  `/api/` uses and shows no value at all. `tests/output/test_discovery_surfaces.py` holds the
+  page to the endpoint the server's card names.
+- **Vendor steps are dated.** Menus are facts about other people's software on one day, read from
+  each vendor's own documentation on `CHECKED_ON` in `pages/connect_prose.py`, and every panel
+  but "Other" says "Steps checked on" that date, rendered by `human_date`, never read from a
+  clock. VS Code gets no install button, because its documentation does not describe an install
+  link; it gets the command and the "MCP: Add Server" palette entry.
+- **No vendor links.** The site links out only to EUR-Lex and its own repositories, a rule a test
+  holds every page to, so a panel names the menu to open (written with `›`, never an arrow) and
+  links nothing.
+- **Questions come from fixed templates** filled with names the site already prints: an act's
+  label, a provision's coordinate in its human form, a substance's number. Each names Emendrix
+  once, so a connected AI looks there rather than answering from memory, and each chip copies
+  exactly the words it shows. A question whose data the build does not hold is left out; the one
+  about where the sources differ is asked only of an act that has such a change.
+- **The receives panel shows records, never an answer.** It lists the three newest changes across
+  the record, each linked to its block on its version page, with the version, the instrument that
+  made it and whether its sources agree, and it is left out when the record holds no change.
+- **Behaviour lives in the one script, and the page is complete without it.** Without
+  JavaScript the tiles are in-page links over six stacked panels, every value is a selectable
+  `<pre>` and every question a quotation one click selects whole. The script adds a copy button
+  to each `[data-copy]` element and turns the tiles into tabs; the sheet has already reserved the
+  room each button takes, so enhancing moves nothing.
+
+The disclaimer is the footer's, as on every page; the scope section ends with one plain
+sentence saying an AI's answer is its own reading of machine-computed records and not legal
+advice, rather than repeating the disclaimer above the footer that carries it.
+
 ## No backend, and that is the more interesting decision
 
 A minimal backend is the obvious alternative, and the static site has **none**. An optional
@@ -1018,6 +1061,13 @@ query found, politely, which is also what makes `Enter` on nothing highlighted h
 the first result, and the count of results has already been announced. Each result is a plain
 link before it is an option, so the pointer, the middle click and copy-address never depended on
 any of that.
+
+The same script does two smaller things, each only on a page that has the elements for it. Every
+element carrying `data-copy` gets a copy button (a question chip becomes the button itself), which
+writes through the clipboard API, falls back to a selection, and when both fail leaves the text
+selected and says which keys to press; one polite live region says "Copied". On `/connect/` it
+turns the picker's six links into a tablist following the WAI-ARIA tabs pattern, with the fragment
+kept in step through `history.replaceState`. Neither stores anything or makes a request.
 
 **The site loads that one script and no analytics of any kind, and that is a decision rather than
 an omission.** Every page footer says "no cookies, no analytics, no third-party requests", and

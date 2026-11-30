@@ -85,6 +85,12 @@ def test_every_link_is_absolute_and_resolves_in_the_built_tree(site: Path) -> No
             assert f'id="{fragment}"' in file.read_text(encoding="utf-8"), target
 
 
+def test_the_mcp_section_links_the_page_for_people_who_connect_a_client(site: Path) -> None:
+    text = _text(site)
+    assert f"- [Connect a client]({SITE_URL}/connect/): step-by-step setup for" in text
+    assert text.index("[MCP server card]") < text.index("[Connect a client]")
+
+
 def test_the_install_line_and_the_tools_are_the_api_pages_own(site: Path) -> None:
     text = _text(site)
     page = html.unescape((site / "api" / "index.html").read_text(encoding="utf-8"))

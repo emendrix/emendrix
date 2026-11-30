@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Connect your AI to Emendrix — emendrix</title>
+<meta name="description" content="Connect ChatGPT, Claude, Claude Code, Cursor or VS Code to Emendrix&#x27;s record of EU legislative changes, then ask in plain words what changed.">
+<link rel="canonical" href="https://example.invalid/site/connect/">
+<link rel="alternate" type="application/atom+xml" title="emendrix — all watched acts" href="../feeds/all.xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="emendrix">
+<meta property="og:title" content="Connect your AI to Emendrix — emendrix">
+<meta property="og:description" content="Connect ChatGPT, Claude, Claude Code, Cursor or VS Code to Emendrix&#x27;s record of EU legislative changes, then ask in plain words what changed.">
+<meta property="og:url" content="https://example.invalid/site/connect/">
+<meta property="og:image" content="https://example.invalid/site/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="emendrix: provision-level changelogs for EU legislation">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.b36fc74c.css">
+<script defer src="../search.7cef7bf1.js"></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a><header class="bar"><a class="wordmark" href="../">emendrix</a><nav aria-label="Site"><a href="../acts/">All acts</a> <a href="../amendments/">Amending acts</a> <a href="../dates/">Dates ahead</a> <a href="../methodology/">Methodology</a> <a href="../about/">About</a> <a href="../feeds/">Feeds</a> <a href="../api/">API</a></nav><form id="search" data-root="../" data-text-search role="search" method="get" action="../search"><label class="visually-hidden" for="search-q">Search the text</label><input id="search-q" type="search" name="q" placeholder="Search the text…"></form><a class="account" href="../account/">Account</a></header>
+<main id="content">
+<header class="masthead masthead--prose">
+<nav class="trail" aria-label="Breadcrumb"><ol><li><a href="../">emendrix</a></li><li aria-current="page">Connect your AI</li></ol></nav>
+<p class="caption">Connect your AI</p>
+<h1>Ask your AI what changed in EU law</h1>
+</header>
+<p class="lede cx-lede">Connect ChatGPT, Claude or your coding agent to Emendrix in about a minute. Your AI then reads Emendrix&#x27;s record of changes to 5 watched EU acts, and links every fact to the page it came from.</p>
+<div class="endpoint"><p class="endpoint-label">The one address your AI needs</p><div class="install install--big"><pre><code data-copy>https://example.invalid/site/mcp</code></pre></div><p class="endpoint-note">Read-only. No account, no key.</p></div>
+<h2 id="pick">Which AI do you use?</h2>
+<nav class="picker" aria-label="Choose your AI"><ul><li><a href="#chatgpt"><b>ChatGPT</b><span>chatgpt.com</span></a></li><li><a href="#claude"><b>Claude</b><span>claude.ai and the desktop app</span></a></li><li><a href="#claude-code"><b>Claude Code</b><span>in your terminal</span></a></li><li><a href="#cursor"><b>Cursor</b><span>code editor</span></a></li><li><a href="#vscode"><b>VS Code</b><span>with Copilot</span></a></li><li><a href="#other"><b>Other</b><span>Codex, Gemini CLI, Zed…</span></a></li></ul></nav>
+<section class="client" id="chatgpt" aria-labelledby="chatgpt-h">
+<h3 id="chatgpt-h">Add Emendrix to ChatGPT</h3>
+<p class="client-note">On 30 November 2026 ChatGPT lets Business, Enterprise and Edu workspaces add a custom MCP server, and Pro accounts add one that only reads. Other plans may not show this option yet.</p>
+<ol class="how">
+<li>In ChatGPT on the web, open <strong>Plugins</strong>, select <strong>+</strong>, then <strong>Add custom MCP server</strong>.</li>
+<li>Name it <strong>Emendrix</strong>, and under <strong>Connection</strong> paste this address:<div class="install"><pre><code data-copy>https://example.invalid/site/mcp</code></pre></div></li>
+<li>Choose no authentication. Tick <strong>I understand and want to continue</strong>, then select <strong>Create as a plugin</strong> and install it.</li>
+<li>Start a new chat, type <strong>@</strong>, choose Emendrix, and ask a question below.</li>
+</ol>
+<p class="checked">Steps checked on 30 November 2026. Menus move: if yours differs, look for “custom MCP server” or “connector”.</p>
+</section>
+<section class="client" id="claude" aria-labelledby="claude-h">
+<h3 id="claude-h">Add Emendrix to Claude</h3>
+<p class="client-note">Works on every Claude plan. The free plan allows one custom connector; on Team and Enterprise an owner adds it for everyone.</p>
+<ol class="how">
+<li>In claude.ai or the desktop app, open <strong>Customize › Connectors</strong>, select <strong>Add</strong>, then <strong>Add custom connector</strong>.</li>
+<li>Name it <strong>Emendrix</strong>, paste this address, and select <strong>Continue</strong>:<div class="install"><pre><code data-copy>https://example.invalid/site/mcp</code></pre></div></li>
+<li>For authentication keep <strong>No sign in</strong>, then select <strong>Add</strong>.</li>
+<li>In a chat, open <strong>+</strong>, turn Emendrix on under <strong>Connectors</strong>, and ask.</li>
+</ol>
+<p class="checked">Steps checked on 30 November 2026. Menus move: if yours differs, look for “custom MCP server” or “connector”.</p>
+</section>
+<section class="client" id="claude-code" aria-labelledby="claude-code-h">
+<h3 id="claude-code-h">Add Emendrix to Claude Code</h3>
+<ol class="how">
+<li>Run this once in a terminal:<div class="install"><pre><code data-copy>claude mcp add --transport http emendrix https://example.invalid/site/mcp</code></pre></div></li>
+<li>Start <strong>claude</strong> and ask one of the questions below.</li>
+</ol>
+<p>Or hand any agent this one sentence:</p><div class="install"><pre><code data-copy>Read https://example.invalid/site/llms.txt and connect to the Emendrix MCP server.</code></pre></div>
+<p class="checked">Steps checked on 30 November 2026. Menus move: if yours differs, look for “custom MCP server” or “connector”.</p>
+</section>
+<section class="client" id="cursor" aria-labelledby="cursor-h">
+<h3 id="cursor-h">Add Emendrix to Cursor</h3>
+<ol class="how">
+<li><a class="button button--big" href="cursor://anysphere.cursor-deeplink/mcp/install?name=emendrix&amp;config=eyJ1cmwiOiJodHRwczovL2V4YW1wbGUuaW52YWxpZC9zaXRlL21jcCJ9"><svg class="cx-glyph" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 9.25a2.25 2.25 0 1 0 0 4.5 2.25 2.25 0 0 0 0-4.5ZM11.5 2.25a2.25 2.25 0 1 0 0 4.5 2.25 2.25 0 0 0 0-4.5ZM6.1 9.9l3.8-3.8"/></svg>Add to Cursor</a><br>Cursor opens and asks you to confirm.</li>
+<li>Ask in Cursor&#x27;s chat. To add it by hand instead, put this in <code>~/.cursor/mcp.json</code>:<div class="install"><pre><code data-copy>{
+  &quot;mcpServers&quot;: {
+    &quot;emendrix&quot;: {
+      &quot;url&quot;: &quot;https://example.invalid/site/mcp&quot;
+    }
+  }
+}</code></pre></div></li>
+</ol>
+<p class="checked">Steps checked on 30 November 2026. Menus move: if yours differs, look for “custom MCP server” or “connector”.</p>
+</section>
+<section class="client" id="vscode" aria-labelledby="vscode-h">
+<h3 id="vscode-h">Add Emendrix to VS Code</h3>
+<ol class="how">
+<li>Run this once in a terminal:<div class="install"><pre><code data-copy>code --add-mcp &#x27;{&quot;name&quot;:&quot;emendrix&quot;,&quot;type&quot;:&quot;http&quot;,&quot;url&quot;:&quot;https://example.invalid/site/mcp&quot;}&#x27;</code></pre></div></li>
+<li>Or in VS Code, run <strong>MCP: Add Server</strong> from the Command Palette, choose HTTP, and paste the address.</li>
+<li>Ask in Copilot Chat in agent mode.</li>
+</ol>
+<p class="checked">Steps checked on 30 November 2026. Menus move: if yours differs, look for “custom MCP server” or “connector”.</p>
+</section>
+<section class="client" id="other" aria-labelledby="other-h">
+<h3 id="other-h">Any other MCP client</h3>
+<p>Give it the address, as a remote server over streamable HTTP with no key:</p><div class="install"><pre><code data-copy>https://example.invalid/site/mcp</code></pre></div>
+<p>A client configured by a JSON file takes:</p><div class="install"><pre><code data-copy>{
+  &quot;mcpServers&quot;: {
+    &quot;emendrix&quot;: {
+      &quot;type&quot;: &quot;http&quot;,
+      &quot;url&quot;: &quot;https://example.invalid/site/mcp&quot;
+    }
+  }
+}</code></pre></div>
+<p>An agent that reads the web can set itself up from one sentence:</p><div class="install"><pre><code data-copy>Read https://example.invalid/site/llms.txt and connect to the Emendrix MCP server.</code></pre></div>
+</section>
+<h2 id="ask">Then ask it something</h2>
+<div class="asks"><section aria-labelledby="asks-changed"><h3 id="asks-changed">What changed</h3><ul><li><q class="ask-q" data-copy>What changed in the Medical Devices Regulation in the last three months, according to Emendrix?</q><small class="ask-tool">leads to <code>changes_since</code></small></li></ul></section><section aria-labelledby="asks-one"><h3 id="asks-one">One provision</h3><ul><li><q class="ask-q" data-copy>Show me the history of Medical Devices Regulation Art. 1 on Emendrix.</q><small class="ask-tool">leads to <code>provision_history</code></small></li><li><q class="ask-q" data-copy>Show me the current text of Medical Devices Regulation Art. 1 on Emendrix.</q><small class="ask-tool">leads to <code>provision_text</code></small></li></ul></section></div>
+<h2 id="receives">What your AI receives</h2>
+<figure class="receives">
+<figcaption><b>Records, not an answer.</b> These are the three newest changes in Emendrix&#x27;s record, as the build read them. Your AI writes its own words around rows like these.</figcaption>
+<p class="rx-q"><span>What changed most recently?</span></p>
+<p class="rx-call">Your AI calls <code>changes_since</code> and gets rows like these:</p>
+<ul class="rx-rows"><li><a class="rx-what" href="../acts/32017R0745/02017R0745-20200424/#02017R0745-20200424-ar-1">Medical Devices Regulation · Art. 1</a><span class="rx-facts">Version in force 24 April 2020 · made by Regulation (EU) 2020/561 · three sources agree</span><span class="tag tag--kind-deferred">Deferred</span></li><li><a class="rx-what" href="../acts/32017R0745/02017R0745-20200424/#02017R0745-20200424-ar-17">Medical Devices Regulation · Art. 17</a><span class="rx-facts">Version in force 24 April 2020 · made by Regulation (EU) 2020/561 · three sources agree</span><span class="tag tag--kind-deferred">Deferred</span></li><li><a class="rx-what" href="../acts/32017R0745/02017R0745-20200424/#02017R0745-20200424-ar-34">Medical Devices Regulation · Art. 34</a><span class="rx-facts">Version in force 24 April 2020 · made by Regulation (EU) 2020/561 · three sources agree</span><span class="tag tag--kind-deferred">Deferred</span></li></ul>
+<p class="rx-foot">Every row also carries the file it was read from, with its sha256, and the not-legal-advice notice.</p>
+</figure>
+<h2 id="scope">What it will and won&#x27;t do</h2>
+<div class="scope2"><section aria-labelledby="will"><h3 id="will">It will</h3><ul><li>List and date the changes Emendrix recorded</li><li>Show a provision&#x27;s history and its current text</li><li>Search the stored texts by words and by meaning</li><li>Say whether three independent sources agree about a change</li><li>Link every fact to its page here and on EUR-Lex</li></ul></section><section aria-labelledby="wont"><h3 id="wont">It won&#x27;t</h3><ul><li>Give legal advice</li><li>Say what a provision means or whether it applies to you</li><li>Know about acts Emendrix does not watch</li><li>Change anything: every tool only reads</li></ul></section></div>
+<p class="scope-note">What your AI says is its own reading of records a machine computed from published texts, with no lawyer&#x27;s review. It is not legal advice; the official text is on EUR-Lex.</p>
+<h2 id="developers">For developers</h2>
+<p>The server, its tools and its resources are described on <a href="../api/#mcp">the API page</a>, in <a href="../llms.txt">llms.txt</a> and in <a href="../mcp/server-card">the server card</a>.</p>
+</main>
+<footer>
+<p class="disclaimer"><strong>Not legal advice:</strong> this output is machine-computed from published texts, carries no lawyer&#x27;s review, and is engineering assistance only. Read the official consolidated text <a class="ext" href="https://eur-lex.europa.eu/">on EUR-Lex<span class="visually-hidden"> (external, EUR-Lex)</span></a>.</p>
+<p>Generated on 2026-08-06 from artifacts committed in the emendrix repository; the changelog data it renders is public in the changelog repository. One small script for search; no cookies, no analytics, no third-party requests. The record is also served as <a href="../api/">JSON and to model clients over MCP</a>. <a href="../about/">About this site</a>.</p>
+</footer>
+</body>
+</html>

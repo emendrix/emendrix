@@ -181,6 +181,7 @@ def _entries(site: SiteInputs) -> tuple[tuple[str, date | None], ...]:
         ("about/", None),
         ("feeds/", newest),
         ("api/", None),
+        ("connect/", None),
         (amendments_href(), newest),
         (dates_href(), None),
         (substances_href(), None),

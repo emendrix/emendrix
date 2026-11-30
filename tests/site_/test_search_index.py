@@ -220,6 +220,21 @@ def test_the_script_ships_exactly_as_committed() -> None:
     assert "document.cookie" not in script
 
 
+def test_the_script_stores_nothing_and_fetches_only_the_two_indexes() -> None:
+    """The copy buttons and the picker's tabs added behaviour, and no request and no storage.
+
+    `fetch(` appears once, in the one function that loads an index by name, and both index
+    names are the only files it is ever handed.
+    """
+    script = search_js()
+    for banned in ("document.cookie", "localStorage", "sessionStorage", "indexedDB"):
+        assert banned not in script, banned
+    assert script.count("fetch(") == 1
+    assert "clipboard" in script
+    assert 'setAttribute("role", "tablist")' in script
+    assert 'setAttribute("role", "tabpanel")' in script
+
+
 def test_the_script_reaches_no_third_party() -> None:
     """The methodology page promises the only outward links go to EUR-Lex. Hold it to that."""
     script = search_js()

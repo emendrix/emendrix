@@ -430,6 +430,7 @@ def test_a_site_with_no_events_at_all_still_has_a_sitemap() -> None:
         f"{SITE_URL}/about/",
         f"{SITE_URL}/feeds/",
         f"{SITE_URL}/api/",
+        f"{SITE_URL}/connect/",
         f"{SITE_URL}/amendments/",
         f"{SITE_URL}/dates/",
         f"{SITE_URL}/substances/",

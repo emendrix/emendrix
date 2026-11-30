@@ -55,6 +55,7 @@ In a client configured by a JSON file:
 
 - [The MCP server](https://example.invalid/site/api/#mcp): Ask a model client about the record, read-only, with no key.
 - [MCP server card](https://example.invalid/site/mcp/server-card): the endpoint, version and transport as JSON, for a client that configures itself
+- [Connect a client](https://example.invalid/site/connect/): step-by-step setup for ChatGPT, Claude, Claude Code, Cursor and VS Code
 
 ## Search
 

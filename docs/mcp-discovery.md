@@ -40,6 +40,11 @@ reference web server in [`../deploy/default.conf`](../deploy/default.conf):
 `/api/v1/` answers with the root index rather than a directory listing, so an agent that follows
 the catalog's `item` link gets data in one request.
 
+Beside that route stands one page written for people rather than agents: **`/connect/`**, which
+the home page's sentence, the `/api/` page's MCP section and `/llms.txt` all link. It shows the
+endpoint with the steps to add it to ChatGPT, Claude, Claude Code, Cursor, VS Code or any other
+client, and every value on it is built from the same endpoint the other surfaces name.
+
 ## The surfaces
 
 Generated surfaces are written by code and change only when that code does. Surfaces kept by hand
@@ -56,6 +61,7 @@ are marked; they are the ones that rot.
 | the MCP Registry descriptor | `packages/emendrix-mcp/server.json` (by hand) | `packages/emendrix-mcp/tests/test_mcp_registry.py`, `tests/output/test_discovery_surfaces.py` |
 | the MCP section of `/api/` and of `/llms.txt` | `src/emendrix/site_/pages/api_prose.py` (`MCP`, `CLIENTS`, by hand), `src/emendrix/site_/llms.py` | `tests/site_/test_llms.py`, `tests/output/test_record_contract.py`, `tests/output/test_discovery_surfaces.py` |
 | the home page's sentence and `api-catalog` link | `src/emendrix/site_/pages/home.py` | `tests/site_/test_wellknown.py` |
+| `/connect/`, the endpoint and the install values for each client, for people | `src/emendrix/site_/pages/connect.py`, `src/emendrix/site_/pages/connect_prose.py` (the vendor steps, by hand, dated in `CHECKED_ON`) | `tests/site_/test_connect_page.py`, `tests/output/test_discovery_surfaces.py` |
 | `/.well-known/api-catalog` and `/.well-known/ai-catalog.json` | `src/emendrix/site_/wellknown.py` | `tests/site_/test_wellknown.py`, `tests/output/test_discovery_surfaces.py` |
 | the web server's routes and headers | `deploy/default.conf` (by hand; the hosted instance serves its own copy, kept in the deployment's repository) | `tests/site_/test_api_deploy.py`, `tests/output/test_discovery_surfaces.py` |
 | the "MCP server" section of the API reference and its tool table | `docs/api.md` (by hand) | `tests/output/test_record_contract.py` |
@@ -90,6 +96,8 @@ the table in `docs/api.md` and the tool sentence in `api_prose.py`.
 moves the card path with it. Then: `deploy/default.conf` (both exact locations) and the hosted
 copy of it; `CARD_PATH` and the `mcp` address in `src/emendrix/site_/wellknown.py`; the endpoint
 `_mcp` builds in `src/emendrix/site_/llms.py` and the one the `/api/` page fills `CLIENTS` with;
+`/connect/` builds every install value from the same `canonical_url(site_url, "mcp")`, so it
+moves with them, but its Cursor link and its JSON are worth reading again;
 the `/mcp` and `/mcp/server-card` the `MCP` prose names; `server.json`'s remote URL; and every
 address in [`./api.md`](./api.md).
 

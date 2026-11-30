@@ -33,7 +33,8 @@ __all__ = ["MEDIA"]
 
 MEDIA: Final = """\
 @media print {
-  #search, header.bar nav, header.bar .account, .skip, .tabs { display: none; }
+  #search, header.bar nav, header.bar .account, .skip, .tabs, .copy, .copy-hint
+    { display: none; }
   body { background: white; color: black; }
   main, header.bar, footer { max-width: none; padding-left: 0; padding-right: 0; }
   /* A scroll box cannot be scrolled on paper, so both indexes print whole. */
@@ -112,5 +113,9 @@ MEDIA: Final = """\
   .entries th, .entries td, .entries td.differs { border-color: CanvasText; }
   .entries ins { text-decoration: underline; }
   .entries del { text-decoration: line-through; }
+  /* Connecting an AI client: every box keeps its edge, and the chosen tile a doubled one. */
+  .ask-q, .install pre, .copy, .picker a, .receives, .client-note, ol.how > li::before
+    { border-color: CanvasText; }
+  .picker a[aria-selected="true"] { border: 2px solid Highlight; box-shadow: none; }
 }
 """

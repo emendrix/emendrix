@@ -198,7 +198,11 @@ def _mcp(site: SiteInputs) -> list[Html]:
     endpoint = canonical_url(site.site_url, "mcp")
     config = json.dumps({"mcpServers": {"emendrix": {"type": "http", "url": endpoint}}}, indent=2)
     clients = CLIENTS.replace("{endpoint}", endpoint).replace("{config}", indent(config, "    "))
-    return _prose(MCP + clients)
+    connect = Html(
+        f'<p>For setup in a chat app or an editor, step by step, see <a href="{up(_DEPTH)}'
+        'connect/">Connect your AI</a>.</p>'
+    )
+    return [*_prose(MCP + clients), connect]
 
 
 def render_api_page(site: SiteInputs) -> Html:
