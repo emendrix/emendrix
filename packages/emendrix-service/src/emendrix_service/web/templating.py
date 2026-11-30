@@ -36,6 +36,7 @@ from emendrix_service.web.shell import FOOTER_NOTE, Shell, ShellSource
 
 __all__ = [
     "ACCOUNT_CURRENT",
+    "DESCRIPTION",
     "FEATURES",
     "FOOTER",
     "READER",
@@ -55,6 +56,9 @@ READER: Final = "reader"
 
 FOOTER: Final = "footer_note"
 """The `render_page` keyword that replaces the footer's note with other `Markup`."""
+
+DESCRIPTION: Final = "page_description"
+"""The `render_page` keyword whose `str` fills the head's description; without it, empty."""
 
 UNAVAILABLE: Final = f"The account pages are not available at the moment.\n\n{DISCLAIMER}\n"
 """What a page answers, as plain text with a 503, while no shell has ever been read."""
@@ -96,14 +100,17 @@ def render_page(
     The header names the reader `remember_reader` noted for this request. `account_current=True`
     marks that link as the current page, for the Account tab; `reader="none"` renders the
     header signed out without looking for a session, for an app that has none; `footer_note`
-    (`Markup`) replaces the account service's note in the footer. All three are taken out of
-    `context` rather than declared, because callers spread `dict[str, object]` wording into
+    (`Markup`) replaces the account service's note in the footer; `page_description` (`str`) fills
+    the head's description, which is otherwise empty. All four are taken out of `context` rather
+    than declared, because callers spread `dict[str, object]` wording into
     `context` and a declared type would not accept it.
     """
     account_current = context.pop(ACCOUNT_CURRENT, False) is True
     signed_out = context.pop(READER, "session") == "none"
     note = context.pop(FOOTER, FOOTER_NOTE)
     footer_note = note if isinstance(note, Markup) else FOOTER_NOTE
+    described = context.pop(DESCRIPTION, "")
+    description = described if isinstance(described, str) else ""
     source: ShellSource | None = request.app.state.shell
     shell = source.get() if source is not None else None
     if not isinstance(shell, Shell):
@@ -115,7 +122,13 @@ def render_page(
     )
     email = None if signed_out else reader_email(request)
     account = account_slot(email, current=account_current)
-    page = shell.render(title=title, content=Markup(body), account=account, footer_note=footer_note)
+    page = shell.render(
+        title=title,
+        content=Markup(body),
+        account=account,
+        footer_note=footer_note,
+        description=description,
+    )
     return HTMLResponse(page, status_code=status)
 
 

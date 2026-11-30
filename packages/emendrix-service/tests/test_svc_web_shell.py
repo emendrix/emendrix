@@ -17,13 +17,14 @@ from emendrix_service.web.session import remember_reader
 from emendrix_service.web.shell import (
     ACCOUNT_MARKER,
     CONTENT_MARKER,
+    DESCRIPTION_MARKER,
     FOOTER_NOTE,
     FOOTER_NOTE_MARKER,
     TITLE_MARKER,
     Shell,
     ShellSource,
 )
-from emendrix_service.web.templating import FOOTER, READER, render_page
+from emendrix_service.web.templating import DESCRIPTION, FOOTER, READER, render_page
 from tests.conftest import SHELL_HTML
 
 
@@ -36,6 +37,7 @@ def parsed(text: str = SHELL_HTML) -> Shell:
 def test_svc_web_shell_splits_on_its_markers() -> None:
     shell = parsed()
     assert shell.has_account_slot
+    assert shell.has_description_slot
     assert shell.before_title.endswith("<title>")
     assert shell.before_account.startswith("</title>")
     assert shell.before_account.endswith('<div id="search" data-root="/"></div>')
@@ -51,7 +53,8 @@ def test_svc_web_shell_splits_on_its_markers() -> None:
         shell.after,
     )
     for piece in pieces:
-        assert "<!--emendrix:" not in piece
+        assert "<!--emendrix:" not in piece.replace(DESCRIPTION_MARKER, "")
+    assert sum(piece.count(DESCRIPTION_MARKER) for piece in pieces) == 1
 
 
 @pytest.mark.parametrize("marker", [TITLE_MARKER, CONTENT_MARKER, FOOTER_NOTE_MARKER])
@@ -77,6 +80,7 @@ def test_svc_web_shell_without_an_account_slot_still_serves() -> None:
     expected = (
         text.replace('<script defer src="/search.test.js"></script>\n', "")
         .replace(TITLE_MARKER, "t")
+        .replace(DESCRIPTION_MARKER, "")
         .replace(CONTENT_MARKER, "<p>c</p>")
         .replace(FOOTER_NOTE_MARKER, "n")
     )
@@ -95,6 +99,46 @@ def test_svc_web_shell_wants_the_account_slot_between_title_and_content() -> Non
         CONTENT_MARKER, CONTENT_MARKER + ACCOUNT_MARKER
     )
     assert Shell.parse(after_content) == "the account shell's markers are out of order"
+
+
+def test_svc_web_shell_refuses_two_descriptions() -> None:
+    reason = Shell.parse(SHELL_HTML.replace(DESCRIPTION_MARKER, DESCRIPTION_MARKER * 2))
+    assert reason == (
+        "the account shell has 2 <!--emendrix:description--> markers where it needs at most one"
+    )
+
+
+def test_svc_web_shell_wants_the_description_between_title_and_content() -> None:
+    after_content = SHELL_HTML.replace(DESCRIPTION_MARKER, "").replace(
+        CONTENT_MARKER, CONTENT_MARKER + DESCRIPTION_MARKER
+    )
+    assert Shell.parse(after_content) == "the account shell's markers are out of order"
+
+
+def test_svc_web_shell_render_escapes_the_description_for_an_attribute() -> None:
+    page = parsed().render(title="t", content=Markup(""), description='a "quoted" <b>')
+    assert '<meta name="description" content="a &quot;quoted&quot; &lt;b&gt;">' in page
+    assert DESCRIPTION_MARKER not in page
+
+
+def test_svc_web_shell_render_fills_a_description_after_the_account_slot() -> None:
+    text = SHELL_HTML.replace(DESCRIPTION_MARKER, "").replace(
+        ACCOUNT_MARKER, ACCOUNT_MARKER + f'<meta content="{DESCRIPTION_MARKER}">'
+    )
+    shell = parsed(text)
+    assert DESCRIPTION_MARKER in shell.before_content
+    page = shell.render(title="t", content=Markup(""), description="d")
+    assert '</div><meta content="d"></header>' in page
+
+
+def test_svc_web_shell_without_a_description_ignores_one() -> None:
+    text = SHELL_HTML.replace(DESCRIPTION_MARKER, "")
+    shell = parsed(text)
+    assert shell.has_description_slot is False
+    plain = shell.render(title="t", content=Markup(""))
+    assert shell.render(title="t", content=Markup(""), description="ignored") == plain
+    assert '<meta name="description" content="">' in plain
+    assert "ignored" not in plain
 
 
 def test_svc_web_shell_render_places_the_account_slot() -> None:
@@ -210,3 +254,25 @@ def test_svc_web_shell_render_page_takes_another_footer_note(
     page = bytes(body).decode()
     assert "<em>another note</em></footer>" in page
     assert str(FOOTER_NOTE) not in page
+
+
+@pytest.mark.parametrize(
+    ("options", "content"),
+    [({}, ""), ({DESCRIPTION: "A page & its <words>"}, "A page &amp; its &lt;words&gt;")],
+)
+def test_svc_web_shell_render_page_fills_the_description_only_when_given(
+    shell_file: Path, settings: ServiceSettings, options: dict[str, object], content: str
+) -> None:
+    body = render_page(
+        shell_request(shell_file, settings),
+        "web/error.html",
+        title="t",
+        status=200,
+        heading="h",
+        message="m",
+        error_id=None,
+        **options,
+    ).body
+    page = bytes(body).decode()
+    assert f'<meta name="description" content="{content}">' in page
+    assert DESCRIPTION_MARKER not in page

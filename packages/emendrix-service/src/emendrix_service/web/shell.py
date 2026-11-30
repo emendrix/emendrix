@@ -1,13 +1,14 @@
 """The site's account shell: read from disk, split on its markers, filled once per page.
 
-The site writes `account-shell.html` with four markers: the title, the account slot at the end
-of the header, the body of `<main>`, and a note in the footer. Every account page is the shell
-with those filled, so it carries the site's header, stylesheet and disclaimer without the service
-holding a copy of any of them.
+The site writes `account-shell.html` with five markers: the title, the value of the head's
+description, the account slot at the end of the header, the body of `<main>`, and a note in the
+footer. Every account page is the shell with those filled, so it carries the site's header,
+stylesheet and disclaimer without the service holding a copy of any of them.
 
-The account slot is the one optional marker. A service must keep serving a shell written by a
-site build that predates the slot, so deploying the service before the site cannot take the
-account pages down; such a shell keeps its own header link and the slot renders nothing.
+The description and the account slot are optional. A service must keep serving a shell written
+by a site build that predates either, so deploying the service before the site cannot take the
+account pages down; such a shell keeps its own header link and empty description, and the
+missing slot renders nothing.
 
 The site rewrites the file on every build, and a release renames the fingerprinted stylesheet,
 so `ShellSource` checks the file's size and modification time on each render and reads it again
@@ -32,6 +33,7 @@ from markupsafe import Markup
 __all__ = [
     "ACCOUNT_MARKER",
     "CONTENT_MARKER",
+    "DESCRIPTION_MARKER",
     "FOOTER_NOTE",
     "FOOTER_NOTE_MARKER",
     "MARKERS",
@@ -43,13 +45,14 @@ __all__ = [
 ]
 
 TITLE_MARKER: Final = "<!--emendrix:title-->"
+DESCRIPTION_MARKER: Final = "<!--emendrix:description-->"
 ACCOUNT_MARKER: Final = "<!--emendrix:account-->"
 CONTENT_MARKER: Final = "<!--emendrix:content-->"
 FOOTER_NOTE_MARKER: Final = "<!--emendrix:footer-note-->"
 MARKERS: Final = (TITLE_MARKER, CONTENT_MARKER, FOOTER_NOTE_MARKER)
 """The markers a shell must carry, in the order they stand in the file."""
-OPTIONAL_MARKERS: Final = (ACCOUNT_MARKER,)
-"""The markers a shell may carry once, between the title and the content."""
+OPTIONAL_MARKERS: Final = (DESCRIPTION_MARKER, ACCOUNT_MARKER)
+"""The markers a shell may carry once each, between the title and the content."""
 
 FOOTER_NOTE: Final = Markup(
     "This page belongs to the account service, which sets one cookie, needed to keep you "
@@ -70,7 +73,8 @@ class Shell:
     """The shell cut into the five pieces around its markers.
 
     Without an account slot, `before_account` holds the whole span from the title to the
-    content, `before_content` is empty, and the slot renders nothing.
+    content, `before_content` is empty, and the slot renders nothing. The description marker
+    stays inside whichever of those two pieces holds it, and is filled there on render.
     """
 
     before_title: str
@@ -79,6 +83,7 @@ class Shell:
     before_footer_note: str
     after: str
     has_account_slot: bool
+    has_description_slot: bool = False
 
     @classmethod
     def parse(cls, text: str) -> Shell | str:
@@ -87,11 +92,11 @@ class Shell:
             count = text.count(marker)
             if count != 1:
                 return f"the account shell has {count} {marker} markers where it needs one"
+        for marker in OPTIONAL_MARKERS:
+            count = text.count(marker)
+            if count > 1:
+                return f"the account shell has {count} {marker} markers where it needs at most one"
         slots = text.count(ACCOUNT_MARKER)
-        if slots > 1:
-            return (
-                f"the account shell has {slots} {ACCOUNT_MARKER} markers where it needs at most one"
-            )
         text = _SCRIPT_LINE.sub("", text)
         if "<script" in text:
             return "the account shell carries a script the service cannot drop"
@@ -102,6 +107,9 @@ class Shell:
         if FOOTER_NOTE_MARKER not in rest:
             return _OUT_OF_ORDER
         before_footer_note, after = rest.split(FOOTER_NOTE_MARKER)
+        described = DESCRIPTION_MARKER in text
+        if described and DESCRIPTION_MARKER not in to_content:
+            return _OUT_OF_ORDER
         if slots == 0:
             before_account, before_content = to_content, ""
         elif ACCOUNT_MARKER in to_content:
@@ -115,6 +123,7 @@ class Shell:
             before_footer_note=before_footer_note,
             after=after,
             has_account_slot=slots == 1,
+            has_description_slot=described,
         )
 
     @classmethod
@@ -133,18 +142,28 @@ class Shell:
         content: Markup,
         account: Markup = NO_ACCOUNT,
         footer_note: Markup = FOOTER_NOTE,
+        description: str = "",
     ) -> str:
-        """One page: the title escaped here, everything else already rendered safe.
+        """One page: the title and description escaped here, everything else already safe.
 
-        `account` is dropped when the shell has no slot for it.
+        `account` is dropped when the shell has no slot for it, and `description` when it has
+        no description marker.
         """
+        before_account, before_content = self.before_account, self.before_content
+        if self.has_description_slot:
+            # The marker sits inside a double-quoted attribute, so quotes are escaped too.
+            value = html.escape(description, quote=True)
+            if DESCRIPTION_MARKER in before_account:
+                before_account = before_account.replace(DESCRIPTION_MARKER, value, 1)
+            else:
+                before_content = before_content.replace(DESCRIPTION_MARKER, value, 1)
         return "".join(
             (
                 self.before_title,
                 html.escape(title),
-                self.before_account,
+                before_account,
                 str(account) if self.has_account_slot else "",
-                self.before_content,
+                before_content,
                 str(content),
                 self.before_footer_note,
                 str(footer_note),

@@ -74,7 +74,7 @@ SHELL_HTML = f"""<!doctype html>
 <head>
 <meta charset="utf-8">
 <title><!--emendrix:title--></title>
-<meta name="description" content="">
+<meta name="description" content="<!--emendrix:description-->">
 <link rel="stylesheet" href="/style.test.css">
 <script defer src="/search.test.js"></script>
 </head>
@@ -86,9 +86,9 @@ SHELL_HTML = f"""<!doctype html>
 </body>
 </html>
 """
-"""A reduced account shell: the four markers a built site's shell carries, one of them optional
-(the account slot, at the end of the header), one stylesheet and one script, so every app a
-test builds can render a page without a site build."""
+"""A reduced account shell: the five markers a built site's shell carries, two of them optional
+(the head's description and the account slot, at the end of the header), one stylesheet and one
+script, so every app a test builds can render a page without a site build."""
 
 POSTGRES_IMAGE = (
     "pgvector/pgvector:pg17@sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd"

@@ -6,7 +6,8 @@ logs that query with the surface `site`, and otherwise shows the ways in: exampl
 off the record, the sectors of the act index, and the API. Rows that a published twin map pairs
 are grouped, read from the `api/v1/twins/` of the site whose shell the page fills. Every answer
 of the open page asks not to be indexed but to be followed, through the header, because the
-page's head is the site's shell and is not the service's to add a meta tag to.
+page's head is the site's shell and is not the service's to add a meta tag to. The open page
+names itself in that head's description, which the shell leaves for the service to fill.
 """
 
 from __future__ import annotations
@@ -28,9 +29,9 @@ from emendrix_service.search.query import search_provisions
 from emendrix_service.search.query_changes import search_changes
 from emendrix_service.search.routes import WINDOW_SECONDS, within_limit
 from emendrix_service.search.twins import TwinIndex, TwinSource
-from emendrix_service.web.templating import FOOTER, READER, render_page
+from emendrix_service.web.templating import DESCRIPTION, FOOTER, READER, render_page
 
-__all__ = ["FOOTER_NOTE", "PAGE_ROBOTS", "router", "search_page"]
+__all__ = ["FOOTER_NOTE", "PAGE_ROBOTS", "SEARCH_DESCRIPTION", "router", "search_page"]
 
 PAGE_ROBOTS: Final = "noindex, follow"
 
@@ -38,6 +39,11 @@ FOOTER_NOTE: Final = Markup(
     "This page belongs to the search service, which sets no cookie. What you search for is kept "
     "without your address or account, in an anonymous log, for 90 days. "
     '<a href="/account/privacy">Privacy notice</a>.'
+)
+
+SEARCH_DESCRIPTION: Final = (
+    "Search the provisions and recorded changes of the EU acts Emendrix watches, by words, "
+    "by a provision reference such as MDR 10(9), or by a CAS or EC number."
 )
 
 router = APIRouter()
@@ -163,13 +169,16 @@ async def search_page(
         "search/page.html",
         title=title,
         status=200,
-        context=page_context(
-            query,
-            answer,
-            acts=acts,
-            sectors=sectors(state.settings.site_url, roster),
-            doors=ways,
-            site_url=state.settings.site_url,
-            twins=_twins(request) if answer is not None and len(answer.results) > 1 else None,
-        ),
+        context={
+            DESCRIPTION: SEARCH_DESCRIPTION,
+            **page_context(
+                query,
+                answer,
+                acts=acts,
+                sectors=sectors(state.settings.site_url, roster),
+                doors=ways,
+                site_url=state.settings.site_url,
+                twins=_twins(request) if answer is not None and len(answer.results) > 1 else None,
+            ),
+        },
     )
