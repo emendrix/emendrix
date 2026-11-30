@@ -42,7 +42,7 @@ from helpers import REPO, _tree, build, text_of, twinned
 
 from emendrix import DISCLAIMER
 from emendrix.site_.markup import escape
-from emendrix.site_.pages.account_shell import FOOTER_NOTE_MARKER, SHELL
+from emendrix.site_.pages.account_shell import DESCRIPTION_MARKER, FOOTER_NOTE_MARKER, SHELL
 
 GOLDEN = Path(__file__).resolve().parent / "golden"
 
@@ -232,6 +232,7 @@ def test_no_page_reaches_a_third_party_or_counts_its_readers(site: Path) -> None
             assert banned not in text, f"{page}: {banned}"
         if page.name == SHELL:
             assert text.count(FOOTER_NOTE_MARKER) == 1
+            assert text.count(DESCRIPTION_MARKER) == 1
             assert "analytics" not in text
             continue
         assert text.count("analytics") == 1, page

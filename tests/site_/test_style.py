@@ -858,6 +858,27 @@ def test_the_search_box_lifts_the_stacked_forms_cap_and_stacks_on_a_phone() -> N
     assert "form.searchbar button { width: 100%; }" in phone
 
 
+def test_the_first_heading_after_the_search_masthead_sits_close_under_the_refine_control() -> None:
+    """The control keeps no margin, the masthead pads its foot by `--space-3` and the heading's
+    top margin shrinks to `--space-3`, so the masthead's `--space-4` margin decides the gap.
+
+    Every rule is scoped to the search masthead, so no other page's rhythm moves, and the
+    padding rule comes after the phone's masthead padding in the cascade, so it holds at every
+    width.
+    """
+    rules = " ".join(STYLE.split())
+    padding = ".masthead--search { padding-bottom: var(--space-3); }"
+    assert padding in rules
+    assert ".masthead--search .refine { margin-bottom: 0; }" in rules
+    assert ".masthead--search ~ h2 { margin-top: var(--space-3); }" in rules
+    assert rules.index(".masthead { padding: var(--space-3) 0 var(--space-4); }") < rules.index(
+        padding
+    )
+    for selector, _ in _rules(STYLE):
+        if selector.endswith("h2") and "~" in selector:
+            assert selector == ".masthead--search ~ h2", selector
+
+
 def test_forced_colours_keep_every_search_boundary_and_the_current_scope() -> None:
     """Each bordered search component is redrawn in `CanvasText`, and only the current scope
     keeps its underline, as the account tabs do."""

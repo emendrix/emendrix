@@ -25,6 +25,7 @@ from emendrix.site_.chrome import account_link, connect_link
 from emendrix.site_.pages.account_shell import (
     ACCOUNT_MARKER,
     CONTENT_MARKER,
+    DESCRIPTION_MARKER,
     FOOTER_NOTE_MARKER,
     SHELL,
     TITLE_MARKER,
@@ -129,11 +130,19 @@ def test_about_names_the_service_and_its_privacy_notice(linked: Path, plain: Pat
 
 def test_the_shell_carries_each_marker_once_and_nothing_of_its_own(linked: Path) -> None:
     shell = (linked / SHELL).read_text(encoding="utf-8")
-    markers = (TITLE_MARKER, ACCOUNT_MARKER, CONTENT_MARKER, FOOTER_NOTE_MARKER)
+    markers = (
+        TITLE_MARKER,
+        DESCRIPTION_MARKER,
+        ACCOUNT_MARKER,
+        CONTENT_MARKER,
+        FOOTER_NOTE_MARKER,
+    )
     for marker in markers:
         assert shell.count(marker) == 1, marker
     places = [shell.index(marker) for marker in markers]
-    assert places == sorted(places), "title, account, content, footer-note, in file order"
+    assert places == sorted(places), (
+        "title, description, account, content, footer-note, in file order"
+    )
     assert (
         f'<div id="search" data-root="{ROOT}"></div>{connect_link(ROOT)}{ACCOUNT_MARKER}</header>'
         in shell
@@ -141,7 +150,9 @@ def test_the_shell_carries_each_marker_once_and_nothing_of_its_own(linked: Path)
     assert account_link(ROOT) not in connect_link(ROOT)
     assert 'class="account"' not in shell
     assert f"<title>{TITLE_MARKER}</title>" in shell
-    assert '<meta name="description" content="">' in shell
+    assert f'<meta name="description" content="{DESCRIPTION_MARKER}">' in shell
+    assert shell.index(TITLE_MARKER) < shell.index(DESCRIPTION_MARKER)
+    assert shell.index(DESCRIPTION_MARKER) < shell.index(CONTENT_MARKER)
     assert f'<main id="content">\n{CONTENT_MARKER}\n</main>' in shell
     footer = shell.split("<footer>", 1)[1]
     assert footer.index('class="disclaimer"') < footer.index(FOOTER_NOTE_MARKER)

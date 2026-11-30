@@ -1198,12 +1198,13 @@ no file below is written. With it the build adds:
   at `/account/privacy`. The static pages themselves still set no cookie and store nothing.
 - **`account-shell.html`** at the site root. It is not a page for readers and nothing links to
   it. It is the site's own chrome, the header, the stylesheet, the search script and the footer
-  with the disclaimer, with four markers an account service splits it on and fills, in this file
-  order: `<!--emendrix:title-->` as the whole text of `<title>`, `<!--emendrix:account-->` where
+  with the disclaimer, with five markers an account service splits it on and fills, in this file
+  order: `<!--emendrix:title-->` as the whole text of `<title>`, `<!--emendrix:description-->`
+  as the whole value of `<meta name="description">`, which the service fills with a page's own
+  sentence or with nothing, `<!--emendrix:account-->` where
   every static page has the `Account` link, which the service fills with the reader's identity
   or leaves empty, `<!--emendrix:content-->` as the whole of `<main id="content">`, and `<!--emendrix:footer-note-->` in the footer where every other page
-  says it sets no cookies, since a page that keeps a reader signed in does. The description is
-  left empty. Every reference in it starts from the site URL's path, as on the not-found page,
+  says it sets no cookies, since a page that keeps a reader signed in does. Every reference in it starts from the site URL's path, as on the not-found page,
   because the service serves these bytes under its own addresses. It is marked `noindex`,
   declares no canonical address and no link preview, and is left out of the sitemap.
 
@@ -1266,7 +1267,11 @@ result rows (`ol.hits` of `li.hit`, with a serif `.excerpt` and `<mark>` on the 
 set in the semibold so a match never rests on its tint), the `.twin` line and the empty-state
 `.doors.ways`. A page whose masthead is `.masthead--search` hides the header's box by `:has()`,
 the only screen rule that hides `#search`, so a page never shows two search boxes; every other
-page keeps it. The class names are listed in `tests/site_/test_style.py`, so a rename fails there.
+page keeps it. The first heading after that masthead, a sibling of it, sits close under the
+filters: the Refine control keeps no bottom margin, the masthead pads its foot by `--space-3`
+and the heading's top margin is `--space-3`, so the gap is 40px at every width, and no other
+page's spacing moves. The class names are listed in `tests/site_/test_style.py`, so a rename
+fails there.
 
 ## `--comparison-cache`: the one flag that changes speed and not output
 

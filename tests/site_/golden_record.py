@@ -1280,4 +1280,21 @@ bytes, by the pill, the card, the narrower bar and their forced-colours and prin
 other `id=` moved or went**, no `<title>` or description moved, and no measured figure moved.
 Every feed, every sitemap, `robots.txt`, both search files, `llms.txt`, the catalogue, the
 substance files, the schemas, the fonts, `icon.svg` and `og.png` are byte-identical.
+
+Read again on 2026-11-30, a third time, when the search page's first heading came to sit close
+under its controls and the account shell gained a marker for its description. The stylesheet
+moved from `style.feaf5c24.css` to `style.ae0a41f1.css`, from 95 316 to 95 557 bytes, by three
+rules after `.refine`, each scoped to the search masthead: its foot padded by `--space-3`, the
+Refine control's bottom margin taken away and the top margin of an `h2` that follows it as a
+sibling set to `--space-3`. No page in the tree carries that masthead, so no page's spacing
+moved. Every one of the 95 HTML files moved by its stylesheet link, and since the fingerprint
+keeps its length, 94 of them by nothing else and at no change of size. The account shell moved
+further, from 2 250 to 2 277 bytes, by one line: its description, empty since the shell was
+first written, is now `<meta name="description" content="<!--emendrix:description-->">`, the
+whole value a marker the account service fills with a page's own sentence or with nothing. It
+reaches no other tag, because the shell still carries no link preview. **No `id=` moved or
+went**, no `<title>` moved, no other description did, `_LARGEST_PAGE` did not, and no measured
+figure moved. Every feed, every sitemap, `robots.txt`, both search files, the script,
+`llms.txt`, the catalogue, the substance files, the schemas, the fonts, `icon.svg` and `og.png`
+are byte-identical.
 """

@@ -32,7 +32,10 @@ The header's own box is hidden on this page by `:has()`, the one place the sheet
 `#search`, because a page that shows two search boxes asks a reader which one is the search. A
 `<mark>` keeps its meaning without its tint by its weight, and under forced colours it is drawn
 in the system's highlight pair. No colour is new: the masthead takes the index look and the
-captions take the page types' own tokens.
+captions take the page types' own tokens. The first heading after the search masthead sits close
+under the Refine control: the control keeps no margin, the masthead pads its foot by
+`--space-3` and that heading's top margin shrinks to `--space-3`, so the masthead's own
+`--space-4` margin decides the gap: 16px + 24px = 40px at every width.
 
 This text is minted, not escaped, like every module of the package.
 """
@@ -81,6 +84,10 @@ form.searchbar .hint { font-size: var(--text-meta); color: var(--muted); }
 }
 .scope button[aria-pressed="true"] { font-weight: 600; border-bottom-color: var(--link); }
 .refine { max-width: 52rem; margin: 0 0 var(--space-4); }
+/* The results sit close under the controls; other pages keep the shared rhythm. */
+.masthead--search { padding-bottom: var(--space-3); }
+.masthead--search .refine { margin-bottom: 0; }
+.masthead--search ~ h2 { margin-top: var(--space-3); }
 .refine > summary { min-height: 2.25rem; padding: .35rem .8rem; border: 1px solid var(--edge);
                     border-radius: var(--radius); }
 .refine > .panel { padding: var(--space-3); }
