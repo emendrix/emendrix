@@ -11,7 +11,7 @@ from html import unescape
 from pathlib import Path
 
 from emendrix.site_.ask import ask_card, beside
-from emendrix.site_.ask_questions import Question, substance_ask, twin_ask
+from emendrix.site_.ask_questions import Question, _inline, substance_ask, twin_ask
 from emendrix.site_.markup import Html
 
 GOLDEN = Path(__file__).parent / "golden"
@@ -53,8 +53,7 @@ def test_each_page_kind_asks_its_own_questions_in_its_own_names() -> None:
     expected = {
         "index.html": [
             "What changed in the Medical Devices Regulation in the last three months, "
-            "according to Emendrix?",
-            "Which EU acts does Emendrix watch, and when did each last change?",
+            "according to Emendrix?"
         ],
         "acts/32017R0745/index.html": [
             "What changed in the Medical Devices Regulation in the last three months, "
@@ -65,12 +64,13 @@ def test_each_page_kind_asks_its_own_questions_in_its_own_names() -> None:
             "What changed in the AI Act in the last three months, according to Emendrix?"
         ],
         "acts/32017R0745/02017R0745-20200424/index.html": [
-            "Summarise the Medical Devices Regulation version of 24 April 2020 on Emendrix.",
-            "Show Medical Devices Regulation Art. 1 before and after 24 April 2020 on Emendrix.",
+            "Summarise the Medical Devices Regulation version of 24 April 2020 on Emendrix."
         ],
         "acts/32017R0745/ar-1/index.html": [
-            "Show me the history of Medical Devices Regulation Art. 1 on Emendrix.",
-            "Show me the current text of Medical Devices Regulation Art. 1 on Emendrix.",
+            "Show me the history of Medical Devices Regulation Art. 1 on Emendrix."
+        ],
+        "acts/32017R0746/index.html": [
+            "What changed in IVDR in the last three months, according to Emendrix?"
         ],
         "amendments/32020R0561/index.html": [
             "Which provisions did Regulation (EU) 2020/561 change, and in which acts, "
@@ -80,8 +80,7 @@ def test_each_page_kind_asks_its_own_questions_in_its_own_names() -> None:
         ],
         "twins/eu-32017R0745--eu-32017R0746/ar-15/index.html": [
             "Show where Medical Devices Regulation Art. 15 and IVDR Art. 15 differ in wording, "
-            "on Emendrix.",
-            "Show me the current text of Medical Devices Regulation Art. 15 on Emendrix.",
+            "on Emendrix."
         ],
     }
     for path, questions in expected.items():
@@ -92,6 +91,8 @@ def test_the_heading_names_the_page_and_drops_the_article_before_nothing() -> No
     headings = {
         "index.html": "Ask your own AI what changed in EU law",
         "acts/32017R0745/index.html": "Ask your own AI about the Medical Devices Regulation",
+        "acts/32006R1907/index.html": "Ask your own AI about REACH",
+        "acts/32017R0746/index.html": "Ask your own AI about IVDR",
         "acts/32017R0745/02017R0745-20200424/index.html": (
             "Ask your own AI about this version of the Medical Devices Regulation"
         ),
@@ -105,6 +106,20 @@ def test_the_heading_names_the_page_and_drops_the_article_before_nothing() -> No
     for path, heading in headings.items():
         found = re.search(r'<h2 id="ask-h" class="ask-h"><svg.*?</svg>(.*?)</h2>', _golden(path))
         assert found is not None and unescape(found.group(1)) == heading, path
+
+
+def test_an_inline_card_keeps_its_leading_questions_while_they_fit_one_chip_row() -> None:
+    """Measured at 1280px on 2026-11-30: two chips of 50 and 55, 63 and 57, and 70 and 58
+    characters sat on one row, and 70 and 75 or 90 and 65 wrapped to a second."""
+    short = [Question(text="x" * 50, tool="t"), Question(text="y" * 55, tool="t")]
+    assert len(_inline(short)) == 2
+    edge = [Question(text="x" * 70, tool="t"), Question(text="y" * 58, tool="t")]
+    assert len(_inline(edge)) == 2
+    wraps = [Question(text="x" * 70, tool="t"), Question(text="y" * 75, tool="t")]
+    assert _inline(wraps) == (wraps[0],)
+    third = [*short, Question(text="z" * 40, tool="t")]
+    assert len(_inline(third)) == 2
+    assert _inline([Question(text="x" * 200, tool="t")]) == (Question(text="x" * 200, tool="t"),)
 
 
 def test_a_substance_asks_about_its_changes_only_where_it_has_one() -> None:

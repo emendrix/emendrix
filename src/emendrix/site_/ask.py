@@ -1,10 +1,11 @@
 """The ask card: a content page's offer to put its own question to the reader's AI.
 
-A complementary landmark under the page's title block, named by a small `h2`. Its heading row
-holds the heading and an outlined "Connect your AI" button, so the header's filled pill stays
-the one filled thing on screen; the questions follow as copyable chips, in the markup the
-`/connect/` page uses, and a one-line note closes it. The note says the AI reads the record and
-links each fact, never that it explains the law, and it ends "Not legal advice".
+A complementary landmark under the page's title block, or on a version page after the list
+of what changed, named by a small `h2`. Its heading row holds the heading and an outlined
+"Connect your AI" button, so the header's filled pill stays the one filled thing on screen;
+the questions follow as copyable chips, in the markup the `/connect/` page uses, and a one-line
+note closes it. The note says the AI reads the record and links each fact, never that it
+explains the law, and it ends "Not legal advice".
 
 The card has no dismiss button because dismissing would have to be remembered, and the site
 stores nothing on a reader's machine. Every value is escaped here and nowhere else, so a caller

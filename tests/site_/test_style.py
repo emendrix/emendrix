@@ -519,8 +519,24 @@ def test_a_phone_nav_row_ends_at_full_contrast_and_keeps_room_for_a_focus_ring()
     a focused link's ring (a 390px phone, 2026-09-18)."""
     phone = BASE.split("@media (max-width: 40rem) {")[1]
     nav = phone.split("header.bar nav {")[1].split("}")[0]
-    assert "black calc(100% - 2.5rem), transparent" in nav
-    assert "padding: 5px 2.5rem 5px 5px;" in nav
+    assert "black calc(100% - 1rem), transparent" in nav
+    assert "padding: 5px 1rem 5px 5px;" in nav
+
+
+def test_a_360px_phone_shows_the_first_two_section_links_whole_beside_the_account_link() -> None:
+    """With a 2.5rem fade, 16px gaps and the account link's full padding, "Amending acts" ran
+    14px past the row's edge at 360px and read "Amending a…" (2026-11-30). Measured on the
+    golden provision page with these rules, it ends at 250px, the fade starts at 249px and the
+    bar stays 113px tall with the pill 44px on the second row."""
+    phone = BASE.split("@media (max-width: 40rem) {")[1]
+    assert ".wordmark { flex: none; margin-right: 0; }" in phone
+    nav = phone.split("header.bar nav {")[1].split("}")[0]
+    assert "gap: 0 var(--space-2);" in nav
+    account = ACCOUNT.split("@media (max-width: 40rem) {")[1]
+    assert (
+        "header.bar .account { flex: none; position: relative; padding-inline: var(--space-2); }"
+        in account
+    )
 
 
 def test_a_phone_nav_row_fades_at_its_start_only_once_scrolled_and_only_where_supported() -> None:
@@ -536,8 +552,8 @@ def test_a_phone_nav_row_fades_at_its_start_only_once_scrolled_and_only_where_su
     nav = phone.split("header.bar nav {")[1].split("}")[0]
     assert "transparent 0, black var(--fade-start, 0px)" in nav
     supported = phone.split("@supports (animation-timeline: scroll()) {")[1]
-    assert "animation-timeline: scroll(self inline); animation-range: 0 2.5rem;" in supported
-    assert "@keyframes nav-fade-start { to { --fade-start: 2.5rem; } }" in supported
+    assert "animation-timeline: scroll(self inline); animation-range: 0 1rem;" in supported
+    assert "@keyframes nav-fade-start { to { --fade-start: 1rem; } }" in supported
 
 
 def test_forced_colours_underline_only_the_current_section() -> None:

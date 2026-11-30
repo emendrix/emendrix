@@ -81,9 +81,11 @@ header.bar .connect[aria-current="page"] { background: transparent; color: var(-
 header.bar .connect + .account { margin-left: calc(var(--space-2) - var(--space-4)); }
 .connect-short { display: none; }
 
+/* The top margin collapses into the block above, so the card moves what follows it by its
+   own height and the one gap under it. */
 .ask {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .6rem var(--space-4);
-  align-items: center; max-width: 62rem; margin: var(--space-3) 0 var(--space-4);
+  align-items: center; max-width: 62rem; margin: var(--space-3) 0;
   padding: .8rem var(--space-3) .75rem; background: var(--panel);
   border: 1px solid var(--rule); border-left: 4px solid var(--link); border-radius: var(--radius);
 }

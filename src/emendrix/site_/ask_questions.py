@@ -12,11 +12,14 @@ for a question, because an AI with the server connected still answers from memor
 prompt points it there. Each question records the tool it leads to, for the docstrings and the
 tests; the card does not print it, and `/connect/` is where a reader meets the tools by name.
 
-An inline card shows its questions on one row at a desktop width, so a page whose third
-question would wrap that row keeps two. The rule is a length, not a measurement: where the
-two longest of three questions run past `_ONE_ROW` characters together, the third is dropped.
-The act page's card stands beside the title in a column of its own and lists its questions one
-per line, so it keeps all three.
+An inline card (home, version, provision, substance, twin) shows its questions on one row at a
+desktop width, so it keeps its leading questions only while they run to `_ONE_ROW` characters
+together, and always keeps the first. The rule is a length, not a measurement. At 1280px the
+card's chip row is 955px wide, a chip's text averages 6.5px a character, and each chip adds
+48px of padding and border and 8px of gap, so two chips fill the row near 131 characters: pairs
+of 105, 120 and 128 characters sit on one row (128 at 938px), and pairs of 145 and 155 wrap to
+a second. The act and amending-act pages' card stands beside the title in a column of its own
+and lists its questions one per line, so it keeps them all.
 """
 
 from __future__ import annotations
@@ -46,8 +49,8 @@ __all__ = [
     "version_ask",
 ]
 
-_ONE_ROW: Final = 120
-"""Characters the two longest questions may run to together before an inline card keeps two."""
+_ONE_ROW: Final = 128
+"""Characters an inline card's questions may run to together and still sit on one chip row."""
 
 _ABOUT: Final = "Ask your own AI about"
 
@@ -66,15 +69,20 @@ Ask = tuple[str, tuple[Question, ...]]
 
 
 def the(act: ActSite) -> str:
-    """`the AI Act`, or the bare key where the watchlist gives the act no name."""
-    return act.label if act.label == act.act.key else f"the {act.label}"
+    """`the AI Act` for a label of more than one word; a one-word label, `GDPR`, `REACH` or a
+    bare key where the watchlist gives the act no name, reads without the article."""
+    return f"the {act.label}" if len(act.label.split()) > 1 else act.label
 
 
 def _inline(questions: list[Question]) -> tuple[Question, ...]:
-    longest = sorted((len(question.text) for question in questions), reverse=True)[:2]
-    if len(questions) > 2 and sum(longest) > _ONE_ROW:
-        return tuple(questions[:2])
-    return tuple(questions)
+    kept = questions[:1]
+    width = sum(len(question.text) for question in kept)
+    for question in questions[1:]:
+        width += len(question.text)
+        if width > _ONE_ROW:
+            break
+        kept.append(question)
+    return tuple(kept)
 
 
 def _changed(act: ActSite) -> Question:
@@ -203,14 +211,14 @@ def twin_ask(left: str, right: str) -> Ask:
     """Where the two units' words differ (`provision_twins`, then `provision_text` for each),
     and the first unit's current text (`provision_text`). `left` and `right` are each an act's
     label and a unit's human form, `MDR Art. 10`."""
-    questions = (
+    questions = [
         Question(
             text=f"Show where {left} and {right} differ in wording, on Emendrix.",
             tool="provision_twins",
         ),
         _text(left),
-    )
-    return f"{_ABOUT} these two provisions", questions
+    ]
+    return f"{_ABOUT} these two provisions", _inline(questions)
 
 
 def home_ask(site: SiteInputs) -> Ask:
@@ -223,4 +231,4 @@ def home_ask(site: SiteInputs) -> Ask:
             tool="list_acts",
         )
     )
-    return "Ask your own AI what changed in EU law", tuple(questions)
+    return "Ask your own AI what changed in EU law", _inline(questions)

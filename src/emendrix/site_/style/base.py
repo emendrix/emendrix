@@ -207,24 +207,25 @@ header.bar nav a:hover { color: var(--link); border-bottom-color: currentColor; 
    sixth of the screen, and every link stays in the markup and on screen, never in a menu. */
 @media (max-width: 40rem) {
   header.bar { gap: var(--space-2); padding-top: var(--space-1); padding-bottom: var(--space-2); }
-  .wordmark { flex: none; }
+  .wordmark { flex: none; margin-right: 0; }
   /* One row that scrolls sideways to the screen's edge, faded at its end so the cut reads as
-     more to come. The fade is a fixed 2.5rem and the row's end padding as wide, so the last
-     link scrolls clear of it at full contrast. A scroll box clips a focus ring, so the row
-     keeps 5px of room on the other three sides and gives it back in margin. */
+     more to come. The fade is a fixed 1rem and the row's end padding as wide, so the last
+     link scrolls clear of it at full contrast; narrow gaps and fade keep "All acts" and
+     "Amending acts" whole beside the account link at 360px. A scroll box clips a focus ring,
+     so the row keeps 5px of room on the other three sides and gives it back in margin. */
   header.bar nav {
-    flex: 1 1 0; min-width: 0; flex-wrap: nowrap; overflow-x: auto; gap: 0 var(--space-3);
+    flex: 1 1 0; min-width: 0; flex-wrap: nowrap; overflow-x: auto; gap: 0 var(--space-2);
     scrollbar-width: none; margin: -5px calc(-1 * var(--gutter)) -5px -5px;
-    padding: 5px 2.5rem 5px 5px;
+    padding: 5px 1rem 5px 5px;
     mask-image: linear-gradient(to right, transparent 0, black var(--fade-start, 0px),
-                                black calc(100% - 2.5rem), transparent);
+                                black calc(100% - 1rem), transparent);
   }
   /* Once scrolled, the row fades at its start as well, so the cut there reads as more behind.
      Where scroll timelines are unsupported the start stop stays at 0 and only the end fades. */
   @supports (animation-timeline: scroll()) {
     header.bar nav { animation: nav-fade-start linear both;
-                     animation-timeline: scroll(self inline); animation-range: 0 2.5rem; }
-    @keyframes nav-fade-start { to { --fade-start: 2.5rem; } }
+                     animation-timeline: scroll(self inline); animation-range: 0 1rem; }
+    @keyframes nav-fade-start { to { --fade-start: 1rem; } }
   }
   header.bar nav a { white-space: nowrap; padding: .75rem 0; }
   #search { flex: 1 1 100%; margin-left: 0; }

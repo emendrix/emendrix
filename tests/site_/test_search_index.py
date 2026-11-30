@@ -235,6 +235,19 @@ def test_the_script_stores_nothing_and_fetches_only_the_two_indexes() -> None:
     assert 'setAttribute("role", "tabpanel")' in script
 
 
+def test_the_picker_is_named_and_a_fresh_load_on_a_tile_ends_on_the_picker() -> None:
+    """A fresh load of `/connect/#cursor` ended on the Cursor panel with the tiles scrolled off,
+    because the browser's own scroll to the fragment ran after the script's (2026-11-30). A
+    chip's name read `<question>, copy`, doubling the question's own stop. Presence checks over
+    the source, for the reason the combobox test gives."""
+    script = search_js()
+    assert 'list.setAttribute("aria-labelledby", "pick")' in script
+    assert 'window.addEventListener("load"' in script
+    assert 'window.addEventListener("hashchange"' in script
+    assert 'button.setAttribute("aria-label", "Copy: " + text);' in script
+    assert '", copy"' not in script
+
+
 def test_the_script_reaches_no_third_party() -> None:
     """The methodology page promises the only outward links go to EUR-Lex. Hold it to that."""
     script = search_js()

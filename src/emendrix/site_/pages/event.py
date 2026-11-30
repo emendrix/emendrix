@@ -5,7 +5,8 @@ search result or a feed's `<link rel="alternate">` actually lands. The page is c
 parts, each of which lives in its own module: the masthead that says what kind of page this is
 and names the version (`identity`), the version's own subject, facts and tally
 (`pages/version_masthead.py`), on a long page the line that stays pinned while it scrolls
-(`pages/context_bar.py`), and its changes (`pages/act_event.render_event`). The evidence
+(`pages/context_bar.py`), and its changes (`pages/act_event.render_event`), with the ask card
+after them. The evidence
 blocks arrive from the builder rather than being rendered here, because this act's provision
 pages show the same blocks and a diff is expensive enough to be worth computing once.
 
@@ -80,7 +81,6 @@ def render_event_page(
         (
             *_header(act, entry),
             *version_masthead(site, act, entry, acts, anchors=anchors),
-            ask_card(up(_DEPTH), *version_ask(act, entry)),
             *context_bar(act, entry, _DEPTH),
             *render_event(
                 entry,
@@ -90,6 +90,8 @@ def render_event_page(
                 site.substances.links(up(_DEPTH)),
                 tuple(tuple(twin_note(site, act, entry, e, up(_DEPTH))) for e in entry.changes),
             ),
+            # After the changes, so they lead the page under a masthead that can run long.
+            ask_card(up(_DEPTH), *version_ask(act, entry)),
             *pager(act, entry, top=False),
         ),
         "\n",

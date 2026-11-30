@@ -186,7 +186,7 @@ textarea:focus-visible { outline: 3px solid var(--link); outline-offset: 1px; }
 .back { display: inline-block; margin: 0 0 var(--space-3); font-size: var(--text-meta); }
 @media (max-width: 40rem) {
   #search, header.bar:has(> .account--in) #search { order: 1; flex-basis: 100%; }
-  header.bar .account { flex: none; position: relative; }
+  header.bar .account { flex: none; position: relative; padding-inline: var(--space-2); }
   header.bar:has(> .account) nav { margin-right: 0; }
   header.bar .account--in { padding: .2rem; }
   .account-email {

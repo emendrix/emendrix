@@ -572,10 +572,11 @@ itself, `API` on `/api/` included. Home and the not-found page mark nothing. Aft
 links come the search box, the "Connect your AI" pill (see "The header link and the ask card"
 below) and, with `--accounts`, the account link. On a phone (up to 40rem) the wordmark heads
 the bar, the seven section links sit in one row beside it that scrolls sideways, faded over its
-last 2.5rem so the cut reads as more to come, with as much padding at its end so the last link
-scrolls clear of the fade, and search and the pill take the row under that. Once the row has been scrolled,
-its start fades too, over the first 2.5rem of scroll, so a reader sees there is more to the left
-as well as to the right; at rest it starts at full contrast. That is CSS alone, a registered
+last 1rem so the cut reads as more to come, with as much padding at its end so the last link
+scrolls clear of the fade, and search and the pill take the row under that. The row's gaps, the
+fade and the account link's side padding are narrow enough that "All acts" and "Amending acts"
+show whole at 360px. Once the row has been scrolled, its start fades too, over the first 1rem
+of scroll, so a reader sees there is more to the left as well as to the right; at rest it starts at full contrast. That is CSS alone, a registered
 `--fade-start` length driven by a scroll timeline, behind `@supports (animation-timeline:
 scroll())`, so a browser without scroll timelines keeps the end fade and nothing else changes.
 Nothing is folded behind a menu: a menu would need a script to open, and it would hide the
@@ -1057,14 +1058,15 @@ second row. To make room, the navigation's gaps and the search box narrowed on e
 the script's placeholder became "Find an act or provision…", the box's label still naming
 everything it finds. The pill is never hidden at any width, and paper drops it.
 
-**Content pages carry an ask card under their title block**: home, every act, version,
-provision, amending-act, substance and twin page. Prose pages, the not-found page and the
+**Content pages carry an ask card**: home, every act, version, provision, amending-act,
+substance and twin page, under the title block on every one but the version page. Prose pages, the not-found page and the
 account shell carry the pill only. The card is an `<aside>` named by a small `h2`, "Ask your own
 AI about …" with the page's own names, an outlined "Connect your AI" button on the heading row, up
 to three questions as copyable chips in the markup `/connect/` uses, and one line: "ChatGPT,
 Claude or a coding agent reads Emendrix's record and links each fact to its page. Not legal
 advice." On act and amending-act pages it stands in the empty column beside the title block on a
-wide screen (`ask--aside`); on a version page it follows the version's masthead.
+wide screen (`ask--aside`); on a version page it follows the list of what changed, so the
+changes lead a page whose masthead can run long.
 
 - **The questions are fixed templates over the page's own names** (`site_/ask_questions.py`): an
   act's label, a provision's coordinate in its human form, an instrument's short name, a
@@ -1072,7 +1074,10 @@ wide screen (`ask--aside`); on a version page it follows the version's masthead.
   called, so a card is a pure function of the build. Each names Emendrix once, and each chip
   copies exactly the words it shows. A question whose data the build lacks is left out, the one
   about where the sources differ is asked only of an act holding such a change, and an inline
-  card whose two longest questions run past 120 characters together keeps two.
+  card keeps its leading questions only while they run to 128 characters together, the length
+  that keeps them on one chip row at 1280px, and always keeps the first.
+- **An act's label takes "the" only when it has more than one word**: "the AI Act", "the
+  Medical Devices Regulation", but "GDPR", "REACH" and "MiCA".
 - **The site's own words hold**: a question says "where the sources differ", never the word the
   record's field uses, carries no arrow, and never asks an AI to explain or interpret a
   provision, only to show, list or summarise what the record holds.
@@ -1103,11 +1108,14 @@ link before it is an option, so the pointer, the middle click and copy-address n
 any of that.
 
 The same script does two smaller things, each only on a page that has the elements for it. Every
-element carrying `data-copy` gets a copy button (a question chip becomes the button itself), which
-writes through the clipboard API, falls back to a selection, and when both fail leaves the text
-selected and says which keys to press; one polite live region says "Copied". On `/connect/` it
-turns the picker's six links into a tablist following the WAI-ARIA tabs pattern, with the fragment
-kept in step through `history.replaceState`. Neither stores anything or makes a request.
+element carrying `data-copy` gets a copy button (a question chip becomes the button itself, named
+`Copy: ` and its question), which writes through the clipboard API, falls back to a selection,
+and when both fail leaves the text selected and says which keys to press; one polite live region
+says "Copied". On `/connect/` it turns the picker's six links into a tablist named by the "Which
+AI do you use?" heading, following the WAI-ARIA tabs pattern, with the fragment kept in step
+through `history.replaceState`. A page opened on a tile's fragment scrolls to the picker, and
+again once the page has loaded, because the browser's own scroll to the fragment's panel comes
+after the script has run. Neither stores anything or makes a request.
 
 **The site loads that one script and no analytics of any kind, and that is a decision rather than
 an omission.** Every page footer says "no cookies, no analytics, no third-party requests", and

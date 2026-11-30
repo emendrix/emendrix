@@ -1297,4 +1297,24 @@ went**, no `<title>` moved, no other description did, `_LARGEST_PAGE` did not, a
 figure moved. Every feed, every sitemap, `robots.txt`, both search files, the script,
 `llms.txt`, the catalogue, the substance files, the schemas, the fonts, `icon.svg` and `og.png`
 are byte-identical.
+
+Read again on 2026-11-30, a fourth time, when an inline ask card began keeping its leading
+questions only while they fit one chip row at 1280px (128 characters together), the version
+page's card moved from under its masthead to after its list of changes, an act's label took
+"the" only when it has more than one word, and the phone header's first row narrowed its gaps
+and fade. Every one of the 95 HTML files moved by its stylesheet and script links, both
+fingerprints keeping their length, and 17 of them by nothing else. Seventy-six inline cards
+dropped their second question with its `li`: `index.html` from 7 140 to 7 035 bytes, the roster
+question gone; the version page from 51 610 to 51 488, its card now after the changes, which
+moves `_LARGEST_PAGE`; the nine provision pages by 114 to 116 bytes each, the current-text
+question gone; and the 65 twin pages by 114 to 117 each, the current-text question gone. The
+REACH and IVDR act pages lost 8 bytes each, `the ` before the label in the card's heading and
+its first question. The stylesheet moved from `style.ae0a41f1.css` to `style.7bdfae58.css`,
+from 95 557 to 95 817 bytes, by the card's margin and the phone header's narrower gaps, fade
+and account padding; the script moved from `search.07811a7b.js` to `search.ff02e2cc.js`, from
+22 182 to 22 650 bytes, by the copy chip's `Copy: ` label, the tablist's name and the second
+scroll to the picker after load. **No `id=` moved or went**, no `<title>` or description
+moved, and no measured figure moved. Every feed, every sitemap, `robots.txt`, both search files,
+`llms.txt`, the catalogue, the substance files, the schemas, the fonts, `icon.svg` and `og.png`
+are byte-identical.
 """

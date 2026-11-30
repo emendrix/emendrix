@@ -449,7 +449,7 @@ function readIdentifier(text) {
     button.type = "button";
     if (node.tagName === "Q" && node.classList.contains("ask-q")) {
       button.className = "ask-q";
-      button.setAttribute("aria-label", text + ", copy");
+      button.setAttribute("aria-label", "Copy: " + text);
       node.parentNode.replaceChild(button, node);
       node.removeAttribute("class");
       node.removeAttribute("data-copy");
@@ -479,7 +479,10 @@ function readIdentifier(text) {
 // the tiles and wrap, Home and End go to either end, and moving selects, as the
 // WAI-ARIA tabs pattern with automatic activation does; Enter and Space select
 // too. The fragment follows the selection through replaceState, so a link to a
-// tab still opens it, and a page opened on one scrolls the picker into view.
+// tab still opens it, and a page opened on one scrolls the picker into view. On a
+// fresh load the browser scrolls to the fragment's panel after this script has
+// run, so the picker is scrolled to again once the page has loaded. The tablist
+// is named by the picker's heading.
 (function () {
   if (!document.querySelector) return;
   var picker = document.querySelector("nav.picker");
@@ -488,6 +491,7 @@ function readIdentifier(text) {
   var tabs = [].slice.call(picker.querySelectorAll("a"));
   if (!list || tabs.length === 0) return;
   list.setAttribute("role", "tablist");
+  if (document.getElementById("pick")) list.setAttribute("aria-labelledby", "pick");
   [].forEach.call(list.children, function (item) { item.setAttribute("role", "presentation"); });
 
   function slugOf(tab) { return tab.hash.slice(1); }
@@ -549,6 +553,12 @@ function readIdentifier(text) {
     return true;
   }
 
-  if (!fromHash(true)) select(slugOf(tabs[0]), false);
+  if (!fromHash(true)) {
+    select(slugOf(tabs[0]), false);
+  } else if (document.readyState !== "complete") {
+    window.addEventListener("load", function () {
+      window.setTimeout(function () { fromHash(true); }, 0);
+    });
+  }
   window.addEventListener("hashchange", function () { fromHash(true); });
 })();

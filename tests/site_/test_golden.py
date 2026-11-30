@@ -261,7 +261,7 @@ def test_no_shipped_text_asset_reaches_a_third_party_either(site: Path) -> None:
             assert (site / url).is_file(), f"{name}: {url}"
 
 
-_LARGEST_PAGE = ("acts/32017R0745/02017R0745-20200424/index.html", 51610)
+_LARGEST_PAGE = ("acts/32017R0745/02017R0745-20200424/index.html", 51488)
 """The heaviest page in the committed golden, path and exact bytes, read off the tree the day
 the act page split into a timeline and one page per event (2026-08-31). It is the MDR event
 page, the one place the golden's verbatim text now lives. The full-tree comparison above
@@ -478,7 +478,14 @@ client and the content pages gained the card that offers a reader two questions 
 link is 383 bytes here (the shared glyph and two labels), the card 870 and its line break 1
 (two questions naming the act in full, and the glyph again), and the footer's sentence about the
 script grew by 17 to say it also copies. Nothing in the evidence moved, no anchor did and no id
-went; `ask-h` is the one new id."""
+went; `ask-h` is the one new id.
+
+122 bytes lighter on 2026-11-30, later the same day, when the card moved from under the
+masthead to after the list of what changed and kept one question where its two would wrap to a
+second chip row: the dropped chip, `Show Medical Devices Regulation Art. 1 before and after 24
+April 2020 on Emendrix.` in its `li` and `q`, is all 122 bytes; the card's line moved whole
+and unchanged otherwise. The script and the stylesheet moved under new fingerprinted names of
+the same length. Nothing in the evidence moved, no anchor did and no id went."""
 
 
 def test_the_largest_page_is_a_reviewed_number() -> None:

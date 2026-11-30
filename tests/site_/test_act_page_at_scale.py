@@ -176,7 +176,7 @@ the card offering a reader questions to ask it, set beside the block in a wrappe
 wrapper), and the footer's sentence about the script grew by 17 to say it also copies. Nothing
 on the cards moved."""
 
-_TOTAL_BYTES: Final = 4141668
+_TOTAL_BYTES: Final = 4125248
 """The whole tree's exact bytes over 201 pages, measured 2026-08-31: the number that catches
 weight quietly spreading back onto the index without any one page growing past the heaviest.
 Before the split this input rendered as one page, which is the shape 6.1 MB arrived in.
@@ -355,6 +355,13 @@ client and every page of this tree gained the card offering a reader questions t
 1180 bytes on each of the 602 pages, the link, the card, and the footer's sentence about the
 script, which grew by 17 to say it also copies. No anchor moved, `ask-h` is the one new id, and
 no measured figure moved with it.
+
+16 420 bytes lighter on 2026-11-30, later the same day, when an inline card began keeping its
+leading questions only while they fit one chip row (128 characters together) and the version
+page's card moved after its list of changes: 151 of the 200 version pages dropped their second
+question, 107 to 111 bytes each with its `li`; the other 49, whose two questions fit, and the
+401 provision pages and the act page did not move. No anchor or id moved and no measured
+figure moved with it.
 """
 
 _IDS: Final = re.compile(r'\sid="([^"]*)"')
@@ -570,7 +577,7 @@ def test_the_tree_weight_is_a_reviewed_number() -> None:
     )
 
 
-_TABLE_EVENT: Final = 296_464
+_TABLE_EVENT: Final = 296_356
 """The event page carrying a change with 2,000 amended entries of eleven cells, in bytes.
 
 Measured 2026-10-16, when event pages began showing a change's table entries, at 198 173. The
@@ -585,6 +592,10 @@ page gained the sentence above its first table and the search mount's `data-subs
 1224 bytes heavier on 2026-11-30: the header's link to connect an AI client, the card under the
 version's masthead offering a reader questions to ask it, and the footer's sentence about the
 script, which grew by 17 to say it also copies. No row of the table moved.
+
+108 bytes lighter on 2026-11-30, later the same day, when the card moved after the list of
+changes and dropped its second question, which would have wrapped to a second chip row. No row
+of the table moved.
 """
 
 
