@@ -12,7 +12,7 @@ from emendrix_service.db.tables import TableHit
 from emendrix_service.search.fake import FakeEmbedder
 from emendrix_service.search.query import search_provisions
 from emendrix_service.search.query_changes import search_changes
-from emendrix_service.search.resolve import Resolution, identifier, resolve
+from emendrix_service.search.resolve import Resolution, identifier, resolve, unread_note
 from emendrix_service.settings import ServiceSettings
 from tests.conftest import SITE_URL
 from tests.test_svc_search_query import indexed
@@ -66,7 +66,7 @@ async def test_svc_search_an_act_and_a_reference_name_a_provision(ready: Db) -> 
     assert await provision(ready, "Annex 4 HOUSE RULES") == ("house-rules", "AN IV")
     found = await named(ready, "house rules art. 6a")
     assert found is not None
-    assert (found.resolved.label, found.units) == ("Article 6a", (("toy", "house-rules", "AR 6a"),))
+    assert (found.resolved.label, found.units) == ("Art. 6a", (("toy", "house-rules", "AR 6a"),))
 
 
 async def test_svc_search_a_bare_act_name_names_the_act(ready: Db) -> None:
@@ -91,8 +91,27 @@ async def test_svc_search_a_cas_number_in_a_table_names_its_provisions(ready: Db
     assert identifier("EC 200-001-8") == "ec:200-001-8"
 
 
+async def test_svc_search_a_deeper_reference_is_read_to_its_paragraph(ready: Db) -> None:
+    found = await named(ready, "house rules Article 6(1)(a)")
+    assert found is not None
+    assert (found.resolved.location, found.resolved.label, found.unread) == (
+        "AR 6 PA 1",
+        "Art. 6(1)",
+        "(a)",
+    )
+    assert found.units == (("toy", "house-rules", "AR 6"),)
+    deeper = await named(ready, "house rules 10(9)(a)(i)")
+    assert deeper is not None
+    assert (deeper.resolved.location, deeper.unread) == ("AR 10 PA 9", "(a)(i)")
+    whole = await named(ready, "house rules Article 6(1)")
+    assert whole is not None
+    assert (whole.resolved.location, whole.unread) == ("AR 6 PA 1", "")
+    assert unread_note(whole) is None
+    assert await named(ready, "house rules Article 6 bis") is None
+    assert await named(ready, "house rules Article (a)") is None
+
+
 async def test_svc_search_near_misses_resolve_to_nothing(ready: Db) -> None:
-    assert await named(ready, "house rules Article 6(1)(a)") is None
     assert await named(ready, "Tenancy Act Article 5") is None
     assert await named(ready, "bins go out 10 times a week") is None
     assert await named(ready, "Article 10") is None

@@ -1583,3 +1583,18 @@ Named rather than discovered later; the eval report's disagreement list is the l
   in both ranking halves and in what the query names outright; a sector no act carries finds
   nothing and is not refused. With no sector the rankings are unchanged, so no published search
   figure moved.
+
+- **Search names a provision the way the site's pages do, and a reference deeper than its
+  paragraph is read to the paragraph, since 2026-11-30.** Until that date every label on
+  `/search`, in `/search/v1/provisions` and `/search/v1/changes` and through the MCP tools
+  `search_provisions` and `search_changes` wrote `Article 6` or `Article 6(1)` and left anything
+  deeper as the raw code, `AR 3 PA 1 ALN 1 PO 41`, while every page of the site writes
+  `Art. 3(1)(1)(41)`. The `label` of a result and of `resolved` is now the site's label for the
+  same location, `Art. 6`, `Art. 6(1)`, `Annex VI part C`, held equal to the pipeline's by a
+  contract test over every location the fixtures carry; a reader that matched on `Article 6`
+  sees `Art. 6`. Account pages, the watch editor, mails, digests and feeds keep their own
+  `Article 6` wording, and the search measurement's probes are untouched, so no published search
+  figure moved. A query such as `MDR 10(9)(a)`, which resolved to nothing, now resolves to
+  `Art. 10(9)` with one note naming what was not read: the record spells a point below a
+  paragraph two ways, so the point is not mapped to one location and is never guessed. Only
+  parenthesised groups at the end of a reference are dropped; `MDR 10 bis` still names nothing.

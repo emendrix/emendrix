@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from emendrix_record.locations import human
+from emendrix_record.locations import site_label
 from emendrix_service import DISCLAIMER
 from emendrix_service.db import Db, Tx
 from emendrix_service.db import search_read_changes as read
@@ -43,7 +43,7 @@ from emendrix_service.search.query_rank import (
 )
 from emendrix_service.search.query_rows import ActFilter, ChangeDetail, ChangeDocHit
 from emendrix_service.search.query_urls import absolute, act_filter, authority, join_fragment
-from emendrix_service.search.resolve import Resolution, matches_act, resolve
+from emendrix_service.search.resolve import Resolution, matches_act, resolve, unread_note
 
 __all__ = ["change_ranking", "search_changes"]
 
@@ -127,7 +127,7 @@ def _hit(
         act=hit.act_key,
         act_label=detail.act_label or hit.act_key,
         location=hit.location,
-        label=human(hit.location),
+        label=site_label(hit.location),
         version=detail.version,
         in_force=detail.in_force,
         disputed=detail.disputed,
@@ -178,6 +178,9 @@ async def search_changes(
             resolution = None
         if resolution is not None and resolution.resolved.kind == "act":
             limited = (resolution.resolved.corpus, resolution.resolved.act or "")
+        unread = unread_note(resolution)
+        if unread is not None:
+            notes.append(unread)
         exact = await _exact(tx, resolution, limited, since, sector)
         keys = {entry.hit.key for entry in exact}
         ranked = [

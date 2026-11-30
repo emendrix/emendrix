@@ -12,7 +12,7 @@ from __future__ import annotations
 from datetime import date
 from typing import Final
 
-from emendrix_record.locations import human
+from emendrix_record.locations import site_label
 from emendrix_service import DISCLAIMER
 from emendrix_service.db import Db, Tx
 from emendrix_service.db import search_read as read
@@ -36,7 +36,7 @@ from emendrix_service.search.query_rank import (
 )
 from emendrix_service.search.query_rows import ActFilter, DocHit, Headline, NodeDetail
 from emendrix_service.search.query_urls import absolute, act_filter, authority
-from emendrix_service.search.resolve import Resolution, matches_act, resolve
+from emendrix_service.search.resolve import Resolution, matches_act, resolve, unread_note
 
 __all__ = [
     "DEFAULT_LIMIT",
@@ -131,7 +131,7 @@ def _hit(
         act_label=detail.act_label or hit.act_key,
         location=hit.location,
         unit=hit.unit,
-        label=human(hit.location),
+        label=site_label(hit.location),
         heading=detail.heading or detail.unit_heading,
         excerpt=excerpt or opening_excerpt(detail.opening),
         match=entry.match,
@@ -186,6 +186,9 @@ async def search_provisions(
             resolution = None
         if resolution is not None and resolution.resolved.kind == "act":
             limited = (resolution.resolved.corpus, resolution.resolved.act or "")
+        unread = unread_note(resolution)
+        if unread is not None:
+            notes.append(unread)
         exact = await _exact(tx, resolution, in_force_on)
         if resolution is not None and resolution.resolved.kind == "provision" and not exact:
             notes.append(f"the version searched holds no {resolution.resolved.label} of that act")

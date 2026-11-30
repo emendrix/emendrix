@@ -115,7 +115,7 @@ async def test_svc_search_page_a_query_gives_cards_with_both_links(
     assert response.status_code == 200
     assert_page_headers(response)
     body = main(response)
-    assert "Article 1, House Rules of Flat 3B" in body
+    assert "Art. 1, House Rules of Flat 3B" in body
     assert f'href="{SITE_URL}/acts/house-rules/"' in body
     assert 'href="doc:house-rules:v3#art_1"' in body
     assert "Quiet hours run from eleven at night." in body
@@ -183,7 +183,7 @@ async def test_svc_search_page_a_bad_date_is_said_and_not_applied(page: AsyncCli
     assert response.status_code == 200
     body = main(response)
     assert "The date was not read" in body
-    assert "Article 4" in body
+    assert "Art. 4" in body
 
 
 async def test_svc_search_page_shares_the_api_limit(

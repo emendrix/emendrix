@@ -96,7 +96,8 @@ async def test_svc_search_lists_one_hit_per_unit(ready: Db) -> None:
     rota = [hit for hit in answer.results if hit.unit == "AN I"]
     assert len(rota) == 1
     assert rota[0].location in {"AN I PT 1", "AN I PT 2"}
-    assert (rota[0].label, rota[0].heading) == (rota[0].location, "Rota")
+    label = {"AN I PT 1": "Annex I(1)", "AN I PT 2": "Annex I(2)"}[rota[0].location]
+    assert (rota[0].label, rota[0].heading) == (label, "Rota")
     assert rota[0].excerpt.startswith(("[…] ", "Kitchen", "Bathroom"))
 
 
@@ -176,7 +177,20 @@ async def test_svc_search_a_coordinate_is_listed_first_as_exact(ready: Db) -> No
     assert [hit.unit for hit in answer.results].count("AR 9") == 1
     missing = await search(ready, "house rules Article 77")
     assert missing.results == () or missing.results[0].match != "exact"
-    assert any("holds no Article 77" in note for note in missing.notes)
+    assert any("holds no Art. 77" in note for note in missing.notes)
+
+
+async def test_svc_search_a_deeper_reference_says_once_what_was_not_read(ready: Db) -> None:
+    answer = await search(ready, "house rules Article 9(1)(a)", FakeEmbedder())
+    assert answer.resolved is not None
+    assert (answer.resolved.location, answer.resolved.label) == ("AR 9 PA 1", "Art. 9(1)")
+    read_as = [note for note in answer.notes if note.startswith("Read as ")]
+    assert read_as == [
+        "Read as Art. 9(1) of House Rules of Flat 3B; “(a)” was not read, because a point "
+        "below a paragraph is written two ways in the record and is not guessed."
+    ]
+    plain = await search(ready, "house rules Article 9", FakeEmbedder())
+    assert not any(note.startswith("Read as ") for note in plain.notes)
 
 
 async def test_svc_search_every_url_is_absolute_and_none_is_a_search(ready: Db) -> None:

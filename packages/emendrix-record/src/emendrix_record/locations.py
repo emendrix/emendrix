@@ -1,4 +1,4 @@
-"""Canonical locations: containment, the few typed forms read as one, and a human form.
+"""Canonical locations: containment, the few typed forms read as one, and two human forms.
 
 A canonical location is `ROLE value` pairs joined by single spaces, a top-level unit first:
 `AR 5`, `AN III`, `AR 5 PA 1 ALN 1 PTA (bb)`. Everything here is a mechanical rule over that
@@ -9,6 +9,10 @@ spells coordinates in more than one order, `AR n PA m ALN k PTA (x)` and `AR n P
 (both found in the committed corpus on 2026-10-09), so `(1)(a)` has two canonical readings and
 choosing one would be a guess. A reader who wants a point names its paragraph, or types the
 canonical string.
+
+`human` writes the three shapes mails, feeds and account pages name (`Article 6`), and
+`site_label` writes any location the way every page of the site does (`Art. 6(1)(a)`), from a
+copy of the pipeline's code vocabulary, because this package cannot import the pipeline.
 """
 
 from __future__ import annotations
@@ -16,7 +20,7 @@ from __future__ import annotations
 import re
 from typing import Final
 
-__all__ = ["ANNEX_LIMIT", "human", "parse_location", "within"]
+__all__ = ["ANNEX_LIMIT", "human", "parse_location", "site_label", "within"]
 
 ANNEX_LIMIT: Final = 39
 """The largest annex number read in Arabic or Roman; a larger one is refused, not guessed at."""
@@ -100,3 +104,100 @@ def human(canonical: str) -> str:
             return f"Article {number}({paragraph})"
         case _:
             return canonical
+
+
+_KNOWN_CODES: Final = frozenset(
+    {
+        "AR",
+        "TIT",
+        "PRT",
+        "SCT",
+        "SECTION",
+        "SBS",
+        "PA",
+        "ALN",
+        "PTA",
+        "PO",
+        "PT",
+        "PTI",
+        "TIRE",
+        "FR",
+        "TXT",
+        "TEXT",
+        "TAB",
+        "TABL",
+        "COL",
+        "NOTE",
+        "FOOTNOTE",
+        "AN",
+        "APP",
+    }
+)
+"""Every code of the pipeline's vocabulary: a token is a code iff it is one of these."""
+
+_PARENTHESISED: Final = frozenset({"PA", "ALN", "PTA", "PO", "PT", "PTI", "TIRE", "FR"})
+"""Codes whose value is written in parentheses, `Art. 5(1)(bb)`; every other code is spelled."""
+
+_HUMAN_LABELS: Final[dict[str, str]] = {
+    "TIT": "title",
+    "PRT": "part",
+    "SCT": "section",
+    "SECTION": "section",
+    "SBS": "subsection",
+    "TXT": "text",
+    "TEXT": "text",
+    "TAB": "table",
+    "TABL": "table",
+    "COL": "column",
+    "NOTE": "note",
+    "FOOTNOTE": "footnote",
+    "AN": "annex",
+    "APP": "appendix",
+    "AR": "article",
+}
+
+
+def _segments(canonical: str) -> list[tuple[str, str | None]]:
+    """`(code, value)` pairs: the token after a code is its value unless it is itself a code."""
+    tokens = canonical.split()
+    segments: list[tuple[str, str | None]] = []
+    index = 0
+    while index < len(tokens):
+        code, value = tokens[index], None
+        if index + 1 < len(tokens) and tokens[index + 1] not in _KNOWN_CODES:
+            value = tokens[index + 1]
+            index += 1
+        segments.append((code, value))
+        index += 1
+    return segments
+
+
+def _head(code: str, value: str | None) -> str:
+    if code == "AR" and value is not None:
+        return f"Art. {value}"
+    reading = _HUMAN_LABELS.get(code)
+    if reading is None:
+        return code if value is None else f"{code} {value}"
+    label = reading.capitalize()
+    return label if value is None else f"{label} {value}"
+
+
+def _tail(code: str, value: str | None) -> str:
+    if code in _PARENTHESISED and value is not None:
+        return value if value.startswith("(") else f"({value})"
+    label = _HUMAN_LABELS.get(code, code)
+    return f" {label}" if value is None else f" {label} {value}"
+
+
+def site_label(canonical: str) -> str:
+    """The site's label for a canonical location, as every page of the site writes it.
+
+    `AR 6 PA 1` is `Art. 6(1)`, `AN VI PRT C` is `Annex VI part C`, a bare `AN` is `Annex`, and a
+    code with no reading keeps its spelling (`CONSID 61`). Held equal to the pipeline's by
+    `tests/output/test_record_contract.py`.
+    """
+    segments = _segments(canonical)
+    if not segments:
+        return canonical
+    (code, value), *tail = segments
+    return _head(code, value) + "".join(_tail(*segment) for segment in tail)

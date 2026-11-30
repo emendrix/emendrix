@@ -41,7 +41,7 @@ PROVISION_HIT = {
     "act_label": "House rules",
     "location": "AR 9",
     "unit": "AR 9",
-    "label": "Article 9",
+    "label": "Art. 9",
     "heading": "Quiet hours",
     "excerpt": "w001 w002 w003 […]",
     "match": "similar",

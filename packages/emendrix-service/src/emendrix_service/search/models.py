@@ -63,7 +63,9 @@ class Resolved(BaseModel):
     act: str | None = Field(description="The act's key; null for an identifier.")
     act_label: str | None = Field(description="The act's label; null for an identifier.")
     location: str | None = Field(description="The canonical location, for a provision.")
-    label: str | None = Field(description="The location in human form, for a provision.")
+    label: str | None = Field(
+        description="The location as the site writes it, `Art. 6(1)`, for a provision."
+    )
     identifier: str | None = Field(description="`cas:<n>` or `ec:<n>`, for an identifier.")
 
 
@@ -77,7 +79,7 @@ class ProvisionHit(BaseModel):
     act_label: str = Field(description="The act's label, or its key when no label is loaded.")
     location: str = Field(description="The canonical location of the document shown.")
     unit: str = Field(description="The top-level unit (article or annex) it belongs to.")
-    label: str = Field(description="`location` in human form, `Article 6` or `Annex IV`.")
+    label: str = Field(description="The location as the site writes it, `Art. 6` or `Annex IV`.")
     heading: str | None = Field(description="The node's heading, else its unit's, if any.")
     excerpt: str = Field(
         max_length=300,
@@ -110,7 +112,7 @@ class ChangeHit(BaseModel):
     act: str = Field(description="The act's key.")
     act_label: str = Field(description="The act's label, or its key when no label is loaded.")
     location: str = Field(description="The change's canonical location.")
-    label: str = Field(description="`location` in human form.")
+    label: str = Field(description="The location as the site writes it, `Art. 6` or `Annex IV`.")
     version: str = Field(description="The version the change produced.")
     in_force: date | None = Field(description="When the change entered into force, if known.")
     disputed: bool = Field(description="Whether the record marks the change disputed.")

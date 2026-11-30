@@ -90,7 +90,7 @@ async def test_svc_search_a_change_hit_leads_to_its_anchor_on_the_event_page(rea
     bare = next(hit for hit in hits if hit.act == "house-rules" and hit.version == "v3")
     assert bare.authority_url == "doc:house-rules:v3"
     assert {hit.match for hit in hits} == {"keyword"}
-    assert all(hit.label == "Article 4" and hit.text_args for hit in hits)
+    assert all(hit.label == "Art. 4" and hit.text_args for hit in hits)
 
 
 async def test_svc_search_a_deletion_has_no_text_to_fetch(ready: Db) -> None:
@@ -189,6 +189,18 @@ async def test_svc_search_changes_are_hybrid_and_a_coordinate_lists_its_changes_
     assert {hit.page_url for hit in changes(whole)}.isdisjoint(
         {hit.page_url for hit in changes(rest)}
     )
+
+
+async def test_svc_search_changes_a_deeper_reference_says_once_what_was_not_read(
+    ready: Db,
+) -> None:
+    answer = await search(ready, "house rules Article 9(1)(a)", FakeEmbedder())
+    assert answer.resolved is not None
+    assert answer.resolved.location == "AR 9 PA 1"
+    assert [note for note in answer.notes if note.startswith("Read as ")] == [
+        "Read as Art. 9(1) of House Rules of Flat 3B; “(a)” was not read, because a point "
+        "below a paragraph is written two ways in the record and is not guessed."
+    ]
 
 
 async def test_svc_search_sector_keeps_only_changes_to_acts_of_that_domain(ready: Db) -> None:

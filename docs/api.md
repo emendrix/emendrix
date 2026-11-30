@@ -380,13 +380,16 @@ whether, which or how anything changed.
 **A search answer** carries `query` (as searched: whitespace collapsed), `kind` (`provisions` or
 `changes`), `mode` (`hybrid`, or `keyword-only` when the embedding service did not answer, with a
 sentence in `notes` saying so), `resolved` (the act, provision or CAS or EC number the query named
-outright, answered first, else `null`), `results`, `next_cursor` (pass it as `cursor` for the next
-page; `null` at the end), `notes`, the disclaimer and `matches`: how many results the search kept
+outright, answered first, else `null`; a provision reference deeper than its paragraph,
+`MDR 10(9)(a)`, is answered at `Art. 10(9)` with one sentence in `notes` naming what was not
+read), `results`, `next_cursor` (pass it as `cursor` for the next page; `null` at the end),
+`notes`, the disclaimer and `matches`: how many results the search kept
 for the query, every page together, bounded by the 50 documents each ranking half returns, so it is
 the best N and never a total of everything that mentions the words. `sector` keeps only the acts
 whose watchlist domain (the `domain` the catalogue and `list_acts` give) is exactly that string; one
 no act carries finds nothing and is not refused. A provision result carries the act, its `location`
-and `unit`, a human `label`, the heading, an `excerpt` of at most 300 characters marked `[…]` where
+and `unit`, a `label` written the way the site's pages write that location (`Art. 6(1)`,
+`Annex IV`), the heading, an `excerpt` of at most 300 characters marked `[…]` where
 cut, `match` (`exact`, `keyword`, `similar` or `keyword+similar`), the version read and its date,
 `page_url` (the provision's page, else the act's), `authority_url` (EUR-Lex), how many recorded
 `changes` the unit has and the newest, `text_args`, the exact arguments that fetch its text, `marks`

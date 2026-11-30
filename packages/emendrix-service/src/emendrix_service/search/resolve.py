@@ -4,14 +4,17 @@ Three forms are read, and nothing else is guessed:
 
 - an act, named by its label, an alias or its key (case ignored), followed or preceded by a
   reference `parse_location` accepts: `MDR 10(9)`, `House rules Article 2`, `Annex IV 32017R0745`.
-  A reference that starts with a digit is read as an article (`10(9)` as `Article 10(9)`);
+  A reference that starts with a digit is read as an article (`10(9)` as `Article 10(9)`). A
+  reference deeper than that, `MDR 10(9)(a)`, is read to the deepest prefix `parse_location`
+  accepts by dropping parenthesised groups from its end, and what was dropped is kept as unread;
 - an act named alone;
 - a CAS or EC number, bare or after `CAS`/`EC`, that some loaded table row carries.
 
 The longest act name that opens the query is tried first, then the longest that closes it. An act
-followed by anything that is not a reference resolves to nothing, so `Article 6(1)(a)`, which
-`parse_location` refuses, never falls back to the act. Keyword search does not see coordinates
-(`AR 10` is not a word to the `english` configuration), which is why this runs first.
+followed by anything that is not a reference resolves to nothing, and nothing but a trailing
+parenthesised group is ever dropped, so `Article 6 bis` never falls back to the act. Keyword
+search does not see coordinates (`AR 10` is not a word to the `english` configuration), which is
+why this runs first.
 """
 
 from __future__ import annotations
@@ -21,18 +24,27 @@ from typing import Final
 
 from pydantic import BaseModel, ConfigDict
 
-from emendrix_record.locations import human, parse_location
+from emendrix_record.locations import parse_location, site_label
 from emendrix_service.db import Tx
 from emendrix_service.db import search_read as read
 from emendrix_service.search.models import Resolved
 from emendrix_service.search.query_rows import ActFilter, ActName, ChangeKey, UnitKey
 
-__all__ = ["Resolution", "act_named", "identifier", "matches_act", "resolve", "unit_of"]
+__all__ = [
+    "Resolution",
+    "act_named",
+    "identifier",
+    "matches_act",
+    "resolve",
+    "unit_of",
+    "unread_note",
+]
 
 _FROZEN = ConfigDict(frozen=True)
 
 CAS: Final = re.compile(r"(?:cas[\s:]*)?(\d{2,7}-\d{2}-\d)", re.IGNORECASE)
 EC: Final = re.compile(r"(?:ec[\s:]*)?(\d{3}-\d{3}-\d)", re.IGNORECASE)
+_LAST_GROUP: Final = re.compile(r"\([^()]+\)$")
 
 
 class Resolution(BaseModel):
@@ -47,6 +59,8 @@ class Resolution(BaseModel):
     """The node to show, for a provision; the unit itself otherwise."""
     changes: tuple[ChangeKey, ...] = ()
     """The changes an identifier names."""
+    unread: str = ""
+    """The parenthesised groups dropped from the end of a provision reference to read it."""
 
 
 def unit_of(location: str) -> str:
@@ -85,8 +99,22 @@ def _split(query: str, acts: tuple[ActName, ...]) -> tuple[ActName, str] | None:
     return None
 
 
-def _reference(rest: str) -> str | None:
-    return parse_location(f"Article {rest}" if rest[:1].isdigit() else rest)
+def _reference(rest: str) -> tuple[str, str] | None:
+    """The canonical location `rest` names, and the trailing groups dropped to read it.
+
+    A point below a paragraph is spelled two ways in the record, so it is never mapped to one;
+    the reference is read to its paragraph instead, and only a trailing `(…)` is ever dropped.
+    """
+    reference = f"Article {rest}" if rest[:1].isdigit() else rest
+    dropped = ""
+    while True:
+        location = parse_location(reference)
+        if location is not None:
+            return location, dropped
+        group = _LAST_GROUP.search(reference)
+        if group is None:
+            return None
+        reference, dropped = reference[: group.start()], group.group() + dropped
 
 
 def act_named(act: ActFilter, acts: tuple[ActName, ...]) -> ActName | None:
@@ -114,7 +142,7 @@ def _act(act: ActName, location: str | None) -> Resolved:
         act=act.act_key,
         act_label=act.label,
         location=location,
-        label=None if location is None else human(location),
+        label=None if location is None else site_label(location),
         identifier=None,
     )
 
@@ -149,8 +177,23 @@ async def resolve(tx: Tx, query: str, *, act: ActFilter | None = None) -> Resolu
     found, rest = split
     if not rest:
         return Resolution(resolved=_act(found, None))
-    location = _reference(rest)
-    if location is None:
+    reference = _reference(rest)
+    if reference is None:
         return None
+    location, unread = reference
     unit = (found.corpus, found.act_key, unit_of(location))
-    return Resolution(resolved=_act(found, location), units=(unit,), location=location)
+    return Resolution(
+        resolved=_act(found, location), units=(unit,), location=location, unread=unread
+    )
+
+
+def unread_note(resolution: Resolution | None) -> str | None:
+    """The one note saying what of a provision reference was not read, when anything was not."""
+    if resolution is None or not resolution.unread:
+        return None
+    found = resolution.resolved
+    return (
+        f"Read as {found.label} of {found.act_label}; “{resolution.unread}” was not "
+        "read, because a point below a paragraph is written two ways in the record and is not "
+        "guessed."
+    )

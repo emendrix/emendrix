@@ -83,9 +83,13 @@ the embedder to read whole:
    accepts (`MDR 10(9)`, `MDR Article 10(9)`, `Annex IV 32017R0745`; a reference starting with a
    digit is read as an article), which resolves to that node of the version searched; an act
    named alone; and a CAS or EC number, bare or after `CAS` or `EC`, that some loaded table row
-   carries, which resolves to the provisions and changes listing it. The keyword half cannot see a
-   coordinate (`AR 10` is not a word to the text-search configuration), which is why this runs
-   first.
+   carries, which resolves to the provisions and changes listing it. A reference deeper than the
+   parser reads, `MDR 10(9)(a)`, is read to the deepest prefix it does read, `Art. 10(9)`, by
+   dropping parenthesised groups from its end and nothing else, and one note names what was not
+   read: the record spells a point below a paragraph two ways (`AR n PA m ALN k PTA (x)` and
+   `AR n PA m PTA (x)`), so mapping it to one location would be a guess. `MDR 10 bis` still
+   resolves to nothing. The keyword half cannot see a coordinate (`AR 10` is not a word to the
+   text-search configuration), which is why this runs first.
 2. **The keyword half**: `websearch_to_tsquery('english', q)` over the documents' text and, for
    provisions, their headings at twice the weight, ranked by `ts_rank_cd`, the best 50.
 3. **The semantic half**: the query embedded as a search query, the 50 documents nearest by
@@ -109,15 +113,17 @@ that does not answer, `mode` is `keyword-only` and `notes` says so; on the page 
 "Keyword results only: the wording-similarity half of search did not answer, so these results
 rest on the words of your query alone."
 
-**What a result shows.** A coordinate and its human label, the heading, an excerpt of at most 300
-characters of comparison text (one sentence where one can be cut, `[…]` where cut), why it
-matched, the history the record holds ("changed 3 times, last 2025-01-10"), the version read and
-its date, and two links: the provision's page on the site, or the act's page for a provision no
-change has touched, and EUR-Lex at the unit. `text_args` are the exact arguments that fetch the
-provision's text. Every address is absolute and none is a search address. `disputed` is true
-when any stored change to the provision's unit is marked disputed, as the record stores it; the
-search decides nothing about it. `marks` says where the query's words sit in a keyword excerpt,
-as half-open offsets counted in Unicode code points, read from a second `ts_headline` of the same
+**What a result shows.** A coordinate and its label, written the way every page of the site
+writes that location (`Art. 10(9)`, `Art. 3(1)(1)(41)`, `Annex VI part C`; account pages and mails
+keep their own `Article 10(9)`), the heading, an excerpt of at most 300 characters of comparison
+text (one sentence where one can be cut, `[…]` where cut), why it matched, the history the
+record holds ("changed 3 times, last 2025-01-10"), the version read and its date, and two links:
+the provision's page on the site, or the act's page for a provision no change has touched, and
+EUR-Lex at the unit. `text_args` are the exact arguments that fetch the provision's text. Every
+address is absolute and none is a search address. `disputed` is true when any stored change to
+the provision's unit is marked disputed, as the record stores it; the search decides nothing
+about it. `marks` says where the query's words sit in a keyword excerpt, as half-open offsets
+counted in Unicode code points, read from a second `ts_headline` of the same
 fragment with control characters as its selectors, so the page can mark the words without
 parsing the excerpt; an excerpt not cut around the words (an `exact` or a `similar` result, or
 the opening of a text) has none.

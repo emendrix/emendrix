@@ -3,7 +3,8 @@
 Every reader beside the pipeline (the MCP server among them) reads through that member, which
 cannot import `emendrix`, so it carries its own models of the index, the catalogue, the
 substance files and one payload, its own copy of the disclaimer, of the dispute-reason
-sentences, of the anchor rule and of the check-digit rules a typed number is read by. This
+sentences, of the anchor rule, of the site's location labels and of the check-digit rules a
+typed number is read by. This
 module and `test_record_fixture.py` are the only places that import both, and this one holds
 every copy to its original, and the tools `docs/api.md` and the `/api/` page list to the ones
 the MCP server registers. The MCP server's mirrors of the search service's answers are held to
@@ -33,6 +34,10 @@ from test_register import toy_snapshot
 
 import emendrix
 import emendrix_record
+from emendrix.core import location as pipeline_location
+from emendrix.core.location import ProvisionLocation
+from emendrix.core.location_codes import LocationCode
+from emendrix.eu.modmeta import parse_branch_modifications
 from emendrix.eu.substances import read_identifier
 from emendrix.graph.report import EmittedChange
 from emendrix.output import ChangelogEntry, Register, register_for, render_register
@@ -44,7 +49,7 @@ from emendrix.site_.urls import change_anchor, entry_anchors
 from emendrix_mcp import search_models as mcp_search
 from emendrix_mcp import tools_text
 from emendrix_mcp.server import build_server
-from emendrix_record import links
+from emendrix_record import links, locations
 from emendrix_record import models as read
 from emendrix_record import payload as payload_models
 from emendrix_record import substances as substance_models
@@ -58,6 +63,7 @@ REPO = Path(__file__).resolve().parents[2]
 FIXTURES = REPO / "packages" / "emendrix-record" / "tests" / "fixtures"
 SUBSTANCE_FILES = FIXTURES.parent / "substances"
 TABLES = REPO / "tests" / "fixtures" / "eu" / "tables"
+BRANCHES = TABLES.parent
 
 Schema = dict[str, Any]
 
@@ -344,6 +350,46 @@ def test_links_match_the_site() -> None:
             links.change_anchor("v2", "AR 5", refused)
         with pytest.raises(ValueError):
             change_anchor("v2", "AR 5", refused)
+
+
+EDGE_LOCATIONS = (
+    "AN",
+    "AN IX ALN",
+    "AR 5 PA 1 ALN 1 PTA (bb)",
+    "AR 5 PA 1 PTA bb",
+    "AR 3 .20 PO B)",
+    "CONSID 61",
+    "AR 6 PA 1 CONSID 2",
+    "PA 1",
+    "TIT",
+    "AR",
+)
+"""Forms no fixture need carry: a bare head, a valueless tail, a value with and without its
+parentheses, a stray token and a code outside the vocabulary, at the head and in the tail."""
+
+
+def test_the_record_writes_every_location_the_way_the_site_does() -> None:
+    """`site_label` is `ProvisionLocation.human` for every location the fixtures carry."""
+    assert {code.value for code in LocationCode} == locations._KNOWN_CODES
+    assert {code.value for code in pipeline_location._PARENTHESISED} == locations._PARENTHESISED
+    assert {
+        code.value: label for code, label in pipeline_location._HUMAN_LABELS.items()
+    } == locations._HUMAN_LABELS
+    entries = [
+        ChangelogEntry.model_validate_json(path.read_bytes())
+        for path in _documents("*/*/changes/*.json")
+    ]
+    found = {change.change.location.canonical for entry in entries for change in entry.changes}
+    branches = sorted(BRANCHES.glob("celex_*.branch.xml"))
+    assert branches
+    for branch in branches:
+        records = parse_branch_modifications(branch.read_bytes()).records
+        found |= {record.location.canonical for record in records}
+    assert len(found) > 400
+    for canonical in sorted(found | set(EDGE_LOCATIONS)):
+        assert locations.site_label(canonical) == ProvisionLocation.parse(canonical).human, (
+            canonical
+        )
 
 
 def _registered() -> list[str]:

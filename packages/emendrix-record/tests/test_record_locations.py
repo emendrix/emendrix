@@ -1,10 +1,10 @@
-"""Canonical-location containment, the typed forms read as a location, and the human form."""
+"""Canonical-location containment, the typed forms read as a location, and both human forms."""
 
 from __future__ import annotations
 
 import pytest
 
-from emendrix_record.locations import ANNEX_LIMIT, human, parse_location, within
+from emendrix_record.locations import ANNEX_LIMIT, human, parse_location, site_label, within
 
 
 @pytest.mark.parametrize(
@@ -104,3 +104,32 @@ def test_the_human_form_reads_back_as_the_same_location(canonical: str, spelled:
 )
 def test_any_other_location_is_shown_as_it_is(canonical: str) -> None:
     assert human(canonical) == canonical
+
+
+@pytest.mark.parametrize(
+    ("canonical", "label"),
+    [
+        ("AR 5 PA 1 PTA (bb)", "Art. 5(1)(bb)"),
+        ("AN III", "Annex III"),
+        ("AN VI PRT C SCT 6.6.2", "Annex VI part C section 6.6.2"),
+        ("AR 65 TXT", "Art. 65 text"),
+        ("TIS IV", "TIS IV"),
+        ("AN", "Annex"),
+        ("TIT", "Title"),
+        ("TIT XI", "Title XI"),
+        ("PRT I", "Part I"),
+        ("AR", "Article"),
+        ("CHA 1", "CHA 1"),
+        ("PA 1", "PA 1"),
+        ("AN IX ALN", "Annex IX ALN"),
+        ("AR 3 PA 1 ALN 1 PO 41", "Art. 3(1)(1)(41)"),
+        ("AR 6 PA 1 CONSID 2", "Art. 6(1) CONSID 2"),
+    ],
+)
+def test_the_site_label_is_the_sites_form(canonical: str, label: str) -> None:
+    assert site_label(canonical) == label
+
+
+@pytest.mark.parametrize("canonical", ["AR 6", "AR 6a", "AR 6 PA 1", "AN IV"])
+def test_the_site_label_reads_back_as_the_same_location(canonical: str) -> None:
+    assert parse_location(site_label(canonical)) == canonical

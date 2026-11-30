@@ -45,7 +45,7 @@ def provision(**changed: object) -> ProvisionHit:
         "act_label": "MDR",
         "location": "AR 10 PA 9",
         "unit": "AR 10",
-        "label": "Article 10(9)",
+        "label": "Art. 10(9)",
         "heading": "General obligations of manufacturers",
         "excerpt": "Manufacturers shall have a quality management system.",
         "match": "keyword",
@@ -67,7 +67,7 @@ def change(**changed: object) -> ChangeHit:
         "act": "32017R0745",
         "act_label": "MDR",
         "location": "AR 10",
-        "label": "Article 10",
+        "label": "Art. 10",
         "version": "v3",
         "in_force": date(2025, 1, 10),
         "disputed": True,
@@ -143,7 +143,7 @@ def test_svc_search_page_context_a_provision_card() -> None:
     context = page_context(query(), answer((provision(),)), ACTS, ())
     (card,) = cards(context)
     assert card == Card(
-        title="Article 10(9), MDR",
+        title="Art. 10(9), MDR",
         heading="General obligations of manufacturers",
         excerpt="Manufacturers shall have a quality management system.",
         match="keyword",
@@ -215,11 +215,11 @@ def test_svc_search_page_context_resolved_lines() -> None:
         act="32017R0745",
         act_label="MDR",
         location="AR 10 PA 9",
-        label="Article 10(9)",
+        label="Art. 10(9)",
         identifier=None,
     )
     found = answer((provision(match="exact"),)).model_copy(update={"resolved": named})
-    assert resolved_line(found) == "Your query names Article 10(9) of MDR; it is listed first."
+    assert resolved_line(found) == "Your query names Art. 10(9) of MDR; it is listed first."
     assert resolved_line(answer((provision(),))) is None
 
 
