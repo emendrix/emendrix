@@ -9,12 +9,15 @@ The app runs over the fixture store and the record fixture, indexed with the fak
 from __future__ import annotations
 
 import re
+import shutil
 from collections.abc import AsyncIterator, Callable
 from contextlib import AbstractAsyncContextManager, asynccontextmanager
+from pathlib import Path
 from typing import Final
 
 import pytest
 from httpx import ASGITransport, AsyncClient, Response
+from markupsafe import escape
 
 from emendrix_service.app import create_search_app
 from emendrix_service.clock import FixedClock
@@ -22,7 +25,7 @@ from emendrix_service.db import Db
 from emendrix_service.search.embedder import Embedder
 from emendrix_service.search.fake import FailingEmbedder, FakeEmbedder
 from emendrix_service.search.models import SIMILARITY_NOTE
-from emendrix_service.search.page import KEYWORD_ONLY
+from emendrix_service.search.page import KEYWORD_ONLY, TWIN_LINE
 from emendrix_service.search.routes import PER_MINUTE
 from emendrix_service.settings import ServiceSettings
 from emendrix_service.web.security import CONTENT_SECURITY_POLICY
@@ -32,6 +35,7 @@ from tests.test_svc_search_routes import CLIENT_HEADER
 from tests.test_svc_search_routes import http as http
 from tests.test_svc_search_routes import ready as ready
 from tests.test_svc_search_routes import search_app as search_app
+from tests.test_svc_search_twins import write_map
 
 pytestmark = pytest.mark.anyio
 
@@ -316,3 +320,38 @@ async def test_svc_search_page_shares_the_api_limit(
     assert "Too many searches" in main(refused) and '<div class="notice">' in main(refused)
     assert api.status_code == 429
     assert await logged(ready) == []
+
+
+async def test_svc_search_page_groups_a_published_twin_under_the_higher_ranked_row(
+    opened: ServiceSettings, clock: FixedClock, ready: Db, tmp_path: Path
+) -> None:
+    assert opened.shell is not None
+    shell = tmp_path / opened.shell.name
+    shutil.copyfile(opened.shell, shell)
+    write_map(tmp_path)
+    app = create_search_app(
+        opened.model_copy(update={"shell": shell}), clock=clock, embedder=FakeEmbedder(), db=ready
+    )
+    transport = ASGITransport(app=app)
+    async with (
+        app.router.lifespan_context(app),
+        AsyncClient(transport=transport, base_url=SITE_URL) as client,
+    ):
+        body = main(await client.get("/search", params={"q": "eleven"}))
+    rows = hits(body)
+    assert "Best 6 provisions for “eleven”" in body and "Results 1\u20136 of the best 6" in body
+    assert len(rows) == 5
+    assert rows[0].count('<p class="twin">') == 1
+    assert (
+        '<p class="twin">Textually similar: '
+        f'<a href="{SITE_URL}/acts/garden-rules/">Art. 1, Garden Rules of Flat 3B</a></p>'
+    ) in rows[0]
+    assert not any("Hedges" in row for row in rows)
+    assert body.count("Textually similar") == 2 and str(escape(TWIN_LINE)) in body
+    assert "equivalent" not in body.lower() and "same effect" not in body.lower()
+
+
+async def test_svc_search_page_without_twin_maps_lists_every_row(page: AsyncClient) -> None:
+    body = main(await page.get("/search", params={"q": "eleven"}))
+    assert len(hits(body)) == 6 and 'class="twin"' not in body
+    assert str(escape(TWIN_LINE)) not in body

@@ -176,6 +176,21 @@ paragraph is the one in-page link). From the top:
   read is the one the newest change produced; it never prints a version identifier. Tags: "≈
   similar" on a similarity match only, "sources differ" on a disputed provision or change, and a
   change's kind (Inserted, Modified, Deleted, Renumbered, Deferred).
+- **Textually similar units together.** When two provision results on one page are a published
+  twin pair, the lower-ranked one is not listed as a row of its own but as a line under the
+  higher-ranked one, "Textually similar: Art. 40, IVDR", linking its page. "Textually similar"
+  means the two units share most of their words by the twin map's measure, and the similarity
+  paragraph then says it says nothing about whether they mean the same. Only results on a
+  unit's own node are paired, by `(corpus, act, unit)`, never by label, since twins are often
+  numbered apart; a hit below a unit, and every change result, stays a row of its own, and a
+  result joins only a row it is itself paired with. This is presentation only: the ranking,
+  `matches`, the header, the pager's "Results a–b" (which counts ranked positions, so a page
+  with a grouped result shows fewer rows than its span), the API and the MCP server are
+  unchanged, and nothing is grouped across pages. The maps are read from the `api/v1/twins/` of
+  the built site whose `account-shell.html` the page fills (`EMENDRIX_SERVICE_SHELL`), once,
+  and again whenever a file there changes; so grouping needs that site to include
+  `api/v1/twins/`. Without a shell, or without maps, the rows are simply not grouped, and an
+  unreadable map is skipped and named once in the log.
 - **The header and the pager.** "Best 47 provisions for “q”" counts `matches`; the pager is a
   form of two buttons around "Results 1–10 of the best 47", and the last of several pages says it
   is every match the search keeps. The sentence on what a similarity match means appears once, at

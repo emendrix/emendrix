@@ -77,7 +77,7 @@
 </form>
 {% if pager.last_line %}<p class="facts">{{ pager.last_line }}</p>
 {% endif %}
-<p class="facts" id="about-similar">{{ similar_line }}</p>
+<p class="facts" id="about-similar">{{ similar_line }}{% if any_twins %} {{ twin_line }}{% endif %}</p>
 <p class="facts">The same search for programs and assistants: <a href="/api/">the API and MCP server</a>.</p>
 {% else %}
 <h2>Nothing matched</h2>

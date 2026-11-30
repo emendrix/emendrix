@@ -1612,3 +1612,11 @@ Named rather than discovered later; the eval report's disagreement list is the l
   no substance example is offered, because the page does not read the record's numbers. A
   history line dates only the version the newest change produced, so a provision changed again
   after the version read says how often but not when.
+- **The search page shows a textually similar unit under the result it pairs with, since
+  2026-11-30.** When two provision results on one page are a pair of a published twin map, such
+  as MDR Art. 44 and IVDR Art. 40, the lower-ranked one is a "Textually similar" line under the
+  higher-ranked one rather than a row of its own. The ranking, the count, the pager's span, the
+  API and the MCP server do not move, so a page can show fewer rows than "Results 1–10" counts.
+  Only results on a unit's own node are paired; a hit below a unit and every change result stay
+  apart, and nothing is grouped across pages. The maps are read from the site whose shell the
+  page fills, so a deployment whose shell's site lacks `api/v1/twins/` groups nothing.

@@ -22,8 +22,10 @@ from emendrix_service.search.models import (
 from emendrix_service.search.page import (
     BAD_DATE,
     KEYWORD_ONLY,
+    TWIN_LINE,
     ActChoice,
     PageQuery,
+    Pager,
     act_choices,
     nothing_line,
     page_context,
@@ -37,9 +39,11 @@ from emendrix_service.search.page_rows import (
     change_row,
     date_words,
     excerpt_markup,
+    group_twins,
     provision_row,
 )
 from emendrix_service.search.page_ways import Named, doors, named_card, sectors, try_instead
+from emendrix_service.search.twins import TwinIndex, UnitKey
 from emendrix_service.watch.views import ActView, ProvisionView
 
 SITE = "https://example.org"
@@ -456,3 +460,57 @@ def test_svc_search_page_context_ways_in_are_read_off_the_record() -> None:
     assert act_choices(SITE, roster[:1]) == (
         ActChoice(value="eu/b", label="Beta", url=f"{SITE}/acts/b/", domain="Health"),
     )
+
+
+MDR_44: UnitKey = ("eu", "32017R0745", "AR 44")
+IVDR_40: UnitKey = ("eu", "32017R0746", "AR 40")
+PAIRED = TwinIndex(twins={MDR_44: frozenset({IVDR_40}), IVDR_40: frozenset({MDR_44})})
+
+
+def unit_hit(key: UnitKey, label: str, location: str | None = None) -> ProvisionHit:
+    corpus, act, unit = key
+    return provision(
+        corpus=corpus,
+        act=act,
+        act_label="IVDR" if act == "32017R0746" else "MDR",
+        location=location or unit,
+        unit=unit,
+        label=label,
+        page_url=f"{SITE}/acts/{act}/{unit.lower().replace(' ', '-')}/",
+    )
+
+
+def test_svc_search_page_context_group_twins_keeps_the_first_and_lines_the_second() -> None:
+    other = provision_row(unit_hit(("eu", "32017R0745", "AR 10"), "Art. 10"))
+    first = provision_row(unit_hit(MDR_44, "Art. 44"))
+    twin = provision_row(unit_hit(IVDR_40, "Art. 40"))
+    last = provision_row(unit_hit(("eu", "32017R0746", "AR 5"), "Art. 5"))
+    grouped = group_twins((other, twin, first, last), PAIRED)
+    assert [row.label for row in grouped] == ["Art. 10", "Art. 40", "Art. 5"]
+    assert grouped[0] == other and grouped[2] == last
+    assert [(line.label, line.caption, line.page_url) for line in grouped[1].twins] == [
+        ("Art. 44", "MDR", f"{SITE}/acts/32017R0745/ar-44/")
+    ]
+    assert group_twins((other, first, last), PAIRED) == (other, first, last)
+    assert group_twins((first, twin), TwinIndex()) == (first, twin)
+
+
+def test_svc_search_page_context_group_twins_leaves_sub_node_hits_apart() -> None:
+    first = provision_row(unit_hit(MDR_44, "Art. 44(1)", location="AR 44 PA 1"))
+    twin = provision_row(unit_hit(IVDR_40, "Art. 40"))
+    assert group_twins((first, twin), PAIRED) == (first, twin)
+    assert group_twins((twin, first), PAIRED) == (twin, first)
+
+
+def test_svc_search_page_context_twins_move_no_count() -> None:
+    hits = (unit_hit(MDR_44, "Art. 44"), unit_hit(IVDR_40, "Art. 40"))
+    built = page_context(
+        query(), answer(hits), acts=ACTS, sectors=(), doors=(), site_url=SITE, twins=PAIRED
+    )
+    assert len(rows(built)) == 1 and rows(built)[0].twins
+    assert built["header"] == "Best 2 provisions for “obligations”"
+    pages = built["pager"]
+    assert isinstance(pages, Pager) and pages.span == "Results 1\u20132 of the best 2"
+    assert built["any_twins"] is True and built["twin_line"] == TWIN_LINE
+    assert "equivalent" not in TWIN_LINE and "same effect" not in TWIN_LINE
+    assert len(rows(context(query(), answer(hits)))) == 2

@@ -17,6 +17,7 @@ from markupsafe import Markup, escape
 from pydantic import BaseModel, ConfigDict, Field
 
 from emendrix_service.search.models import ChangeHit, ProvisionHit
+from emendrix_service.search.twins import TwinIndex
 
 __all__ = [
     "DIFFER_TAG",
@@ -25,10 +26,12 @@ __all__ = [
     "SIMILAR_TAG",
     "Row",
     "Tag",
+    "TwinLine",
     "change_facts",
     "change_row",
     "date_words",
     "excerpt_markup",
+    "group_twins",
     "provision_facts",
     "provision_row",
     "row_for",
@@ -67,6 +70,16 @@ Tag = tuple[str, str]
 """A tag's classes and its words."""
 
 
+class TwinLine(BaseModel):
+    """A textually similar unit grouped under a higher-ranked row: its label, act and page."""
+
+    model_config = ConfigDict(frozen=True)
+
+    label: str = Field(description="The location as the site writes it.")
+    caption: str = Field(description="The act's label.")
+    page_url: str = Field(description="The Emendrix page it links.")
+
+
 class Row(BaseModel):
     """One result as the page shows it; `excerpt_html` is built from escaped slices only."""
 
@@ -87,6 +100,8 @@ class Row(BaseModel):
     page_text: str = Field(description="Words of a second link to that page; '' for none.")
     authority_url: str = Field(description="The authority's text; '' when unknown.")
     unit_key: tuple[str, str, str] = Field(description="`(corpus, act, location)`.")
+    whole_unit: bool = Field(default=False, description="A provision hit on its unit's own node.")
+    twins: tuple[TwinLine, ...] = Field(default=(), description="Textually similar units grouped.")
 
 
 def date_words(day: date) -> str:
@@ -159,6 +174,7 @@ def provision_row(hit: ProvisionHit) -> Row:
         page_text="",
         authority_url=hit.authority_url,
         unit_key=(hit.corpus, hit.act, hit.location),
+        whole_unit=hit.location == hit.unit,
     )
 
 
@@ -186,3 +202,28 @@ def change_row(hit: ChangeHit) -> Row:
 def row_for(hit: ProvisionHit | ChangeHit) -> Row:
     """The row of either kind of result."""
     return provision_row(hit) if isinstance(hit, ProvisionHit) else change_row(hit)
+
+
+def group_twins(rows: Sequence[Row], index: TwinIndex) -> tuple[Row, ...]:
+    """`rows` with each twin of an earlier row moved under that row, the rest in rank order.
+
+    Only provision rows on a unit's own node are compared, by `(corpus, act, unit)`: a hit
+    below a unit is not its unit, and a change pairs nothing the maps publish. A row joins the
+    highest-ranked row it is a twin of that is itself listed, so no line names a pair the maps
+    do not hold.
+    """
+    kept: list[Row] = []
+    listed: dict[tuple[str, str, str], int] = {}
+    for row in rows:
+        host = None
+        if row.kind == "provision" and row.whole_unit:
+            hosts = [listed[twin] for twin in index.of(row.unit_key) if twin in listed]
+            host = min(hosts) if hosts else None
+        if host is None:
+            if row.kind == "provision" and row.whole_unit:
+                listed.setdefault(row.unit_key, len(kept))
+            kept.append(row)
+            continue
+        line = TwinLine(label=row.label, caption=row.caption, page_url=row.page_url)
+        kept[host] = kept[host].model_copy(update={"twins": (*kept[host].twins, line)})
+    return tuple(kept)

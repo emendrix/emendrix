@@ -3,9 +3,10 @@
 Closed until `search_page_open`: before that the address answers the site's not-found page.
 Open, it counts against the same per-address window as the API, searches when given a query,
 logs that query with the surface `site`, and otherwise shows the ways in: example queries read
-off the record, the sectors of the act index, and the API. Every answer of the open page asks
-not to be indexed but to be followed, through the header, because the page's head is the site's
-shell and is not the service's to add a meta tag to.
+off the record, the sectors of the act index, and the API. Rows that a published twin map pairs
+are grouped, read from the `api/v1/twins/` of the site whose shell the page fills. Every answer
+of the open page asks not to be indexed but to be followed, through the header, because the
+page's head is the site's shell and is not the service's to add a meta tag to.
 """
 
 from __future__ import annotations
@@ -26,6 +27,7 @@ from emendrix_service.search.page_ways import Door, doors, sectors
 from emendrix_service.search.query import search_provisions
 from emendrix_service.search.query_changes import search_changes
 from emendrix_service.search.routes import WINDOW_SECONDS, within_limit
+from emendrix_service.search.twins import TwinIndex, TwinSource
 from emendrix_service.web.templating import FOOTER, READER, render_page
 
 __all__ = ["FOOTER_NOTE", "PAGE_ROBOTS", "router", "search_page"]
@@ -60,6 +62,17 @@ def _page(
     if robots:
         response.headers["X-Robots-Tag"] = PAGE_ROBOTS
     return response
+
+
+def _twins(request: Request) -> TwinIndex:
+    """The twin maps of the site whose shell the page fills, its source made on first use."""
+    state = request.app.state
+    source: TwinSource | None = getattr(state, "twin_source", None)
+    if source is None:
+        shell = state.settings.shell
+        source = TwinSource(shell.parent if shell is not None else None)
+        state.twin_source = source
+    return source.get()
 
 
 async def _answer(
@@ -157,5 +170,6 @@ async def search_page(
             sectors=sectors(state.settings.site_url, roster),
             doors=ways,
             site_url=state.settings.site_url,
+            twins=_twins(request) if answer is not None and len(answer.results) > 1 else None,
         ),
     )

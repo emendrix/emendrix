@@ -27,7 +27,7 @@ from emendrix_service.search.page_query import (
     read_query,
     refine_summary,
 )
-from emendrix_service.search.page_rows import SIMILAR_TAG, Row, date_words, row_for
+from emendrix_service.search.page_rows import SIMILAR_TAG, Row, date_words, group_twins, row_for
 from emendrix_service.search.page_ways import (
     Door,
     Named,
@@ -37,12 +37,14 @@ from emendrix_service.search.page_ways import (
     unread_line,
 )
 from emendrix_service.search.query import DEFAULT_LIMIT
+from emendrix_service.search.twins import TwinIndex
 
 __all__ = [
     "BAD_DATE",
     "KEYWORD_ONLY",
     "PAGE_PATH",
     "SIMILAR_LINE",
+    "TWIN_LINE",
     "ActChoice",
     "PageQuery",
     "Pager",
@@ -61,6 +63,11 @@ KEYWORD_ONLY: Final = (
 )
 SIMILAR_LINE: Final = f"A result marked ≈ similar is a {SIMILARITY_NOTE}."
 """The one sentence on similarity, at the foot of the results."""
+TWIN_LINE: Final = (
+    "\u201cTextually similar\u201d means two acts' provisions share most of their words; it says "
+    "nothing about whether they mean the same."
+)
+"""Said beside the similarity sentence when a row has a textually similar unit under it."""
 
 
 class Pager(BaseModel):
@@ -128,8 +135,13 @@ def page_context(
     sectors: Sequence[Sector],
     doors: Sequence[Door],
     site_url: str,
+    twins: TwinIndex | None = None,
 ) -> dict[str, object]:
-    """Everything the page template reads, every key present in every state."""
+    """Everything the page template reads, every key present in every state.
+
+    Twins are grouped after the named card is lifted out and only within this page's rows, so
+    the ranking, `matches` and the pager's span are the engine's, untouched.
+    """
     rows: tuple[Row, ...] = ()
     named: Named | None = None
     unread: str | None = None
@@ -138,6 +150,8 @@ def page_context(
         named, rows = named_card(
             query, answer, tuple(row_for(hit) for hit in answer.results), acts, site_url
         )
+        if twins is not None:
+            rows = group_twins(rows, twins)
     found = answer is not None and bool(answer.results)
     filtered = query.act is not None or query.sector is not None or query.since is not None
     return {
@@ -166,6 +180,8 @@ def page_context(
         "header": results_header(answer) if answer is not None and found else "",
         "any_similar": any(SIMILAR_TAG in row.tags for row in rows),
         "similar_line": SIMILAR_LINE,
+        "any_twins": any(row.twins for row in rows),
+        "twin_line": TWIN_LINE,
         "pager": pager(query, answer) if answer is not None and found else None,
         "try_instead": try_instead(query) if answer is not None and not found else (),
         "nothing_line": nothing_line(query, acts) if answer is not None and not found else "",
