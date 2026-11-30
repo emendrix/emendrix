@@ -9,9 +9,10 @@ excerpt is the changed provision's own words: the explanation is ranked on and n
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import date
 
-from emendrix_record.locations import site_label
+from emendrix_record.locations import site_label, within
 from emendrix_service import DISCLAIMER
 from emendrix_service.db import Db, Tx
 from emendrix_service.db import search_read_changes as read
@@ -30,12 +31,15 @@ from emendrix_service.search.query import (
     EMPTY_QUERY,
     NO_AUTHORITY,
     NOTHING_FOUND,
+    mark_excerpts,
     next_cursor,
     page_bounds,
 )
 from emendrix_service.search.query_rank import (
     Fused,
+    Marks,
     Vector,
+    body_opening,
     embed_query,
     fuse,
     normalise,
@@ -96,26 +100,42 @@ async def _exact(
     )
 
 
-def _places(hit: ChangeDocHit, detail: ChangeDetail) -> tuple[NodeAt, NodeAt]:
-    """Where the changed words are stored: the change's node, then its unit.
+def _first_leaf(changed: Sequence[str]) -> str | None:
+    """The first coordinate, in record order, that no later one lies within."""
+    for index, here in enumerate(changed):
+        if not any(within(later, here) for later in changed[index + 1 :]):
+            return here
+    return None
+
+
+def _places(hit: ChangeDocHit, detail: ChangeDetail) -> tuple[NodeAt, ...]:
+    """Where the changed words are stored: the first changed leaf the record names, then the
+    change's node, then its unit, which is always last.
 
     A change is read at the version it produced; a deletion at the one it removed words from.
     """
     version = detail.from_version if detail.change_type == DELETED else detail.version
     at = (hit.corpus, hit.act_key, detail.unit, version)
-    return (*at, detail.location), (*at, detail.unit)
+    order = (_first_leaf(detail.changed_within), detail.location, detail.unit)
+    named = dict.fromkeys(where for where in order if where and where != detail.unit)
+    return *((*at, where) for where in named), (*at, detail.unit)
 
 
-def _excerpt(places: tuple[NodeAt, ...], texts: dict[NodeAt, str]) -> str:
-    """The changed provision's own words, cut; never the explanation, which a model wrote."""
-    for place in places:
+def _excerpt(places: tuple[NodeAt, ...], texts: dict[NodeAt, str], heading: str | None) -> str:
+    """The changed provision's own words, cut; never the explanation, which a model wrote.
+
+    A node below the unit starts with its own number, as the change's page prints it; the whole
+    unit is shown from its first body sentence.
+    """
+    *below, unit = places
+    for place in below:
         if place in texts:
             return opening_excerpt(texts[place])
-    return ""
+    return body_opening(texts[unit], heading) if unit in texts else ""
 
 
 def _hit(
-    entry: Fused[ChangeDocHit], detail: ChangeDetail, excerpt: str, site_url: str
+    entry: Fused[ChangeDocHit], detail: ChangeDetail, excerpt: str, marks: Marks, site_url: str
 ) -> ChangeHit:
     hit = entry.hit
     event_page = join_fragment(detail.event_url, detail.anchor)
@@ -139,6 +159,7 @@ def _hit(
         text_args=None if detail.change_type == DELETED else text_args,
         heading=detail.heading,
         change_type=detail.change_type,
+        marks=marks,
         unit=detail.unit,
     )
 
@@ -198,10 +219,18 @@ async def search_changes(
             if (key := (entry.hit.event_key, entry.hit.location, entry.hit.occurrence)) in details
         ]
         places = [_places(entry.hit, detail) for entry, detail in shown]
-        texts = await read.change_texts(tx, [place for both in places for place in both])
+        texts = await read.change_texts(tx, [place for each in places for place in each])
+        excerpts = [
+            _excerpt(each, texts, detail.heading)
+            for (_, detail), each in zip(shown, places, strict=True)
+        ]
+        # A change the query named outright was not found by its words, so none are marked.
+        named = [entry.exact for entry, _ in shown]
+        unnamed = [None if exact else text for exact, text in zip(named, excerpts, strict=True)]
+        marks = await mark_excerpts(tx, searched, unnamed)
     hits = tuple(
-        _hit(entry, detail, _excerpt(both, texts), site_url)
-        for (entry, detail), both in zip(shown, places, strict=True)
+        _hit(entry, detail, excerpt, marked, site_url)
+        for (entry, detail), excerpt, marked in zip(shown, excerpts, marks, strict=True)
     )
     nothing = not any(entry.keyword for entry in fused) and not exact and resolution is None
     if not listed:

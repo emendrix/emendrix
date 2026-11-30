@@ -7,7 +7,9 @@ from sqlalchemy import func, select, text
 
 from emendrix_service.db import Db
 from emendrix_service.db.content import truncate_content
+from emendrix_service.db.search_marks import marked_texts
 from emendrix_service.db.tables import ChangeDoc, Embedding
+from emendrix_service.search.query_rows import MARK_START, MARK_STOP
 from tests.test_svc_db_cascade import EVENT_KEY, an_event
 
 pytestmark = pytest.mark.anyio
@@ -273,3 +275,18 @@ async def test_svc_a_halfvec_round_trips_and_a_cosine_query_uses_it(db: Db) -> N
     assert stored == vector(1)
     assert len(nearest) == 3
     assert nearest[0] == "2" * 64
+
+
+async def test_svc_marked_texts_marks_each_stemmed_match_in_input_order(db: Db) -> None:
+    texts = ["Hedges are trimmed in spring.", "Notified bodies are checked.", "Compost goes far."]
+    async with db.transaction() as tx:
+        marked = await marked_texts(tx, "body", texts)
+        stop_words = await marked_texts(tx, "the of", texts[:1])
+        nothing = await marked_texts(tx, "body", [])
+    assert marked == (
+        texts[0],
+        f"Notified {MARK_START}bodies{MARK_STOP} are checked.",
+        texts[2],
+    )
+    assert stop_words == (texts[0],)
+    assert nothing == ()

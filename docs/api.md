@@ -399,12 +399,13 @@ cut, `match` (`exact`, `keyword`, `similar` or `keyword+similar`), the version r
 `changes` the unit has and the newest, `text_args`, the exact arguments that fetch its text, `marks`
 (where the query's words sit in the excerpt: sorted, disjoint, half-open `[start, end)` pairs of
 offsets counted in Unicode code points, so a reader in a language that counts UTF-16 units converts
-them; empty for an excerpt not cut around the words) and `disputed` (whether any stored change to
+them; empty for an `exact` result or when no query word appears in the excerpt) and `disputed` (whether any stored change to
 the unit is marked disputed, as stored). A change result carries the act, location, version,
-`in_force`, `disputed` as stored, an `excerpt` of the changed provision's own words (its words
-before, for a deletion; never the explanation, which a model wrote), `match`, the event's page,
+`in_force`, `disputed` as stored, an `excerpt` of the changed provision's own words (its first
+changed sub-provision, else the unit's first body sentence; its words before, for a deletion;
+never the explanation, which a model wrote), `match`, the event's page,
 `text_args`, the unit's `heading` and the record's `change_type` (`INSERTED`, `MODIFIED`, `DELETED`,
-`RENUMBERED` or `DEFERRED`) as stored, `marks`, always empty for a change, and `unit`, the
+`RENUMBERED` or `DEFERRED`) as stored, `marks` as a provision's, and `unit`, the
 top-level unit (article or annex) the change belongs to. A `similar` match
 rests on related wording alone and carries `similarity_note` saying so: it is not a statement that
 the provision is about the query.

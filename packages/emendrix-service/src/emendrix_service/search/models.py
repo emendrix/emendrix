@@ -39,7 +39,8 @@ AUTHENTIC: Final = "Consolidated text is documentation; only the Official Journa
 NO_EMBEDDER: Final = "the embedder did not answer; keyword results only"
 MARKS: Final = (
     "Where the query's words sit in `excerpt`: sorted, disjoint, half-open `[start, end)` "
-    "offsets counted in Unicode code points; empty when the excerpt was not cut around the words."
+    "offsets counted in Unicode code points; empty for an `exact` result or when no query word "
+    "appears in the excerpt."
 )
 
 
@@ -118,8 +119,9 @@ class ChangeHit(BaseModel):
     disputed: bool = Field(description="Whether the record marks the change disputed.")
     excerpt: str = Field(
         max_length=300,
-        description="The changed provision's own words (its words before, for a deletion), at "
-        "most 300 characters; never a model's sentence.",
+        description="The changed provision's own words: its first changed sub-provision, else "
+        "the unit's first body sentence (its words before, for a deletion), at most 300 "
+        "characters; never a model's sentence.",
     )
     match: Match = Field(description="Why it is listed.")
     similarity_note: str | None = Field(description="Present only when `match` is `similar`.")

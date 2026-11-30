@@ -9,12 +9,13 @@ says so: a mode and a note, never an error.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import date
 from typing import Final
 
 from emendrix_record.locations import site_label
 from emendrix_service import DISCLAIMER
-from emendrix_service.db import Db, Tx
+from emendrix_service.db import Db, Tx, search_marks
 from emendrix_service.db import search_read as read
 from emendrix_service.search.embedder import Embedder
 from emendrix_service.search.models import (
@@ -26,11 +27,13 @@ from emendrix_service.search.models import (
 )
 from emendrix_service.search.query_rank import (
     Fused,
+    Marks,
     Vector,
     collapse,
     embed_query,
     fuse,
     marked_excerpt,
+    marks_in,
     normalise,
     opening_excerpt,
 )
@@ -45,6 +48,7 @@ __all__ = [
     "NOTHING_FOUND",
     "NO_AUTHORITY",
     "keyword_ranking",
+    "mark_excerpts",
     "page_bounds",
     "search_provisions",
     "semantic_ranking",
@@ -66,6 +70,13 @@ def page_bounds(limit: int, offset: int) -> tuple[int, int]:
 def next_cursor(offset: int, limit: int, total: int) -> str | None:
     """The offset of the next page as a cursor; `None` when this page reaches the end."""
     return str(offset + limit) if offset + limit < total else None
+
+
+async def mark_excerpts(tx: Tx, query: str, excerpts: Sequence[str | None]) -> list[Marks]:
+    """Where the query's words sit in each excerpt; one given as `None`, or empty, gets none."""
+    wanted = [excerpt for excerpt in excerpts if excerpt]
+    marked = iter(await search_marks.marked_texts(tx, query, wanted))
+    return [marks_in(excerpt, next(marked)) if excerpt else () for excerpt in excerpts]
 
 
 async def keyword_ranking(
@@ -119,12 +130,22 @@ def _detail_key(detail: NodeDetail) -> tuple[str, str, str, str]:
     return (detail.corpus, detail.act_key, detail.location, detail.version)
 
 
+def _excerpt(
+    entry: Fused[DocHit], detail: NodeDetail, headline: Headline | None
+) -> tuple[str, Marks | None]:
+    """A keyword headline and its marks, else the opening, with marks still to read (`None`)
+    unless the query named the result, whose words are not searched."""
+    if headline is not None and entry.keyword and not entry.exact:
+        excerpt, marks = marked_excerpt(headline)
+        if excerpt:
+            return excerpt, marks
+    return opening_excerpt(detail.opening), () if entry.exact else None
+
+
 def _hit(
-    entry: Fused[DocHit], detail: NodeDetail, headline: Headline | None, site_url: str
+    entry: Fused[DocHit], detail: NodeDetail, excerpt: str, marks: Marks, site_url: str
 ) -> ProvisionHit:
     hit = entry.hit
-    keyword = headline is not None and entry.keyword and not entry.exact
-    excerpt, marks = marked_excerpt(headline) if headline is not None and keyword else ("", ())
     return ProvisionHit(
         corpus=hit.corpus,
         act=hit.act_key,
@@ -133,7 +154,7 @@ def _hit(
         unit=hit.unit,
         label=site_label(hit.location),
         heading=detail.heading or detail.unit_heading,
-        excerpt=excerpt or opening_excerpt(detail.opening),
+        excerpt=excerpt,
         match=entry.match,
         similarity_note=SIMILARITY_NOTE if entry.match == "similar" else None,
         version=hit.version,
@@ -216,10 +237,19 @@ async def search_provisions(
         details = {_detail_key(detail): detail for detail in found}
         wanted = [entry.hit.digest for entry in window if entry.keyword]
         headlines = await read.headlines(tx, searched, wanted)
+        shown = [
+            (entry, details[entry.hit.key], headlines.get(entry.hit.digest))
+            for entry in window
+            if entry.hit.key in details
+        ]
+        excerpts = [_excerpt(entry, detail, headline) for entry, detail, headline in shown]
+        unmarked = [excerpt if marks is None else None for excerpt, marks in excerpts]
+        read_marks = await mark_excerpts(tx, searched, unmarked)
     hits = tuple(
-        _hit(entry, details[entry.hit.key], headlines.get(entry.hit.digest), site_url)
-        for entry in window
-        if entry.hit.key in details
+        _hit(entry, detail, excerpt, found if marks is None else marks, site_url)
+        for (entry, detail, _), (excerpt, marks), found in zip(
+            shown, excerpts, read_marks, strict=True
+        )
     )
     nothing = not keyword and not exact and resolution is None
     if not listed:

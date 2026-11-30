@@ -1629,3 +1629,16 @@ Named rather than discovered later; the eval report's disagreement list is the l
   lists as finding nothing are exactly those with no keyword hit; rows logged before 2026-11-30
   count the page's results, and a reading over a window that starts earlier mixes both meanings.
   A change result also carries `unit`, the top-level unit it belongs to.
+- **A change result shows the first changed paragraph, with the query's words marked, since
+  2026-11-30.** A change's excerpt is read from the first changed leaf its record names in
+  `changed_within`, else from the change's own node, else from its unit, where the unit's label,
+  its heading or an annex's title in capitals, and one paragraph number are skipped so the excerpt
+  starts at the first body sentence rather than repeating the title ("Article 44 Monitoring and
+  re-assessment of notified bodies 1." no longer stands as an excerpt). The skip is mechanical
+  over the string and reads no law: a unit whose body itself opens with a section heading still
+  shows that heading. Every excerpt but an `exact` one, a change's and a `similar` provision's
+  included, now carries `marks` on the query's words, read by one `ts_headline` with
+  `HighlightAll` over the excerpts of the page, so the keyword half's own stemming decides which
+  words are marked; the bullet of 2026-11-29 that says `marks` is "always empty on a change" no
+  longer holds. Excerpts are read at query time, so no index is rebuilt, and no measured figure
+  moves: the measurement ranks by unit and never reads an excerpt.

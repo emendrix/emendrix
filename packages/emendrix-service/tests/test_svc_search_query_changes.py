@@ -3,7 +3,9 @@ force, `disputed` is the record's, copied, and the excerpt is the law's words, n
 a model wrote.
 
 The fixture store is given the inserted `AR 4` at v2 and v3 and the deleted `AR 3` at v1, so
-those changes have words to show; the garden act's are left without, so theirs show none.
+those changes have words to show; the garden act's are left without, so theirs show none. `AR 4`
+at v2 opens with its number, heading and a paragraph number, the way a stored unit does, and at
+v3 it holds a second paragraph a change can name as changed.
 """
 
 from __future__ import annotations
@@ -36,6 +38,7 @@ V3 = "toy/house-rules@v3"
 PARCELS_V2 = "Parcels left in the hallway are moved to the shelf by whoever finds them."
 PARCELS_V3 = "Parcels left in the hallway are moved to the shelf within a day."
 GUESTS_V1 = "Guests staying more than three nights are announced in the group chat."
+DOOR_V3 = "2. A parcel too large for the shelf waits by the door of the flat it is for."
 
 
 def _add(store: Path, version: str, *added: ShelfNode) -> None:
@@ -51,8 +54,17 @@ async def ready(db: Db, settings: ServiceSettings, tmp_path: Path) -> Db:
     assert pointed.text_store is not None
     assert pointed.changelogs is not None and pointed.catalogue is not None
     _add(pointed.text_store, "v1", node("AR 3", None, "Guests", GUESTS_V1))
-    _add(pointed.text_store, "v2", node("AR 4", None, "Parcels", PARCELS_V2))
-    _add(pointed.text_store, "v3", node("AR 4", None, "Parcels", PARCELS_V3))
+    _add(
+        pointed.text_store,
+        "v2",
+        node("AR 4", None, "Parcels", f"Article 4 Parcels 1. {PARCELS_V2}"),
+    )
+    _add(
+        pointed.text_store,
+        "v3",
+        node("AR 4", None, "Parcels", f"{PARCELS_V3} {DOOR_V3}"),
+        node("AR 4 PA 2", "AR 4", None, DOOR_V3),
+    )
     await load(db, Record(pointed.changelogs, pointed.catalogue), clock=FixedClock(NOW))
     counts = await index_once(pointed, db, FixedClock(NOW), FakeEmbedder())
     assert (counts.status, counts.left) == ("complete", 0)
@@ -216,12 +228,56 @@ async def test_svc_search_sector_keeps_only_changes_to_acts_of_that_domain(ready
     assert (await search(ready, "parcels hallway", sector="Offices")).results == ()
 
 
-async def test_svc_search_change_matches_counts_every_page_and_marks_nothing(ready: Db) -> None:
+async def test_svc_search_change_matches_counts_every_page_together(ready: Db) -> None:
     whole = await search(ready, "bins recycling", FakeEmbedder(), limit=25)
     assert whole.matches == len(whole.results) > 2
     first = await search(ready, "bins recycling", FakeEmbedder(), limit=2)
     assert (first.matches, len(first.results)) == (whole.matches, 2)
-    assert all(hit.marks == () for hit in whole.results)
+
+
+async def test_svc_search_a_change_excerpt_marks_the_query_words_it_holds(ready: Db) -> None:
+    hits = changes(await search(ready, "parcels hallway"))
+    shown = {(hit.act, hit.version): hit for hit in hits}
+    parcels = shown[("house-rules", "v2")]
+    assert [parcels.excerpt[start:end] for start, end in parcels.marks] == ["Parcels", "hallway"]
+    assert shown[("garden-rules", "v2")].marks == ()
+    every = changes(await search(ready, "bins recycling", FakeEmbedder(), limit=25))
+    assert any(hit.marks for hit in every)
+    for hit in every:
+        marked = [hit.excerpt[start:end].casefold() for start, end in hit.marks]
+        assert all(word.startswith(("bin", "recycl")) for word in marked), hit.excerpt
+        holds = any(stem in hit.excerpt.casefold() for stem in ("bin", "recycl"))
+        assert bool(marked) == holds, hit.excerpt
+
+
+async def test_svc_search_a_change_the_query_names_carries_no_marks(ready: Db) -> None:
+    named = changes(await search(ready, "house rules Article 4"))
+    exact = [hit for hit in named if hit.match == "exact"]
+    assert exact and any("Parcels" in hit.excerpt for hit in exact)
+    assert all(hit.marks == () for hit in exact)
+
+
+async def test_svc_search_a_change_shows_its_first_changed_paragraph(ready: Db) -> None:
+    async with ready.transaction() as tx:
+        await tx.execute(
+            update(Change)
+            .where(Change.event_key == V3, Change.location == "AR 4")
+            .values(changed_within=["AR 4", "AR 4 PA 2"])
+        )
+    shown = {(hit.act, hit.version): hit.excerpt for hit in changes(await search(ready, "parcels"))}
+    assert shown[("house-rules", "v3")] == DOOR_V3
+    assert shown[("house-rules", "v2")] == PARCELS_V2
+
+
+async def test_svc_search_a_changed_paragraph_not_stored_falls_back_to_the_unit(ready: Db) -> None:
+    async with ready.transaction() as tx:
+        await tx.execute(
+            update(Change)
+            .where(Change.event_key == V3, Change.location == "AR 4")
+            .values(changed_within=["AR 4", "AR 4 PA 7"])
+        )
+    shown = {(hit.act, hit.version): hit.excerpt for hit in changes(await search(ready, "parcels"))}
+    assert shown[("house-rules", "v3")] == PARCELS_V3
 
 
 async def test_svc_search_changes_nothing_matched_is_a_keyword_miss_naming_nothing(

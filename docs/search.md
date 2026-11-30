@@ -121,11 +121,14 @@ the provision's page on the site, or the act's page for a provision no change ha
 EUR-Lex at the unit. `text_args` are the exact arguments that fetch the provision's text. Every
 address is absolute and none is a search address. `disputed` is true when any stored change to
 the provision's unit is marked disputed, as the record stores it; the search decides nothing
-about it. `marks` says where the query's words sit in a keyword excerpt, as half-open offsets
-counted in Unicode code points, read from a second `ts_headline` of the same
-fragment with control characters as its selectors, so the page can mark the words without
-parsing the excerpt; an excerpt not cut around the words (an `exact` or a `similar` result, or
-the opening of a text) has none.
+about it. `marks` says where the query's words sit in the excerpt, as half-open offsets
+counted in Unicode code points, so the page can mark the words without parsing the excerpt. A
+keyword excerpt's marks are read from a second `ts_headline` of the same fragment with control
+characters as its selectors; any other excerpt but an `exact` one (a `similar` result, or the
+opening of a text) is marked after it is cut, by one `ts_headline` per page with `HighlightAll`
+over the excerpts themselves, so every word the keyword half's parser matches is marked with
+its own stemming. An `exact` result was named, not found by its words, and has none; neither
+has an excerpt holding no query word.
 
 An answer's `matches` is how many results the search kept for the query, every page together:
 the fused list, collapsed, before paging. Each half returns at most 50 documents, so it is
@@ -140,15 +143,23 @@ query. In keyword-only mode such an answer has no results. There is no distance 
 similarity distance has no fixed meaning across embedding models, and a keyword miss does, so the
 rule is deterministic and the query log can count it exactly.
 
-A change result shows the changed provision's own words: the opening of its comparison text at
-the version the change produced, or, for a deletion, at the version it was deleted from, cut the
-same way. Where the store holds no node at the change's location, the unit's text at that
-version is read instead, and where it holds neither the excerpt is empty. It is never the
-change's explanation. The explanation, which a model wrote, is part of the indexed change
+A change result shows the changed provision's own words, read at the version the change
+produced, or, for a deletion, at the version it was deleted from. The first place the store
+holds, in this order, is read: the first changed leaf the record names in `changed_within` (the
+first coordinate no later one lies within, the record listing a node before its children), the
+change's own location, then its unit. A node below the unit shows its opening sentence, cut the
+same way, starting with its own number as the change's page prints it. The whole unit shows its
+first body sentence: from the front of its comparison text, its label (`Article 44`,
+`ANNEX VII`) is skipped, then, only when the label was there, the record's heading where the text
+continues with it, or else a run of words in capitals (an annex's title), then one paragraph
+number (`1.`, `2.1.`, `(a)`). The rule is mechanical over the string and reads no law; a unit
+whose text is nothing but those shows it whole. A coordinate only the old version has is not
+stored at the new one, so the next place is read, never the old wording. Where the store holds
+none of them the excerpt is empty. It is never the change's explanation. The explanation, which a model wrote, is part of the indexed change
 document and so is ranked on, and it is shown on the change's page, never in a search answer. A
 change result also carries the unit's `heading` and the record's `change_type` as stored,
-`marks`, which is always empty: no headline is cut from a change's excerpt, and `unit`, the
-top-level unit (article or annex) the change belongs to.
+`marks`, where the query's words sit in its excerpt, marked as a `similar` provision's are, and
+`unit`, the top-level unit (article or annex) the change belongs to.
 
 **Provision text** (`/search/v1/text`, the MCP tool `provision_text`) returns one provision per
 call and never more: the version asked for, else the one in force on `at`, else the current one,

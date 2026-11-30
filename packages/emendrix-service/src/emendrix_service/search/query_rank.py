@@ -25,12 +25,14 @@ __all__ = [
     "Fused",
     "Marks",
     "Vector",
+    "body_opening",
     "collapse",
     "cut",
     "embed_query",
     "fuse",
     "headline_excerpt",
     "marked_excerpt",
+    "marks_in",
     "normalise",
     "opening_excerpt",
 ]
@@ -44,6 +46,9 @@ SHORTEST_SENTENCE: Final = 40
 """Characters before a full stop may end the first sentence, so `1.` or `Art.` does not."""
 
 _END: Final = re.compile(r"[.!?;](?=\s|$)")
+
+_LABEL: Final = re.compile(r"(?:article\s+\d+[a-z]*|annex(?:\s+[ivxlcdm]+)?)(?=\s|$)", re.I)
+_NUMBER: Final = re.compile(r"(?:\d+(?:\.\d+)*\.|\([0-9a-z]+\))(?=\s|$)")
 
 Vector = tuple[tuple[float, ...], tuple[str, str]]
 """A query's vector, and the model and revision that made it."""
@@ -146,6 +151,53 @@ def opening_excerpt(text: str) -> str:
             break
         return flat[: end.end()]
     return cut(flat)
+
+
+def _after(text: str, start: str) -> str | None:
+    """`text` past `start`, case-insensitively, when it begins with it as whole words."""
+    if not start or not text.casefold().startswith(start.casefold()):
+        return None
+    rest = text[len(start) :]
+    return rest.lstrip() if not rest or rest[0].isspace() else None
+
+
+def body_opening(text: str, heading: str | None) -> str:
+    """A whole unit's first body sentence: its number, heading and leading numbers skipped.
+
+    Mechanical over the string, from the front only: the unit's own label (`Article 44`,
+    `ANNEX VII`); then, only when the label was there, the record's heading, or else a run of
+    words in capitals (an annex's title); then one paragraph number (`1.`, `2.1.`, `(a)`). It
+    reads no law and guesses nothing; a text left empty gives the opening of the whole text.
+    """
+    flat = " ".join(text.split())
+    rest = flat
+    label = _LABEL.match(rest)
+    if label is not None:
+        rest = rest[label.end() :].lstrip()
+        titled = _after(rest, " ".join((heading or "").split()))
+        rest = titled if titled is not None else _past_capitals(rest)
+    number = _NUMBER.match(rest)
+    if number is not None:
+        rest = rest[number.end() :].lstrip()
+    return opening_excerpt(rest or flat)
+
+
+def _past_capitals(text: str) -> str:
+    """`text` past its leading words in capitals of two letters or more, holding no digit."""
+    words = text.split(" ")
+    count = 0
+    for word in words:
+        letters = sum(char.isalpha() for char in word)
+        if letters < 2 or not word.isupper() or any(char.isdigit() for char in word):
+            break
+        count += 1
+    return " ".join(words[count:])
+
+
+def marks_in(excerpt: str, marked: str) -> Marks:
+    """Where `marked`'s sentinels sit in `excerpt`; none when it is not `excerpt` marked."""
+    body, flags = _unmark(marked)
+    return _runs(flags, 0) if body == " ".join(excerpt.split()) == excerpt else ()
 
 
 def _unmark(marked: str) -> tuple[str, list[bool]]:

@@ -156,6 +156,8 @@ class ChangeDetail(BaseModel):
     from_version: str
     """The version the event changed from: where a deletion's words are read."""
     unit: str
+    changed_within: list[str]
+    """Sub-provisions whose own text differs, in document order, a node before its children."""
 
 
 class Headline(BaseModel):

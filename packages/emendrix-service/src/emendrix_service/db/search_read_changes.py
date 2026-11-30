@@ -118,7 +118,7 @@ async def change_details(tx: Tx, hits: Sequence[m.ChangeDocHit]) -> tuple[m.Chan
         .add_columns(func.left(ChangeDoc.doc, OPENING).label("opening"), Change.anchor)
         .add_columns(Event.url.label("event_url"), Act.label.label("act_label"), Change.heading)
         .add_columns(act_page.url.label("act_page"), Version.document_url, Anchor.fragment)
-        .add_columns(Event.from_version, Change.unit)
+        .add_columns(Event.from_version, Change.unit, Change.changed_within)
         .join(Change, row(Change.event_key, Change.location, Change.occurrence) == key)
         .join(Event, Event.event_key == ChangeDoc.event_key)
         .outerjoin(Act, _same(Act, ChangeDoc))

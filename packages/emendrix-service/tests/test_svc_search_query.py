@@ -224,8 +224,20 @@ async def test_svc_search_a_keyword_hit_marks_the_query_words_in_its_excerpt(rea
     )
     exact = await search(ready, "house rules Article 9")
     assert exact.results[0].match == "exact" and exact.results[0].marks == ()
+
+
+async def test_svc_search_a_similar_hit_marks_the_query_words_its_opening_holds(
+    ready: Db,
+) -> None:
     similar = await search(ready, "hedges trimmed autumn", FakeEmbedder())
-    assert all(hit.marks == () for hit in similar.results if hit.match == "similar")
+    hedges = next(hit for hit in similar.results if (hit.act, hit.unit) == ("garden-rules", "AR 1"))
+    assert (hedges.match, hedges.excerpt) == ("similar", "Hedges are trimmed in spring.")
+    assert [hedges.excerpt[start:end] for start, end in hedges.marks] == ["Hedges", "trimmed"]
+    for hit in similar.results:
+        marked = {hit.excerpt[start:end].casefold() for start, end in hit.marks}
+        assert marked <= {"hedges", "trimmed"}, hit.excerpt
+        holds = any(stem in hit.excerpt.casefold() for stem in ("hedge", "trim"))
+        assert bool(marked) == holds, hit.excerpt
 
 
 async def test_svc_search_matches_counts_every_page_together(ready: Db) -> None:
