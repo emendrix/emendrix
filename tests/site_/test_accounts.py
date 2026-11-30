@@ -21,6 +21,7 @@ from helpers import REPORTS, SITE_URL, WATCHLIST, build, runner
 
 from emendrix.cli import app
 from emendrix.site_.api_files import CATALOGUE
+from emendrix.site_.chrome import account_link, connect_link
 from emendrix.site_.pages.account_shell import (
     ACCOUNT_MARKER,
     CONTENT_MARKER,
@@ -95,7 +96,8 @@ def test_every_act_page_links_its_own_act_once_quiet_ones_included(linked: Path)
 
 
 def test_every_page_ends_its_header_bar_with_the_account_link(linked: Path) -> None:
-    """After the search mount and outside the navigation, so a service can fill that one slot.
+    """After the search mount and the connect link and outside the navigation, so a service
+    can fill that one slot, which still closes the bar.
 
     The shell is the one page holding the account marker there instead, checked below.
     """
@@ -108,6 +110,7 @@ def test_every_page_ends_its_header_bar_with_the_account_link(linked: Path) -> N
         header = text.split('<header class="bar">', 1)[1].split("</header>", 1)[0] + "</header>"
         assert re.search(
             r'<div id="search" data-root="[^"]*"( data-substances)?></div>'
+            r'<a class="connect" href="[^"]*connect/"( aria-current="page")?>.*?</a>'
             r'<a class="account" href="[^"]*account/">Account</a></header>$',
             header,
         ), page
@@ -131,7 +134,11 @@ def test_the_shell_carries_each_marker_once_and_nothing_of_its_own(linked: Path)
         assert shell.count(marker) == 1, marker
     places = [shell.index(marker) for marker in markers]
     assert places == sorted(places), "title, account, content, footer-note, in file order"
-    assert f'<div id="search" data-root="{ROOT}"></div>{ACCOUNT_MARKER}</header>' in shell
+    assert (
+        f'<div id="search" data-root="{ROOT}"></div>{connect_link(ROOT)}{ACCOUNT_MARKER}</header>'
+        in shell
+    )
+    assert account_link(ROOT) not in connect_link(ROOT)
     assert 'class="account"' not in shell
     assert f"<title>{TITLE_MARKER}</title>" in shell
     assert '<meta name="description" content="">' in shell

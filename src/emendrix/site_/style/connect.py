@@ -1,4 +1,19 @@
-"""Connecting an AI client: the `/connect/` page, its install boxes and the question chip.
+"""Connecting an AI client: the header's pill, the ask card, the `/connect/` page and its parts.
+
+The pill is the one filled thing the header bar holds, and on `/connect/` it steps down to an
+outline, since a link to the page a reader is on asks nothing of them. The bar pays for its
+width: the navigation's gaps and the search box narrow on every screen, the label shortens and
+the box narrows again below the shell width, and below 72rem the navigation takes the first row
+alone so the search box, the pill and the account link wrap together and the account link is
+never left on a row by itself. On a phone the pill follows the search box on the second row,
+both 44px tall, and the first row keeps the wordmark, the scrolling navigation and the account.
+The pill is never hidden at any width; only its long label is clipped where the short one shows,
+so its accessible name stays whole.
+
+The ask card is a tinted panel with a rule in the link colour down its start edge: its heading
+row holds an outlined button, so the pill stays the one fill on screen, its questions follow on
+one row, and its note closes it. Where an act's or an amending act's title block leaves its
+right-hand column empty on a wide screen, the card takes that column and stacks.
 
 The glyph, the chip and its tool line are written for more than the one page: the chip is the
 markup any page uses to offer a question to copy, and it keeps one box with or without the
@@ -52,6 +67,36 @@ button.ask-q:hover .cx-copy, .ask-q.is-copied .cx-copy { color: var(--link); }
 .ask-tool { display: block; margin-top: .2rem; font-size: var(--text-label); color: var(--muted); }
 .ask-tool code { font-family: var(--mono); font-size: .75rem; }
 .copy-hint { display: block; margin: .35rem 0 0; font-size: var(--text-label); color: var(--fg); }
+
+header.bar .connect {
+  display: inline-flex; align-items: center; gap: .45rem; flex: none;
+  padding: .45rem .95rem .45rem .75rem; border: 1px solid transparent;
+  border-radius: var(--radius-pill); background: var(--link); color: var(--bg);
+  font: 600 var(--text-meta)/1.4 var(--sans); text-decoration: none; white-space: nowrap;
+}
+header.bar .connect:hover { text-decoration: underline; text-underline-offset: .18em; }
+header.bar .connect:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+header.bar .connect[aria-current="page"] { background: transparent; color: var(--link);
+                                           border-color: var(--link); }
+header.bar .connect + .account { margin-left: calc(var(--space-2) - var(--space-4)); }
+.connect-short { display: none; }
+
+.ask {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .6rem var(--space-4);
+  align-items: center; max-width: 62rem; margin: var(--space-3) 0 var(--space-4);
+  padding: .8rem var(--space-3) .75rem; background: var(--panel);
+  border: 1px solid var(--rule); border-left: 4px solid var(--link); border-radius: var(--radius);
+}
+.ask-h { display: flex; align-items: center; gap: .5rem; grid-column: 1; margin: 0;
+         font: 600 var(--text-body)/1.35 var(--sans); letter-spacing: 0; color: var(--fg);
+         text-wrap: balance; }
+.ask-h .cx-glyph { color: var(--link); }
+.ask-go { grid-column: 2; grid-row: 1; margin: 0; }
+.ask-go .button { white-space: nowrap; padding: .4rem .95rem; }
+.ask-qs { display: flex; flex-wrap: wrap; gap: var(--space-2); grid-column: 1 / -1; margin: 0;
+          padding: 0; list-style: none; }
+.ask-note { grid-column: 1 / -1; max-width: none; margin: 0; font-size: var(--text-label);
+            line-height: 1.45; color: var(--muted); }
 
 .cx-lede { font-size: var(--text-lede); line-height: 1.5; margin: 0 0 var(--space-4); }
 .endpoint { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3);
@@ -159,10 +204,44 @@ ol.how strong { font-weight: 600; }
   .install pre { padding-right: .9rem; padding-top: 3.4rem; }
   .copy { min-height: 44px; min-width: 44px; justify-content: center; }
   .ask-q { min-height: 44px; }
+  header.bar .connect { order: 2; min-height: 44px; box-sizing: border-box;
+                        padding: 0 .9rem 0 .75rem; }
+  header.bar .connect + .account { margin-left: 0; }
+  #search input { min-height: 44px; }
+  #search, header.bar:has(> .account--in) #search { flex: 1 1 calc(100% - 9rem); min-width: 0;
+                                                    order: 1; }
+  .ask { grid-template-columns: minmax(0, 1fr); gap: .6rem;
+         padding: .8rem var(--space-3) var(--space-3); }
+  .ask-h { align-items: flex-start; }
+  .ask-h .cx-glyph { margin-top: .2rem; }
+  .ask-go { grid-column: 1; grid-row: 3; }
+  .ask-go .button { display: block; padding-block: .7rem; text-align: center; }
+  .ask-qs li:nth-child(n+2) { display: none; }
+  .ask-qs .ask-q { display: block; width: 100%; }
   .rx-rows li { grid-template-columns: minmax(0, 1fr); }
   .rx-rows .tag { grid-column: 1; grid-row: auto; justify-self: start; }
 }
 @media (min-width: 40.01rem) and (max-width: 64rem) {
   .picker ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+/* Clipped, never hidden: where the short label shows, the long one is still the link's name. */
+@media (max-width: 79.99rem) {
+  .connect-long { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+                  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+  .connect-short { display: inline; }
+}
+@media (min-width: 40.01rem) and (max-width: 79.99rem) { #search { flex-basis: 12rem; } }
+@media (min-width: 40.01rem) and (max-width: 71.99rem) {
+  header.bar nav { flex-basis: calc(100% - 8rem); }
+}
+@media (min-width: 64rem) {
+  .intro { display: grid; grid-template-columns: minmax(0, 1fr) 23rem; gap: var(--space-5);
+           align-items: start; margin-bottom: var(--space-4); }
+  .intro-text > :last-child { margin-bottom: 0; }
+  .ask--aside { grid-template-columns: minmax(0, 1fr); margin: 0; }
+  .ask--aside .ask-go { grid-column: 1; grid-row: 3; }
+  .ask--aside .ask-go .button { display: block; padding-block: .55rem; text-align: center; }
+  .ask--aside .ask-qs { flex-direction: column; }
+  .ask--aside .ask-q { display: block; width: 100%; }
 }
 """

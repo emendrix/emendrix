@@ -33,6 +33,8 @@ from __future__ import annotations
 from emendrix.output.json_out import payload_for
 from emendrix.site_.amending import amenders, made_by
 from emendrix.site_.api_files import API_ROOT
+from emendrix.site_.ask import ask_card
+from emendrix.site_.ask_questions import provision_ask
 from emendrix.site_.attribution import UNATTRIBUTED_LABEL, unattributed
 from emendrix.site_.chrome import page
 from emendrix.site_.clocks import version_heading
@@ -222,7 +224,8 @@ def render_provision_page(
     for position, step in enumerate(history.steps):
         steps.extend(_step(site, step, texts[newest.index] if position == 0 else None))
     twins = twin_line(site, act, history.location.canonical, up(_DEPTH))
-    body = join((*_header(act, history), *twins, *_follow(site, act, history), *steps), "\n")
+    card = ask_card(up(_DEPTH), *provision_ask(act, history, twinned=bool(twins)))
+    body = join((*_header(act, history), *twins, *_follow(site, act, history), card, *steps), "\n")
     named = history.location.human
     events = len({step.entry.key for step in history.steps})
     title = f"{act.label} {named}: every consolidated version and what changed{SUFFIX}"

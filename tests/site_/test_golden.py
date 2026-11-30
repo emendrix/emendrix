@@ -260,7 +260,7 @@ def test_no_shipped_text_asset_reaches_a_third_party_either(site: Path) -> None:
             assert (site / url).is_file(), f"{name}: {url}"
 
 
-_LARGEST_PAGE = ("acts/32017R0745/02017R0745-20200424/index.html", 50339)
+_LARGEST_PAGE = ("acts/32017R0745/02017R0745-20200424/index.html", 51610)
 """The heaviest page in the committed golden, path and exact bytes, read off the tree the day
 the act page split into a timeline and one page per event (2026-08-31). It is the MDR event
 page, the one place the golden's verbatim text now lives. The full-tree comparison above
@@ -470,7 +470,14 @@ the header's search mount became a form to the text search: `<form id="search" .
 action="../../../search">` holding a visually hidden label and a field named `q`, where the
 mount was an empty `<div>`. Every page paid the same, less three bytes for each directory it
 sits nearer the root. The script and the stylesheet moved under new fingerprinted names of the
-same length. Nothing in the page's own body moved, no anchor did and no id went."""
+same length. Nothing in the page's own body moved, no anchor did and no id went.
+
+1271 bytes heavier on 2026-11-30, when every page's header gained the link to connect an AI
+client and the content pages gained the card that offers a reader two questions to ask it. The
+link is 383 bytes here (the shared glyph and two labels), the card 870 and its line break 1
+(two questions naming the act in full, and the glyph again), and the footer's sentence about the
+script grew by 17 to say it also copies. Nothing in the evidence moved, no anchor did and no id
+went; `ask-h` is the one new id."""
 
 
 def test_the_largest_page_is_a_reviewed_number() -> None:

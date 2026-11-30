@@ -147,13 +147,13 @@ header.bar {
 .wordmark { font-weight: 600; font-size: var(--text-explain); letter-spacing: -.02em;
             color: var(--fg); text-decoration: none; margin-right: var(--space-2); }
 .wordmark:hover { color: var(--link); }
-header.bar nav { display: flex; flex-wrap: wrap; gap: 0 var(--space-4); flex: 1 1 auto; }
+header.bar nav { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); flex: 1 1 auto; }
 header.bar nav a { color: var(--fg); text-decoration: none; font-size: var(--text-meta);
                    padding: .7rem 0; border-bottom: 2px solid transparent; }
 header.bar nav a:hover { color: var(--link); border-bottom-color: currentColor; }
 /* It does not grow: a search box that takes half of a wide header reads as the page's main
    business, and it is a shortcut past navigation that already works. */
-#search { position: relative; flex: 0 1 20rem; min-width: 12rem; margin-left: auto; }
+#search { position: relative; flex: 0 1 15rem; min-width: 12rem; margin-left: auto; }
 /* A form control's boundary is the information, so it is `--edge`, at 3:1 or better. */
 #search input {
   width: 100%;

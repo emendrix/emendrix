@@ -1253,4 +1253,31 @@ card's, and `sitemap.xml` from 2 340 to 2 402 by `connect/`, after `api/` and wi
 footer did not, `_LARGEST_PAGE` did not, and no measured figure moved. Every feed, the other
 sitemaps, `robots.txt`, both search files, the catalogue, the substance files, the schemas, the
 fonts, `icon.svg` and `og.png` are byte-identical.
+
+Read again on 2026-11-30, later the same day, when every page's header gained a "Connect your
+AI" pill and every content page an ask card. The pill sits after the search mount and before
+the account link, outside `<nav>`: `<a class="connect">` holding the shared glyph and two labels,
+374 bytes plus three for each directory a page sits below the root, and `aria-current="page"`
+on `connect/index.html` alone. The footer's sentence about the reader's machine now reads `One
+small script for search and copy buttons`, 17 bytes more on every page but the account shell,
+whose sentence is the service's marker. So the 14 pages that carry no card grew by the pill and
+the footer alone: `404.html` by 397, its links starting `/site/`; the nine prose and roster
+pages one directory down by 394; `connect/index.html` by 414, marked current; the twin roster
+two down by 397; and the account shell by 380, the pill under its `/site/` root. The 81 that
+carry a card grew by the pill, the footer and the card: `index.html` from 5 917 to 7 140 bytes,
+the card after the hero section;
+`acts/32017R0745/index.html` from 13 652 to 14 974 and `amendments/32020R0561/index.html` from
+7 180 to 8 539, each title block's lines wrapped in `div.intro` with the card beside them
+(`ask--aside`); the version page from 50 339 to 51 610, the card after its masthead, which moves
+`_LARGEST_PAGE`; the ten provision pages by about 1 240 each, the card after the follow line;
+and the 65 twin pages by about 1 255 each, the card after the lede. Every card is
+`<aside class="ask">` named by `<h2 id="ask-h">`, the one new `id=` and new on each of the 81
+pages, with an outlined button to `connect/`, one to three questions as `q.ask-q` chips and the
+not-legal-advice note. The script moved from `search.7cef7bf1.js` to `search.07811a7b.js`, from
+22 031 to 22 182 bytes, by its placeholder alone, now `Find an act or provision…` everywhere.
+The stylesheet moved from `style.b36fc74c.css` to `style.feaf5c24.css`, from 91 440 to 95 316
+bytes, by the pill, the card, the narrower bar and their forced-colours and print rules. **No
+other `id=` moved or went**, no `<title>` or description moved, and no measured figure moved.
+Every feed, every sitemap, `robots.txt`, both search files, `llms.txt`, the catalogue, the
+substance files, the schemas, the fonts, `icon.svg` and `og.png` are byte-identical.
 """

@@ -32,6 +32,8 @@ was last checked lives in the poller's own state file and reaches no committed a
 from __future__ import annotations
 
 from emendrix.site_.amending import amenders
+from emendrix.site_.ask import ask_card, beside
+from emendrix.site_.ask_questions import act_ask
 from emendrix.site_.chrome import page
 from emendrix.site_.clocks import time_html
 from emendrix.site_.feeds import feed_path, feed_title
@@ -193,7 +195,8 @@ def _header(act: ActSite, site: SiteInputs) -> list[Html]:
     elif act.published_url:
         links.append(external(act.published_url, "as published, on EUR-Lex"))
     caption = escape(f"Act · {act.domain}" if act.domain else "Act")
-    header = masthead("act", act_trail(act), _DEPTH, caption, escape(act.headline))
+    head = masthead("act", act_trail(act), _DEPTH, caption, escape(act.headline))
+    header: list[Html] = []
     if title != act.headline and title != act.label:
         header.append(Html(f'<p class="official">{escape(title)}</p>'))
     header.append(Html(f'<p class="facts">{join(facts, " · ")}</p>'))
@@ -203,7 +206,7 @@ def _header(act: ActSite, site: SiteInputs) -> list[Html]:
         header.append(act_door(up(_DEPTH), act.slug))
     header.extend(twin_doors(site, act, up(_DEPTH)))
     header.extend(_related(site, act))
-    return header
+    return [*head, *beside(header, ask_card(up(_DEPTH), *act_ask(act), aside=True))]
 
 
 def render_act(site: SiteInputs, act: ActSite) -> Html:

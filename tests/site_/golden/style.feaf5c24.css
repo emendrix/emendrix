@@ -260,13 +260,13 @@ header.bar {
 .wordmark { font-weight: 600; font-size: var(--text-explain); letter-spacing: -.02em;
             color: var(--fg); text-decoration: none; margin-right: var(--space-2); }
 .wordmark:hover { color: var(--link); }
-header.bar nav { display: flex; flex-wrap: wrap; gap: 0 var(--space-4); flex: 1 1 auto; }
+header.bar nav { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); flex: 1 1 auto; }
 header.bar nav a { color: var(--fg); text-decoration: none; font-size: var(--text-meta);
                    padding: .7rem 0; border-bottom: 2px solid transparent; }
 header.bar nav a:hover { color: var(--link); border-bottom-color: currentColor; }
 /* It does not grow: a search box that takes half of a wide header reads as the page's main
    business, and it is a shortcut past navigation that already works. */
-#search { position: relative; flex: 0 1 20rem; min-width: 12rem; margin-left: auto; }
+#search { position: relative; flex: 0 1 15rem; min-width: 12rem; margin-left: auto; }
 /* A form control's boundary is the information, so it is `--edge`, at 3:1 or better. */
 #search input {
   width: 100%;
@@ -1628,6 +1628,36 @@ button.ask-q:hover .cx-copy, .ask-q.is-copied .cx-copy { color: var(--link); }
 .ask-tool code { font-family: var(--mono); font-size: .75rem; }
 .copy-hint { display: block; margin: .35rem 0 0; font-size: var(--text-label); color: var(--fg); }
 
+header.bar .connect {
+  display: inline-flex; align-items: center; gap: .45rem; flex: none;
+  padding: .45rem .95rem .45rem .75rem; border: 1px solid transparent;
+  border-radius: var(--radius-pill); background: var(--link); color: var(--bg);
+  font: 600 var(--text-meta)/1.4 var(--sans); text-decoration: none; white-space: nowrap;
+}
+header.bar .connect:hover { text-decoration: underline; text-underline-offset: .18em; }
+header.bar .connect:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+header.bar .connect[aria-current="page"] { background: transparent; color: var(--link);
+                                           border-color: var(--link); }
+header.bar .connect + .account { margin-left: calc(var(--space-2) - var(--space-4)); }
+.connect-short { display: none; }
+
+.ask {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .6rem var(--space-4);
+  align-items: center; max-width: 62rem; margin: var(--space-3) 0 var(--space-4);
+  padding: .8rem var(--space-3) .75rem; background: var(--panel);
+  border: 1px solid var(--rule); border-left: 4px solid var(--link); border-radius: var(--radius);
+}
+.ask-h { display: flex; align-items: center; gap: .5rem; grid-column: 1; margin: 0;
+         font: 600 var(--text-body)/1.35 var(--sans); letter-spacing: 0; color: var(--fg);
+         text-wrap: balance; }
+.ask-h .cx-glyph { color: var(--link); }
+.ask-go { grid-column: 2; grid-row: 1; margin: 0; }
+.ask-go .button { white-space: nowrap; padding: .4rem .95rem; }
+.ask-qs { display: flex; flex-wrap: wrap; gap: var(--space-2); grid-column: 1 / -1; margin: 0;
+          padding: 0; list-style: none; }
+.ask-note { grid-column: 1 / -1; max-width: none; margin: 0; font-size: var(--text-label);
+            line-height: 1.45; color: var(--muted); }
+
 .cx-lede { font-size: var(--text-lede); line-height: 1.5; margin: 0 0 var(--space-4); }
 .endpoint { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3);
             max-width: 52rem; margin: 0 0 var(--space-5); }
@@ -1734,15 +1764,49 @@ ol.how strong { font-weight: 600; }
   .install pre { padding-right: .9rem; padding-top: 3.4rem; }
   .copy { min-height: 44px; min-width: 44px; justify-content: center; }
   .ask-q { min-height: 44px; }
+  header.bar .connect { order: 2; min-height: 44px; box-sizing: border-box;
+                        padding: 0 .9rem 0 .75rem; }
+  header.bar .connect + .account { margin-left: 0; }
+  #search input { min-height: 44px; }
+  #search, header.bar:has(> .account--in) #search { flex: 1 1 calc(100% - 9rem); min-width: 0;
+                                                    order: 1; }
+  .ask { grid-template-columns: minmax(0, 1fr); gap: .6rem;
+         padding: .8rem var(--space-3) var(--space-3); }
+  .ask-h { align-items: flex-start; }
+  .ask-h .cx-glyph { margin-top: .2rem; }
+  .ask-go { grid-column: 1; grid-row: 3; }
+  .ask-go .button { display: block; padding-block: .7rem; text-align: center; }
+  .ask-qs li:nth-child(n+2) { display: none; }
+  .ask-qs .ask-q { display: block; width: 100%; }
   .rx-rows li { grid-template-columns: minmax(0, 1fr); }
   .rx-rows .tag { grid-column: 1; grid-row: auto; justify-self: start; }
 }
 @media (min-width: 40.01rem) and (max-width: 64rem) {
   .picker ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+/* Clipped, never hidden: where the short label shows, the long one is still the link's name. */
+@media (max-width: 79.99rem) {
+  .connect-long { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+                  overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+  .connect-short { display: inline; }
+}
+@media (min-width: 40.01rem) and (max-width: 79.99rem) { #search { flex-basis: 12rem; } }
+@media (min-width: 40.01rem) and (max-width: 71.99rem) {
+  header.bar nav { flex-basis: calc(100% - 8rem); }
+}
+@media (min-width: 64rem) {
+  .intro { display: grid; grid-template-columns: minmax(0, 1fr) 23rem; gap: var(--space-5);
+           align-items: start; margin-bottom: var(--space-4); }
+  .intro-text > :last-child { margin-bottom: 0; }
+  .ask--aside { grid-template-columns: minmax(0, 1fr); margin: 0; }
+  .ask--aside .ask-go { grid-column: 1; grid-row: 3; }
+  .ask--aside .ask-go .button { display: block; padding-block: .55rem; text-align: center; }
+  .ask--aside .ask-qs { flex-direction: column; }
+  .ask--aside .ask-q { display: block; width: 100%; }
+}
 @media print {
-  #search, header.bar nav, header.bar .account, .skip, .tabs, .copy, .copy-hint
-    { display: none; }
+  #search, header.bar nav, header.bar .account, header.bar .connect, .skip, .tabs, .ask,
+  .copy, .copy-hint { display: none; }
   body { background: white; color: black; }
   main, header.bar, footer { max-width: none; padding-left: 0; padding-right: 0; }
   /* A scroll box cannot be scrolled on paper, so both indexes print whole. */
@@ -1822,7 +1886,10 @@ ol.how strong { font-weight: 600; }
   .entries ins { text-decoration: underline; }
   .entries del { text-decoration: line-through; }
   /* Connecting an AI client: every box keeps its edge, and the chosen tile a doubled one. */
-  .ask-q, .install pre, .copy, .picker a, .receives, .client-note, ol.how > li::before
+  .ask, .ask-q, .install pre, .copy, .picker a, .receives, .client-note, ol.how > li::before
     { border-color: CanvasText; }
+  .ask { border-left-color: LinkText; }
+  header.bar .connect { border-color: LinkText; }
+  header.bar .connect[aria-current="page"] { border-width: 2px; }
   .picker a[aria-selected="true"] { border: 2px solid Highlight; box-shadow: none; }
 }

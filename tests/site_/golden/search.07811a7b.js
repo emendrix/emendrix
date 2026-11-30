@@ -110,7 +110,9 @@ function readIdentifier(text) {
   input.type = "search";
   var asked = numbers ? "Find an act, provision or CAS or EC number" : "Find an act or provision";
   if (textSearch) asked += ", or search the text";
-  input.placeholder = asked + "…";
+  // The box is narrow beside the header's other items, so it shows the short form; its
+  // label keeps every kind of thing it finds.
+  input.placeholder = "Find an act or provision…";
   input.setAttribute("aria-label", asked);
   input.setAttribute("role", "combobox");
   input.setAttribute("aria-autocomplete", "list");

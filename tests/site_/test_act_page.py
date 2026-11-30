@@ -204,7 +204,7 @@ def test_a_quiet_act_gets_no_index_of_nothing() -> None:
     the whole page into the narrow column instead.
     """
     rendered = _quiet()
-    assert "<aside" not in rendered
+    assert '<aside class="sidebar' not in rendered
     assert "Touched provisions" not in rendered
     assert '<div class="layout">' not in rendered
 
@@ -212,9 +212,10 @@ def test_a_quiet_act_gets_no_index_of_nothing() -> None:
 def test_a_quiet_act_does_not_repeat_its_name_as_an_official_title() -> None:
     """No entry has been recorded, so no official title is known; saying the label twice
     would present a watchlist name as the title the legislation publishes for itself. The label
-    is printed twice, as the heading and as the trail's own rung, and never a third time."""
+    is printed twice, as the heading and as the trail's own rung, and never a third time
+    outside the ask card, whose heading names the act it offers questions about."""
     rendered = _quiet()
-    assert rendered.count("GDPR</") == 2
+    assert rendered.split('<aside class="ask', 1)[0].count("GDPR</") == 2
     assert "<h1>GDPR</h1>" in rendered
     assert '<li aria-current="page">GDPR</li>' in rendered
     assert 'class="official"' not in rendered
@@ -417,7 +418,8 @@ def test_the_header_states_the_act_before_it_offers_anything_to_do() -> None:
     rendered = render_act(site, site.acts[0])
     masthead = rendered.split('<header class="masthead masthead--act">')[1].split("</header>")[0]
     assert "<h1>" in masthead
-    assert rendered.index("</header>\n<p") < rendered.index('<p class="official">')
+    intro = '</header>\n<div class="intro"><div class="intro-text">\n<p'
+    assert rendered.index(intro) < rendered.index('<p class="official">')
     assert rendered.index('<p class="official">') < rendered.index('<p class="facts">')
     assert rendered.index('<p class="facts">') < rendered.index('<p class="links">')
     links = rendered.split('<p class="links">')[1].split("</p>")[0]

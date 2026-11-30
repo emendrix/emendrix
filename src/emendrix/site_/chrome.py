@@ -30,7 +30,7 @@ from typing import Final
 from pydantic import BaseModel, ConfigDict, Field
 
 from emendrix import DISCLAIMER
-from emendrix.site_.bar import account_link, nav_links
+from emendrix.site_.bar import account_link, connect_link, nav_links
 from emendrix.site_.fingerprint import SCRIPT, STYLESHEET
 from emendrix.site_.head import head_metadata
 from emendrix.site_.markup import Html, escape, join
@@ -40,6 +40,7 @@ from emendrix.site_.urls import depth_of, up
 __all__ = [
     "PageChrome",
     "account_link",
+    "connect_link",
     "disclaimer_html",
     "nav_links",
     "page",
@@ -118,7 +119,8 @@ def disclaimer_html() -> Html:
 
 
 _ON_YOUR_MACHINE: Final = (
-    "One small script for search; no cookies, no analytics, no third-party requests."
+    "One small script for search and copy buttons; "
+    "no cookies, no analytics, no third-party requests."
 )
 """What a static page does on the reader's machine. True of every page this site writes, and of
 nothing a service renders into the account shell, which is why `page` can replace it."""

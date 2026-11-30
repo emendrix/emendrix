@@ -25,6 +25,8 @@ from __future__ import annotations
 
 from emendrix.output import ChangelogEntry
 from emendrix.site_.amending import AmendingAct, amenders
+from emendrix.site_.ask import ask_card, beside
+from emendrix.site_.ask_questions import amending_ask
 from emendrix.site_.chrome import page
 from emendrix.site_.feeds import feed_path, feed_title
 from emendrix.site_.identity import masthead
@@ -65,28 +67,29 @@ def _grouped(amended: Amended) -> list[tuple[ActSite, list[ChangelogEntry]]]:
     return [(act, events[act.act.key]) for act in order]
 
 
-def _header(instrument: AmendingAct, acts: int, events: int) -> list[Html]:
+def _header(instrument: AmendingAct, acts: tuple[ActSite, ...], events: int) -> list[Html]:
     """The instrument's names, its identifier, what it did, and where the official text is."""
-    lines = masthead(
+    head = masthead(
         "amending",
         amending_trail(instrument),
         _DEPTH,
         Html("Amending act"),
         escape(instrument.short),
     )
+    lines: list[Html] = []
     if instrument.number and instrument.number != instrument.short:
         lines.append(Html(f'<p class="official">{escape(instrument.number)}</p>'))
     if instrument.title:
         lines.append(Html(f'<p class="official">{escape(instrument.title)}</p>'))
     facts = [
         Html(f"<code>{escape(instrument.key)}</code>"),
-        escape(f"Changed {count(acts, 'watched act')} in {count(events, 'version')}"),
+        escape(f"Changed {count(len(acts), 'watched act')} in {count(events, 'version')}"),
     ]
     lines.append(Html(f'<p class="facts">{join(facts, " · ")}</p>'))
     if instrument.eurlex_url:
         lines.append(Html(f'<p class="links">{external(instrument.eurlex_url, "on EUR-Lex")}</p>'))
-    lines.append(tags_help(up(_DEPTH), LIST_HELP_WORDS))
-    return lines
+    card = ask_card(up(_DEPTH), *amending_ask(instrument, acts[0] if acts else None), aside=True)
+    return [*head, *beside(lines, card), tags_help(up(_DEPTH), LIST_HELP_WORDS)]
 
 
 def _provisions(instrument: AmendingAct, act: ActSite, entry: ChangelogEntry) -> tuple[Html, ...]:
@@ -117,7 +120,7 @@ def render_amendment_page(site: SiteInputs, instrument: AmendingAct, amended: Am
     """One instrument's complete page. Deterministic: same inputs, same bytes, no clock."""
     grouped = _grouped(amended)
     acts = tuple(act for act, _ in grouped)
-    lines = _header(instrument, len(acts), len(amended))
+    lines = _header(instrument, acts, len(amended))
     for act, entries in grouped:
         lines.extend(
             (

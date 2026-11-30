@@ -227,8 +227,10 @@ from `b2f0976`), the web pod's configuration of that day and one site rebuild:
 
 ## Not done on purpose
 
-- **A head link or footer line on every page.** Only the home page and `/api/` carry a new element.
-  One on every page would move every file of the site's golden tree for no route an agent does not
+- **A machine surface on every page.** Every page's header carries a "Connect your AI" link, but
+  it is for people: it points to `/connect/`, carries no `rel`, and no `Link` header goes with it.
+  An agent is still pointed at the server only from the home page and `/api/`; a head link on
+  every page would move every file of the site's golden tree for no route an agent does not
   already have from the home page.
 - **A `Link` header on every response.** It would sit in `location /`, where nginx would then need
   the whole replicated header set repeated beside it, and it reaches no agent the home page's

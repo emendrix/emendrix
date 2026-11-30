@@ -873,3 +873,61 @@ def test_forced_colours_keep_every_search_boundary_and_the_current_scope() -> No
         assert selector in boundaries, selector
     assert ".scope button { border-bottom-color: Canvas; }" in forced
     assert '.scope button[aria-pressed="true"] { border-bottom-color: CanvasText; }' in forced
+
+
+# ------------------------------------------------------------------ connect your AI
+
+
+def test_the_connect_pill_is_never_hidden_at_any_width() -> None:
+    """The pill is the bar's way to `/connect/` on every screen; only its long label is clipped
+    where the short one shows, so its accessible name stays whole. Paper alone drops it."""
+    screen, _ = _print_block()
+    for selector, body in _rules(screen):
+        parts = [part.strip() for part in selector.split(",")]
+        if any(re.search(r"\.connect(?![\w-])", part) for part in parts):
+            assert "display: none" not in body, selector
+        if ".connect-long" in parts:
+            assert "display: none" not in body and "clip-path: inset(50%);" in body
+    pill = STYLE.split("header.bar .connect {")[1].split("}")[0]
+    assert "background: var(--link);" in pill and "color: var(--bg);" in pill
+    assert "border-radius: var(--radius-pill);" in pill
+
+
+def test_the_bar_makes_room_for_the_pill_and_never_strands_the_account_link() -> None:
+    """Narrower gaps and search box pay for the pill on one row at the shell width; below it the
+    label shortens, and below 72rem the navigation takes the first row alone. On a phone the
+    pill follows the search box on the second row, both 44px tall."""
+    assert "header.bar nav { display: flex; flex-wrap: wrap; gap: 0 var(--space-3);" in BASE
+    assert "#search { position: relative; flex: 0 1 15rem;" in BASE
+    assert (
+        "@media (min-width: 40.01rem) and (max-width: 79.99rem) { #search { flex-basis: 12rem; } }"
+        in STYLE
+    )
+    narrow = STYLE.split("@media (min-width: 40.01rem) and (max-width: 71.99rem) {")[1]
+    assert narrow.split("}")[0].strip() == "header.bar nav { flex-basis: calc(100% - 8rem);"
+    phone = STYLE.split("header.bar .connect { order: 2;")[1].split("}")[0]
+    assert "min-height: 44px;" in phone
+    assert "#search input { min-height: 44px; }" in STYLE
+    assert "#search, header.bar:has(> .account--in) #search { flex: 1 1 calc(100% - 9rem);" in STYLE
+    assert STYLE.index("header.bar .connect { order: 2;") > STYLE.index(
+        "#search, header.bar:has(> .account--in) #search { order: 1; flex-basis: 100%; }"
+    )
+
+
+def test_the_ask_card_keeps_one_chip_on_a_phone_and_takes_the_empty_column_on_a_wide_one() -> None:
+    assert ".ask-qs li:nth-child(n+2) { display: none; }" in STYLE
+    wide = STYLE.split("@media (min-width: 64rem) {\n  .intro {")[1]
+    assert "grid-template-columns: minmax(0, 1fr) 23rem;" in wide
+    assert ".ask--aside .ask-qs { flex-direction: column; }" in wide
+
+
+def test_forced_colours_and_paper_keep_the_pill_and_the_card_honest() -> None:
+    """The pill keeps a `LinkText` edge and the current one a doubled edge; the card keeps its
+    boundary; paper drops both, since neither does anything there."""
+    _, _, forced = STYLE.partition(_FORCED)
+    assert "header.bar .connect { border-color: LinkText; }" in forced
+    assert 'header.bar .connect[aria-current="page"] { border-width: 2px; }' in forced
+    assert ".ask { border-left-color: LinkText; }" in forced
+    _, paper = _print_block()
+    hidden = paper.split("{ display: none; }")[0]
+    assert "header.bar .connect" in hidden and ".ask," in hidden

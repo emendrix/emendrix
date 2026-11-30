@@ -39,6 +39,8 @@ from __future__ import annotations
 
 from emendrix.output import ChangelogEntry
 from emendrix.site_.amending import amenders, by_words
+from emendrix.site_.ask import ask_card
+from emendrix.site_.ask_questions import home_ask
 from emendrix.site_.attribution import UNATTRIBUTED_LABEL, unattributed
 from emendrix.site_.chrome import page
 from emendrix.site_.clocks import version_heading
@@ -113,10 +115,10 @@ def _recent_acts(site: SiteInputs) -> list[ActSite]:
 
 
 def _hero(site: SiteInputs) -> list[Html]:
-    """Headline, pitch, and the no-JavaScript way into the acts: links, not a dead input box.
+    """Headline, pitch, the no-JavaScript way into the acts, then the ask card under them.
 
-    Each act is named as its own page's heading names it, the long form where the watchlist
-    gives one, so the link and the page it opens say the same name.
+    The way in is links, not a dead input box. Each act is named as its own page's heading names
+    it, the long form where the watchlist gives one, so the link and the page say the same name.
     """
     links = [
         Html(f'<a href="{escape(up(_DEPTH) + act_href(act.slug))}">{escape(act.headline)}</a>')
@@ -129,6 +131,7 @@ def _hero(site: SiteInputs) -> list[Html]:
         Html(f'<p class="lede">{escape(_pitch(site))}</p>'),
         Html(f"<p>{join(links, ' · ')}</p>"),
         Html("</section>"),
+        ask_card(up(_DEPTH), *home_ask(site)),
     ]
 
 

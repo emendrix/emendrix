@@ -7,7 +7,7 @@ from datetime import date
 from helpers import text_of
 
 from emendrix import DISCLAIMER
-from emendrix.site_.chrome import PageChrome, account_link, nav_links, page
+from emendrix.site_.chrome import PageChrome, account_link, connect_link, nav_links, page
 from emendrix.site_.fingerprint import SCRIPT, STYLESHEET
 from emendrix.site_.markup import Html, escape
 
@@ -64,9 +64,12 @@ def test_the_header_carries_the_seven_destinations_in_one_order() -> None:
 
 
 def test_the_account_link_closes_the_header_after_search_and_leaves_the_nav_alone() -> None:
-    """The service fills the slot after the search mount, so the navigation is the same bytes."""
+    """The service fills the slot after the search mount and the connect link, so the
+    navigation is the same bytes."""
     linked, plain = nav_links(0, accounts=True), nav_links(0)
-    assert linked.endswith(f'<div id="search" data-root=""></div>{account_link("")}</header>')
+    assert linked.endswith(
+        f'<div id="search" data-root=""></div>{connect_link("")}{account_link("")}</header>'
+    )
     assert account_link("") == '<a class="account" href="account/">Account</a>'
 
     def nav(header: str) -> str:
@@ -74,6 +77,31 @@ def test_the_account_link_closes_the_header_after_search_and_leaves_the_nav_alon
 
     assert nav(linked) == nav(plain)
     assert "account/" not in plain
+
+
+def test_the_connect_link_sits_outside_the_nav_on_every_page_after_search() -> None:
+    """A filled pill after the search mount, linking `connect/` under the page's own climb; the
+    nav's bytes do not move, because the link is not one of the seven destinations."""
+    for depth, root in ((0, ""), (2, "../../")):
+        header = nav_links(depth)
+        assert header.endswith(f"></div>{connect_link(root)}</header>")
+        assert header.count('class="connect"') == 1
+        assert f'href="{root}connect/"' not in header.split("</nav>", 1)[0]
+        assert header.split("</nav>", 1)[0].endswith('<a href="' + root + 'api/">API</a>')
+    assert connect_link("/site/").startswith('<a class="connect" href="/site/connect/">')
+
+
+def test_the_connect_link_is_current_on_the_connect_page_alone() -> None:
+    """Its accessible name is the long label on every page; the short one is hidden from it."""
+    marked = nav_links(1, "connect/")
+    assert '<a class="connect" href="../connect/" aria-current="page">' in marked
+    assert marked.count('aria-current="page"') == 1
+    for section in ("", "acts/", "api/"):
+        assert 'class="connect" href="../connect/">' in nav_links(1, section), section
+    link = connect_link("")
+    assert '<span class="connect-long">Connect your AI</span>' in link
+    assert '<span class="connect-short" aria-hidden="true">Connect AI</span>' in link
+    assert "#" not in link and "fill=" not in link and "stroke=" not in link
 
 
 def test_the_api_link_marks_itself_on_the_api_page_and_nowhere_else() -> None:

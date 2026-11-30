@@ -16,6 +16,8 @@ from __future__ import annotations
 from typing import Final
 
 from emendrix.core import ProvisionLocation
+from emendrix.site_.ask import ask_card
+from emendrix.site_.ask_questions import twin_ask
 from emendrix.site_.chrome import page
 from emendrix.site_.clocks import human_date, version_heading
 from emendrix.site_.feeds import feed_path, feed_title
@@ -185,6 +187,7 @@ def render_twin_page(site: SiteInputs, pair: TwinPairView, view: TwinPageView) -
             *masthead("provision", rungs, depth, escape("Textual twins"), heading),
             Html(f'<p class="facts">{join(facts, " · ")}</p>'),
             Html(f'<p class="lede">{escape(lede)}</p>'),
+            ask_card(root, *twin_ask(left, right)),
             _sources(view, root),
             *_passages(view),
             *_children(view),

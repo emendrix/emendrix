@@ -2,9 +2,10 @@
 
 Split out of `chrome` on 2026-10-17, when the shell had to learn which pages ask the script for
 the substance index and that module stood at the size cap. The seam is the bar itself: this
-module renders the one `<header class="bar">` and the account link that closes it, and knows
-nothing of heads, footers or the disclaimer, which stay in the shell. `chrome` re-exports both
-names, so a caller may import them from either module.
+module renders the one `<header class="bar">`, the link that offers to connect an AI client and
+the account link that closes it, and knows nothing of heads, footers or the disclaimer, which
+stay in the shell. `chrome` re-exports these names, so a caller may import them from either
+module.
 """
 
 from __future__ import annotations
@@ -12,9 +13,10 @@ from __future__ import annotations
 from typing import Final
 
 from emendrix.site_.markup import Html
+from emendrix.site_.pages.connect_glyph import GLYPH
 from emendrix.site_.urls import up
 
-__all__ = ["account_link", "nav_links"]
+__all__ = ["account_link", "connect_link", "nav_links"]
 
 _SECTIONS: Final[tuple[tuple[str, str], ...]] = (
     ("acts/", "All acts"),
@@ -37,7 +39,7 @@ def nav_links(
     substances: bool = False,
     search: bool = False,
 ) -> Html:
-    """The header bar: a skip link, the wordmark, the seven destinations and the search mount.
+    """The header bar: the skip link, the wordmark, seven destinations, search, connect an AI.
 
     The order is the decision. The first two are the site's two rosters, of acts and of the
     amending acts that changed them; the third is the only one of the three facing forward, so
@@ -58,6 +60,11 @@ def nav_links(
     two landmarks of the same name and leave a screen reader to guess which is which.
 
     `root` overrides the climb `depth` implies, for the pages `page` documents.
+
+    After the search mount and outside `<nav>`, `connect_link` offers every page's reader the way
+    to connect an AI client, and is marked current on `/connect/` alone. It is outside the
+    navigation so the nav's bytes are the same with or without it, and it comes before the
+    account slot so that slot still closes the bar.
 
     With `accounts`, `account_link` closes the bar, after the search mount and outside `<nav>`.
     The word is `Account` because it is true whether the reader is signed in or not, and the
@@ -91,7 +98,8 @@ def nav_links(
     return Html(
         f'<a class="skip" href="#content">Skip to content</a>'
         f'<header class="bar"><a class="wordmark" href="{root or "./"}">emendrix</a>'
-        f'<nav aria-label="Site">{links}</nav>{mount}{account}</header>'
+        f'<nav aria-label="Site">{links}</nav>{mount}'
+        f"{connect_link(root, current=section == 'connect/')}{account}</header>"
     )
 
 
@@ -101,6 +109,21 @@ def _search_form(root: str, flag: str) -> str:
         f'method="get" action="{root}search">'
         '<label class="visually-hidden" for="search-q">Search the text</label>'
         '<input id="search-q" type="search" name="q" placeholder="Search the text…"></form>'
+    )
+
+
+def connect_link(root: str, *, current: bool = False) -> Html:
+    """The header's offer to connect an AI client, under the page's own climb `root`.
+
+    Its accessible name is always "Connect your AI": where the sheet shows the short label, the
+    long one is clipped rather than hidden, and the short one is hidden from assistive
+    technology. The glyph carries no paint, for the reason `connect_glyph` gives.
+    """
+    mark = ' aria-current="page"' if current else ""
+    return Html(
+        f'<a class="connect" href="{root}connect/"{mark}>{GLYPH}'
+        '<span class="connect-long">Connect your AI</span>'
+        '<span class="connect-short" aria-hidden="true">Connect AI</span></a>'
     )
 
 

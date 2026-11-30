@@ -62,7 +62,7 @@ _EVENTS: Final = 200
 """Enough events to put the generated tree well past any act the live site has served. A round
 number rather than a tuned one: being over that mark is the point, tracking it is not."""
 
-_HEAVIEST: Final = ("acts/house-rules/index.html", 177392)
+_HEAVIEST: Final = ("acts/house-rules/index.html", 178663)
 """The heaviest page in the generated tree, path and exact bytes, measured 2026-08-31 the day
 the tree split. It is the index, because two hundred toy events of four small changes each make
 light event pages and a long timeline; on the live site, where one event can carry hundreds of
@@ -168,9 +168,15 @@ text (7 bytes), and the description says a version's page where it said an event
 
 119 bytes heavier on 2026-10-08, when every page started pointing at the API: the header bar's
 seventh link (29 bytes at this depth with its space) and the footer's sentence naming the JSON
-and the MCP server (90). Nothing on the cards moved."""
+and the MCP server (90). Nothing on the cards moved.
 
-_TOTAL_BYTES: Final = 3430922
+1271 bytes heavier on 2026-11-30, when every page's header gained the link to connect an AI
+client (380 bytes at this depth, the shared glyph and two labels), the act's title block gained
+the card offering a reader questions to ask it, set beside the block in a wrapper (874 with the
+wrapper), and the footer's sentence about the script grew by 17 to say it also copies. Nothing
+on the cards moved."""
+
+_TOTAL_BYTES: Final = 4141668
 """The whole tree's exact bytes over 201 pages, measured 2026-08-31: the number that catches
 weight quietly spreading back onto the index without any one page growing past the heaviest.
 Before the split this input rendered as one page, which is the shape 6.1 MB arrived in.
@@ -343,6 +349,12 @@ pages, which sit a directory deeper and pay three bytes more for each of the two
 Each is the header bar's seventh link and the footer's one sentence; no page gained anything
 else, since the doors themselves are printed only on home, About and `/api/`, none of which
 this tree holds. No anchor or id moved and no measured figure moved with it.
+
+710 746 bytes heavier on 2026-11-30, when every page's header gained the link to connect an AI
+client and every page of this tree gained the card offering a reader questions to ask it: about
+1180 bytes on each of the 602 pages, the link, the card, and the footer's sentence about the
+script, which grew by 17 to say it also copies. No anchor moved, `ask-h` is the one new id, and
+no measured figure moved with it.
 """
 
 _IDS: Final = re.compile(r'\sid="([^"]*)"')
@@ -558,7 +570,7 @@ def test_the_tree_weight_is_a_reviewed_number() -> None:
     )
 
 
-_TABLE_EVENT: Final = 295_240
+_TABLE_EVENT: Final = 296_464
 """The event page carrying a change with 2,000 amended entries of eleven cells, in bytes.
 
 Measured 2026-10-16, when event pages began showing a change's table entries, at 198 173. The
@@ -569,6 +581,10 @@ identifiers. Without the cap the same page would carry ten times the rows.
 Measured again 2026-10-17, when every number an entry carries began linking to its substance
 page: each of the 2,000 entries' one CAS number is now a link, about 48 bytes each, and the
 page gained the sentence above its first table and the search mount's `data-substances`.
+
+1224 bytes heavier on 2026-11-30: the header's link to connect an AI client, the card under the
+version's masthead offering a reader questions to ask it, and the footer's sentence about the
+script, which grew by 17 to say it also copies. No row of the table moved.
 """
 
 

@@ -16,6 +16,8 @@ are the act's own words, verbatim; the page's prose around them is held to that 
 from __future__ import annotations
 
 from emendrix.core import EntryTable
+from emendrix.site_.ask import ask_card
+from emendrix.site_.ask_questions import substance_ask
 from emendrix.site_.chrome import page
 from emendrix.site_.clocks import event_date, time_html
 from emendrix.site_.entry_grid import printed
@@ -209,6 +211,7 @@ def render_substance(site: SiteInputs, substance: Substance, drawn: Drawn | None
             *masthead("prose", rungs, depth, caption, heading),
             _identifiers(substance, links),
             Html(f'<p class="lede">{escape(standing_note(substance))}</p>'),
+            ask_card(root, *substance_ask(number, bool(substance.history))),
             *_now(site, substance, root, links),
             *lookup(root),
             *_history(site, substance, root, links, {} if drawn is None else drawn),

@@ -25,6 +25,7 @@ from typing import Final
 
 from emendrix.output import ChangelogEntry
 from emendrix.site_.amending import amenders, by_words
+from emendrix.site_.ask_questions import the
 from emendrix.site_.clocks import version_name
 from emendrix.site_.inputs import ActSite, SiteInputs
 from emendrix.site_.markup import Html, escape, inline, join
@@ -49,11 +50,6 @@ _GROUPS: Final = (
 _AGREE: Final = {3: "three sources agree", 2: "two sources agree"}
 
 
-def _the(act: ActSite) -> str:
-    """`the AI Act`, or the bare key where the watchlist gives the act no name."""
-    return act.label if act.label == act.act.key else f"the {act.label}"
-
-
 def _chip(question: str, tool: str | None) -> Html:
     leads = f'<small class="ask-tool">leads to <code>{escape(tool)}</code></small>' if tool else ""
     return Html(f'<li><q class="ask-q" data-copy>{escape(question)}</q>{leads}</li>')
@@ -65,7 +61,7 @@ def _changed(site: SiteInputs) -> list[Html]:
         acts.setdefault(act.slug, act)
     return [
         _chip(
-            f"What changed in {_the(act)} in the last three months, according to Emendrix?",
+            f"What changed in {the(act)} in the last three months, according to Emendrix?",
             "changes_since",
         )
         for act in list(acts.values())[:2]
@@ -97,7 +93,7 @@ def _look(site: SiteInputs) -> list[Html]:
         None,
     )
     if differs is not None:
-        chips.append(_chip(f"Where do Emendrix's sources differ on {_the(differs)}?", None))
+        chips.append(_chip(f"Where do Emendrix's sources differ on {the(differs)}?", None))
     if site.substances.substances:
         first = site.substances.substances[0]
         number = f"{scheme_word(first.scheme)} {first.value}"

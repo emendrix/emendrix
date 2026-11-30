@@ -568,10 +568,12 @@ two different trails.
 **The header bar marks the section a page belongs to** with `aria-current="page"`, by weight and
 an underline rather than by colour alone: act, version and provision pages mark `All acts`,
 amending-act pages and their roster mark `Amending acts`, and each page about the site marks
-itself, `API` on `/api/` included. Home and the not-found page mark nothing. On a phone (up to 40rem) the wordmark heads
+itself, `API` on `/api/` included. Home and the not-found page mark nothing. After the section
+links come the search box, the "Connect your AI" pill (see "The header link and the ask card"
+below) and, with `--accounts`, the account link. On a phone (up to 40rem) the wordmark heads
 the bar, the seven section links sit in one row beside it that scrolls sideways, faded over its
 last 2.5rem so the cut reads as more to come, with as much padding at its end so the last link
-scrolls clear of the fade, and search takes the row under that. Once the row has been scrolled,
+scrolls clear of the fade, and search and the pill take the row under that. Once the row has been scrolled,
 its start fades too, over the first 2.5rem of scroll, so a reader sees there is more to the left
 as well as to the right; at rest it starts at full contrast. That is CSS alone, a registered
 `--fade-start` length driven by a scroll timeline, behind `@supports (animation-timeline:
@@ -1042,6 +1044,44 @@ The disclaimer is the footer's, as on every page; the scope section ends with on
 sentence saying an AI's answer is its own reading of machine-computed records and not legal
 advice, rather than repeating the disclaimer above the footer that carries it.
 
+## The header link and the ask card
+
+**Every page's header carries a filled pill, "Connect your AI"**, after the search box and before
+the account link, outside the site's navigation, linking `connect/` under the page's own climb.
+It is the one filled thing the bar holds; on `/connect/` it is marked `aria-current="page"` and
+drawn as an outline instead. Below the shell width its label shortens to "Connect AI", with the
+long label clipped rather than hidden so the link's name stays whole; below 72rem the navigation
+takes the first row alone, so the search box, the pill and the account link wrap together and the
+account link is never left on a row by itself; on a phone the pill follows the search box on the
+second row. To make room, the navigation's gaps and the search box narrowed on every screen, and
+the script's placeholder became "Find an act or provision…", the box's label still naming
+everything it finds. The pill is never hidden at any width, and paper drops it.
+
+**Content pages carry an ask card under their title block**: home, every act, version,
+provision, amending-act, substance and twin page. Prose pages, the not-found page and the
+account shell carry the pill only. The card is an `<aside>` named by a small `h2`, "Ask your own
+AI about …" with the page's own names, an outlined "Connect your AI" button on the heading row, up
+to three questions as copyable chips in the markup `/connect/` uses, and one line: "ChatGPT,
+Claude or a coding agent reads Emendrix's record and links each fact to its page. Not legal
+advice." On act and amending-act pages it stands in the empty column beside the title block on a
+wide screen (`ask--aside`); on a version page it follows the version's masthead.
+
+- **The questions are fixed templates over the page's own names** (`site_/ask_questions.py`): an
+  act's label, a provision's coordinate in its human form, an instrument's short name, a
+  substance's number, a version's date as a heading prints it. No clock is read and no model is
+  called, so a card is a pure function of the build. Each names Emendrix once, and each chip
+  copies exactly the words it shows. A question whose data the build lacks is left out, the one
+  about where the sources differ is asked only of an act holding such a change, and an inline
+  card whose two longest questions run past 120 characters together keeps two.
+- **The site's own words hold**: a question says "where the sources differ", never the word the
+  record's field uses, carries no arrow, and never asks an AI to explain or interpret a
+  provision, only to show, list or summarise what the record holds.
+- **No dismiss button.** Dismissing would have to be remembered, and the site stores nothing on
+  a reader's machine, so the card is always there and stays small: one chip on a phone.
+- **The card says "Not legal advice"** in its own last line, beside the footer's disclaimer,
+  because it is the one block on a content page that invites a reader to put a question to a
+  model.
+
 ## No backend, and that is the more interesting decision
 
 A minimal backend is the obvious alternative, and the static site has **none**. An optional
@@ -1148,11 +1188,11 @@ no file below is written. With it the build adds:
   `account/watch?act=<key>&loc=<canonical location>`, and **"Watch this act"** on every act page,
   after its Atom feed, linking `account/watch?act=<key>`. The act is named by its key, never by
   the page's slug, and both values are percent-encoded.
-- **"Account"** at the end of the header bar on every page, after the search box and outside the
-  site's navigation, linking `account/` with `class="account"`. The word is true whether the
-  reader is signed in or not, and the address shows a signed-out reader the sign-in page. It sits
-  in a slot of its own so an account service can put the reader's identity there without
-  touching the navigation.
+- **"Account"** at the end of the header bar on every page, after the search box and the
+  "Connect your AI" pill and outside the site's navigation, linking `account/` with
+  `class="account"`. The word is true whether the reader is signed in or not, and the address
+  shows a signed-out reader the sign-in page. It sits in a slot of its own, still the bar's last,
+  so an account service can put the reader's identity there without touching the navigation.
 - One sentence on `/about/`, after "Nothing about a reader is stored anywhere.", naming the
   account service, the address and watchlists it holds, its one cookie and its privacy notice
   at `/account/privacy`. The static pages themselves still set no cookie and store nothing.

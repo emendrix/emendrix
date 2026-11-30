@@ -16,6 +16,8 @@ from __future__ import annotations
 
 from emendrix.output import ChangelogEntry
 from emendrix.site_.amending import amenders, by_words
+from emendrix.site_.ask import ask_card
+from emendrix.site_.ask_questions import version_ask
 from emendrix.site_.chrome import page
 from emendrix.site_.clocks import event_date, version_heading
 from emendrix.site_.entry_table import first_table
@@ -78,6 +80,7 @@ def render_event_page(
         (
             *_header(act, entry),
             *version_masthead(site, act, entry, acts, anchors=anchors),
+            ask_card(up(_DEPTH), *version_ask(act, entry)),
             *context_bar(act, entry, _DEPTH),
             *render_event(
                 entry,

@@ -10,11 +10,11 @@ rule here answers "what happens when the page is not a screen in the site's own 
 **Print.** Coming last is not enough on its own: a two-class or pseudo-class selector outranks
 a one-class one whatever the order, so `.chg:target`, the two tinted verbatim blocks, the named
 sides and the tinted note of the alert shape are named again rather than left to the blanket
-line. The block takes the header's navigation, the search mount and the pager off the page,
-drops the background tints that cost ink and say nothing on paper, and keeps the disclaimer,
-which every user-facing output of this project carries. Paper is white and ink is black, the
-one place the sheet names a colour that is not a token, because a printed page has no scheme
-to follow.
+line. The block takes the header's navigation, the search mount, the offer to connect an AI
+and the pager off the page, drops the background tints that cost ink and say nothing on paper,
+and keeps the disclaimer, which every user-facing output of this project carries. Paper is
+white and ink is black, the one place the sheet names a colour that is not a token, because a
+printed page has no scheme to follow.
 
 **Forced colours.** The reader's system palette replaces every token, and anything drawn only
 as a background vanishes, as the timeline's nodes once did. So every boundary that carries
@@ -33,8 +33,8 @@ __all__ = ["MEDIA"]
 
 MEDIA: Final = """\
 @media print {
-  #search, header.bar nav, header.bar .account, .skip, .tabs, .copy, .copy-hint
-    { display: none; }
+  #search, header.bar nav, header.bar .account, header.bar .connect, .skip, .tabs, .ask,
+  .copy, .copy-hint { display: none; }
   body { background: white; color: black; }
   main, header.bar, footer { max-width: none; padding-left: 0; padding-right: 0; }
   /* A scroll box cannot be scrolled on paper, so both indexes print whole. */
@@ -114,8 +114,11 @@ MEDIA: Final = """\
   .entries ins { text-decoration: underline; }
   .entries del { text-decoration: line-through; }
   /* Connecting an AI client: every box keeps its edge, and the chosen tile a doubled one. */
-  .ask-q, .install pre, .copy, .picker a, .receives, .client-note, ol.how > li::before
+  .ask, .ask-q, .install pre, .copy, .picker a, .receives, .client-note, ol.how > li::before
     { border-color: CanvasText; }
+  .ask { border-left-color: LinkText; }
+  header.bar .connect { border-color: LinkText; }
+  header.bar .connect[aria-current="page"] { border-width: 2px; }
   .picker a[aria-selected="true"] { border: 2px solid Highlight; box-shadow: none; }
 }
 """
