@@ -1,0 +1,5 @@
+{#- One GET form to the page: `button` is a page_query.Button. -#}
+<form method="get" action="{{ page_path }}">
+{%- for name, value in button.params %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor -%}
+<button type="submit" class="{{ button.css }}">{% if button.hidden_prefix %}<span class="visually-hidden">{{ button.hidden_prefix }}</span>{% endif %}{{ button.text }}</button>
+</form>

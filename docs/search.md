@@ -6,7 +6,7 @@ more: ranking says how relevant a result is to a query, never whether, which or 
 changed, and a result that rests on similarity alone says so. It lives in the account service's
 workspace member ([`../packages/emendrix-service/`](../packages/emendrix-service/)), beside the
 pipeline, and the pipeline does not know it exists. This page describes the code as it stood on
-2026-11-14.
+2026-11-30.
 
 It reaches readers three ways, all answered by one process, `emendrix-service search serve`:
 
@@ -107,17 +107,16 @@ alone.
 
 **Why a result is listed.** `match` is `exact` (the query named it), `keyword` (its words
 matched), `similar` (its wording is near the query's) or `keyword+similar` (both); the page
-prints the last as "keyword and similar". A `similar` result carries the note "similarity match:
+tags only the third, "≈ similar". A `similar` result carries the note "similarity match:
 related wording, not a statement that the provision is about the query". With no embedder, or one
 that does not answer, `mode` is `keyword-only` and `notes` says so; on the page the sentence is
-"Keyword results only: the wording-similarity half of search did not answer, so these results
-rest on the words of your query alone."
+"Similar-wording search is unavailable right now, so these results match your words only."
 
 **What a result shows.** A coordinate and its label, written the way every page of the site
 writes that location (`Art. 10(9)`, `Art. 3(1)(1)(41)`, `Annex VI part C`; account pages and mails
 keep their own `Article 10(9)`), the heading, an excerpt of at most 300 characters of comparison
 text (one sentence where one can be cut, `[…]` where cut), why it matched, the history the
-record holds ("changed 3 times, last 2025-01-10"), the version read and its date, and two links:
+record holds (`changes` and `last_changed`), the version read and its date, and two links:
 the provision's page on the site, or the act's page for a provision no change has touched, and
 EUR-Lex at the unit. `text_args` are the exact arguments that fetch the provision's text. Every
 address is absolute and none is a search address. `disputed` is true when any stored change to
@@ -147,6 +146,48 @@ paged behind the visible markers the MCP server's `get_change` uses, with the ch
 `parts` so a large annex is read one part per call. `pending` is true when the record names an
 amendment published on or before `at` that is not yet consolidated. There is no bulk text
 endpoint.
+
+## The page
+
+`/search` answers in the site's own words, and every navigation inside it is a GET form button,
+never a link, so the page links no search address at all (a fragment to its own similarity
+paragraph is the one in-page link). From the top:
+
+- **The box.** One field and its button, under the trail and a "Search" caption; the field takes
+  the focus only when nothing has been asked. The header's own box is hidden on this page.
+- **The scope**, "Provisions" or "Changes": two submit buttons that keep the query and the
+  filters; the date is dropped when the scope becomes provisions.
+- **Refine**, a `<details>` whose summary names the filters in force ("every act · any date"),
+  open whenever a filter is set or one could not be read: the act, the sector (an act's domain,
+  as `/acts/` groups them) and, for changes only, "In force on or after". An unreadable date is
+  said beside its field and not applied. "Clear filters" sends `clear=1`, which drops all three.
+  Each filter applied also shows as a chip under the results header, a button that removes it.
+- **The named card**, on the first page only, when the query names something outright: the
+  provision it named, lifted out of the list with its excerpt, its history in dates, "Open its
+  history" and EUR-Lex; the act it named, to which the list is then limited; the CAS or EC number
+  it named, with its substance page on the site; or the engine's sentence that the version
+  searched holds no such provision, with "Search every act" when an act filter is set. The
+  engine's sentence on what part of a deeper reference was not read follows as a line.
+- **The rows**, each named as the page it opens names it: the act as a caption in the page
+  type's shape, the label and heading as the site writes them, the excerpt in the law's own
+  words with the query's words in `<mark>`, one line of facts in dates ("Changed once · last in
+  force 11 March 2023", "Not changed since the first stored version", "In force 5 May 2017",
+  "In-force date not recorded") and EUR-Lex. A history line names a date only when the version
+  read is the one the newest change produced; it never prints a version identifier. Tags: "≈
+  similar" on a similarity match only, "sources differ" on a disputed provision or change, and a
+  change's kind (Inserted, Modified, Deleted, Renumbered, Deferred).
+- **The header and the pager.** "Best 47 provisions for “q”" counts `matches`; the pager is a
+  form of two buttons around "Results 1–10 of the best 47", and the last of several pages says it
+  is every match the search keeps. The sentence on what a similarity match means appears once, at
+  the foot of the results.
+- **The ways in**, when nothing is asked or nothing matched: a provision example and a words
+  example, each read off the record in a fixed order and never written by hand (the first changed
+  article numbered above 2 of the first act by label; the first heading, acts in roster order and
+  units in canonical order, that is not an opening article's, quote marks stripped), then the
+  sectors of the act index with their counts, then the API. A search that found nothing first
+  offers up to three buttons that each change one thing: the other scope, every act, every
+  sector, no date. No substance example is offered: the record's numbers are not read for the
+  page.
 
 ## What is stored, and where
 
@@ -194,8 +235,7 @@ pages their place:
 - **Every answer is `noindex`.** The process sets `X-Robots-Tag: noindex` on every response, and
   `noindex, follow` on the page, so a crawler follows a result to its canonical page.
 - **No static page links a search address.** The only way a static page reaches one is a form a
-  reader submits; no sitemap lists one; the page itself links no search address but "next
-  results".
+  reader submits; no sitemap lists one; the page links no search address.
 - **`robots.txt` does not disallow `/search`**, on purpose: a crawler reads `noindex` only by
   fetching the answer, while a disallowed address something else links can still be listed by its
   address alone.

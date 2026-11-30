@@ -1,18 +1,26 @@
 {#- The robots meta tag cannot be written here: the head is the site's shell. The route's
-    `X-Robots-Tag: noindex, follow` header is the binding signal. -#}
-<h1>Search the record</h1>
-<p class="lede">Search the text of the provisions the record holds, or the changes it has
-recorded. Every result links its page on Emendrix and, where its address is known, the text
-on EUR-Lex.</p>
-<form class="stack" role="search" method="get" action="{{ page_path }}">
-<label for="q">Search for
-<span class="hint">Words, or a provision such as “MDR 10(9)”, or a CAS or EC number.</span>
-<input type="search" id="q" name="q" value="{{ query.q or '' }}" maxlength="200"></label>
-<fieldset>
-<legend>Search in</legend>
-<label class="option"><input type="radio" name="kind" value="provisions"{% if query.kind == "provisions" %} checked{% endif %}><span>Provisions: the text as it stands</span></label>
-<label class="option"><input type="radio" name="kind" value="changes"{% if query.kind == "changes" %} checked{% endif %}><span>Changes: what the record has recorded</span></label>
-</fieldset>
+    `X-Robots-Tag: noindex, follow` header is the binding signal. Every navigation inside
+    search is a GET form button, so nothing here links a search address. -#}
+<header class="masthead masthead--search">
+<nav class="trail" aria-label="Breadcrumb"><ol><li><a href="{{ site_url }}/">emendrix</a></li><li aria-current="page">Search</li></ol></nav>
+<p class="caption">Search</p>
+<h1 class="visually-hidden">Search the record</h1>
+<form class="searchbar" method="get" action="{{ page_path }}" role="search">
+{%- for name, value in carried %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+<label class="visually-hidden" for="q">Search for</label>
+<input type="search" id="q" name="q" value="{{ query.q or '' }}" maxlength="200" aria-describedby="q-hint"{% if autofocus %} autofocus{% endif %}>
+<button type="submit">Search</button>
+<p class="hint" id="q-hint">Words, a provision like “MDR 10(9)”, or a CAS or EC number.</p>
+</form>
+<form class="scope" method="get" action="{{ page_path }}" role="group" aria-label="Search in">
+{%- for name, value in scope_carried %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+{%- for value, words, pressed in scopes %}<button type="submit" name="kind" value="{{ value }}" aria-pressed="{{ 'true' if pressed else 'false' }}">{{ words }}</button>{% endfor -%}
+</form>
+<details class="refine"{% if refine_open %} open{% endif %}>
+<summary>Refine: <span>{{ refine_summary }}</span></summary>
+<div class="panel">
+<form class="stack" method="get" action="{{ page_path }}">
+{%- for name, value in refine_carried %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
 <label for="act">Act
 <select id="act" name="act">
 <option value="">Every act</option>
@@ -20,36 +28,68 @@ on EUR-Lex.</p>
 <option value="{{ choice.value }}"{% if choice.value == query.act %} selected{% endif %}>{{ choice.label }}</option>
 {% endfor %}
 </select></label>
-<label for="since">Changed since
-<span class="hint">For changes only: those in force on or after this date.</span>
-<input type="date" id="since" name="since" value="{{ query.since.isoformat() if query.since else '' }}"></label>
-<p><button type="submit">Search</button></p>
-</form>
-{% for problem in query.problems %}
-<div class="banner banner--alert" role="status"><p>{{ problem }}</p></div>
+{% if domains %}
+<label for="sector">Sector
+<select id="sector" name="sector">
+<option value="">Every sector</option>
+{% for domain in domains %}
+<option value="{{ domain }}"{% if domain == query.sector %} selected{% endif %}>{{ domain }}</option>
 {% endfor %}
+</select></label>
+{% endif %}
+{% if query.kind == "changes" %}
+<label for="since">In force on or after
+<input type="date" id="since" name="since" value="{{ query.since.isoformat() if query.since else '' }}"{% if query.problems %} aria-describedby="since-problem"{% endif %}></label>
+{% if query.problems %}
+<div class="banner banner--alert" id="since-problem" role="status">{% for problem in query.problems %}<p>{{ problem }}</p>{% endfor %}</div>
+{% endif %}
+{% endif %}
+<p class="actions"><button type="submit" class="secondary">Apply</button>{% if filtered %} <button type="submit" class="secondary" name="clear" value="1">Clear filters</button>{% endif %}</p>
+</form>
+</div>
+</details>
+</header>
 {% if searched %}
 {% if keyword_only %}
-<p class="muted" role="status">{{ keyword_only_line }}</p>
+<div class="banner banner--info" role="status"><p>{{ keyword_only_line }}</p></div>
 {% endif %}
-{% if resolved_line %}
-<p>{{ resolved_line }}</p>
+{% if named %}{% include "search/_named.html" %}{% endif %}
+{% if unread %}<p class="facts">{{ unread }}</p>
 {% endif %}
-{% if cards %}
-<h2>Results</h2>
-<div class="panel rows">
-{% for card in cards %}
-{% include "search/_card.html" %}
+{% if found %}
+<h2>{{ header }}</h2>
+{% if any_similar %}<p class="facts">≈ marks a similar-wording match; <a href="#about-similar">what that means</a>.</p>
+{% endif %}
+{% if chips %}<ul class="chips">{% for button in chips %}<li>{% include "search/_button.html" %}</li>{% endfor %}</ul>
+{% endif %}
+{% if rows %}
+<ol class="hits">
+{% for row in rows %}
+{% include "search/_row.html" %}
 {% endfor %}
-</div>
-{% if next_href %}
-<p><a class="button secondary" href="{{ next_href }}" rel="nofollow">Next results</a></p>
+</ol>
 {% endif %}
+<form class="pager" method="get" action="{{ page_path }}">
+{%- for name, value in pager.params %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor -%}
+{% if pager.previous is not none %}<button type="submit" class="secondary" name="cursor" value="{{ pager.previous }}">← Previous</button>{% endif %}
+<span class="small">{{ pager.span }}</span>
+{% if pager.next is not none %}<button type="submit" class="secondary" name="cursor" value="{{ pager.next }}">Next →</button>{% endif %}
+</form>
+{% if pager.last_line %}<p class="facts">{{ pager.last_line }}</p>
+{% endif %}
+<p class="facts" id="about-similar">{{ similar_line }}</p>
+<p class="facts">The same search for programs and assistants: <a href="/api/">the API and MCP server</a>.</p>
 {% else %}
 <h2>Nothing matched</h2>
-<p>Nothing the record holds matched “{{ query.q }}”{% if query.act %} in the act chosen{% endif %}{% if query.since %} since {{ query.since.isoformat() }}{% endif %}. Try other words, every act, or one of the ways in below.</p>
-{% include "search/_empty.html" %}
+<p>{{ nothing_line }}</p>
+{% if chips %}<ul class="chips">{% for button in chips %}<li>{% include "search/_button.html" %}</li>{% endfor %}</ul>
+{% endif %}
+{% if try_instead %}
+<p>Try instead:</p>
+<div class="actions">{% for button in try_instead %}{% include "search/_button.html" %}{% endfor %}</div>
+{% endif %}
+{% include "search/_ways.html" %}
 {% endif %}
 {% else %}
-{% include "search/_empty.html" %}
+{% include "search/_ways.html" %}
 {% endif %}

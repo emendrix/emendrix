@@ -1,0 +1,14 @@
+<section class="named named--{{ named.variant }}" aria-labelledby="named">
+<p class="caption">{{ named.caption }}</p>
+<h2 id="named">{{ named.title }}{% if named.heading %} <span class="ttl{% if named.heading_caps %} ttl--caps{% endif %}">{{ named.heading }}</span>{% endif %}</h2>
+{% if named.excerpt_html %}<p class="excerpt">{{ named.excerpt_html }}</p>
+{% endif %}{% if named.text %}<p>{{ named.text }}</p>
+{% endif %}{% if named.facts %}<p class="facts">{{ named.facts | join(" · ") }}</p>
+{% endif %}{% if named.link_url or named.authority_url or named.button %}<div class="actions">
+{%- if named.link_url %}<a class="button" href="{{ named.link_url }}">{{ named.link_text }} →</a>{% endif %}
+{%- if named.authority_url %} {% with url = named.authority_url, text = "The text on EUR-Lex" %}{% include "search/_ext.html" %}{% endwith %}{% endif %}
+{%- if named.button %}{% with button = named.button %}{% include "search/_button.html" %}{% endwith %}{% endif -%}
+</div>
+{% endif %}</section>
+{% if named.after %}<p class="facts">{{ named.after }}</p>
+{% endif %}

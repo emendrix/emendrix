@@ -1,0 +1,7 @@
+<li class="hit">
+<p class="caption caption--{{ row.caption_shape }}"><span>{{ row.caption }}{% if row.kind_tag %} <span class="{{ row.kind_tag[0] }}">{{ row.kind_tag[1] }}</span>{% endif %}</span>{% for css, words in row.tags %} <span class="{{ css }}">{{ words }}</span>{% endfor %}</p>
+<h3 class="hit-head"><a href="{{ row.page_url }}">{{ row.label }}{% if row.heading %} <span class="ttl{% if row.heading_caps %} ttl--caps{% endif %}">{{ row.heading }}</span>{% endif %}</a></h3>
+{% if row.excerpt_html %}<p class="excerpt">{{ row.excerpt_html }}</p>
+{% endif %}<p class="facts">{{ row.facts | join(" · ") }}{% for css, words in row.fact_tags %} <span class="{{ css }}">{{ words }}</span>{% endfor %}</p>
+<p class="links">{% if row.page_text %}<a href="{{ row.page_url }}">{{ row.page_text }}</a> {% endif %}{% with url = row.authority_url, text = "EUR-Lex" %}{% include "search/_ext.html" %}{% endwith %}</p>
+</li>

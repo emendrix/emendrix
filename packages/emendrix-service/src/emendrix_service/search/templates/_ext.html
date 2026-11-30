@@ -1,0 +1,2 @@
+{#- The authority's text, or that its address is not known: `url` is '' when unknown. -#}
+{% if url %}<a class="ext" href="{{ url }}">{{ text }}<span class="visually-hidden"> (external, EUR-Lex)</span></a>{% else %}<span class="muted">No EUR-Lex address is known for it</span>{% endif %}

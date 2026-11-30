@@ -1,0 +1,18 @@
+{% if doors %}
+<section class="doors ways" aria-labelledby="ways">
+<h2 id="ways">Ways in</h2>
+<ul>
+{% for door in doors %}
+<li><strong>{{ door.title }}</strong><span>{{ door.hint }}</span>
+{% with button = door.button %}{% include "search/_button.html" %}{% endwith %}</li>
+{% endfor %}
+</ul>
+</section>
+{% endif %}
+{% if sectors %}
+<nav class="sectors" aria-labelledby="sectors">
+<h2 id="sectors">Browse by sector</h2>
+<ul>{% for sector in sectors %}<li><a href="{{ sector.url }}">{{ sector.name }}</a> <span class="small">{{ sector.count }}</span></li>{% endfor %}</ul>
+</nav>
+{% endif %}
+<p class="facts">The same search for programs and assistants: <a href="/api/">the API and MCP server</a>.</p>

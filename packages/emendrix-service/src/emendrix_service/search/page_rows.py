@@ -1,0 +1,188 @@
+"""One result as a row of the search page: what it names, the law's words, and its dated facts.
+
+A row names its object the way the page it opens does: the act as a caption in the page type's
+shape, the label and heading as the site writes them, the excerpt in the law's own words with
+the query's words marked, and one line of facts in dates, never in version identifiers. A tag
+appears only where it tells the reader something the row does not: a similarity match, a change
+the sources differ on, and a change's kind. `exact`, `keyword` and `keyword+similar` carry none.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from datetime import date
+from typing import Final, Literal
+
+from markupsafe import Markup, escape
+from pydantic import BaseModel, ConfigDict, Field
+
+from emendrix_service.search.models import ChangeHit, ProvisionHit
+
+__all__ = [
+    "DIFFER_TAG",
+    "KIND_WORDS",
+    "NO_AUTHORITY_LINE",
+    "SIMILAR_TAG",
+    "Row",
+    "Tag",
+    "change_facts",
+    "change_row",
+    "date_words",
+    "excerpt_markup",
+    "provision_facts",
+    "provision_row",
+    "row_for",
+]
+
+_MONTHS: Final = (
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+)
+
+KIND_WORDS: Final[Mapping[str, str]] = {
+    "INSERTED": "Inserted",
+    "MODIFIED": "Modified",
+    "DELETED": "Deleted",
+    "RENUMBERED": "Renumbered",
+    "DEFERRED": "Deferred",
+}
+"""The change types the site's sheet draws a kind tag for, with the word each tag carries."""
+
+SIMILAR_TAG: Final = ("tag tag--similar", "≈ similar")
+DIFFER_TAG: Final = ("tag tag--differ", "sources differ")
+NO_AUTHORITY_LINE: Final = "No EUR-Lex address is known for it"
+CHANGE_LINK: Final = "The change on Emendrix, with its redline"
+
+Tag = tuple[str, str]
+"""A tag's classes and its words."""
+
+
+class Row(BaseModel):
+    """One result as the page shows it; `excerpt_html` is built from escaped slices only."""
+
+    model_config = ConfigDict(frozen=True, arbitrary_types_allowed=True)
+
+    kind: Literal["provision", "change"] = Field(description="What was found.")
+    caption: str = Field(description="The act's label.")
+    caption_shape: Literal["provision", "change"] = Field(description="The caption's shape.")
+    label: str = Field(description="The location as the site writes it.")
+    heading: str | None = Field(description="The heading, if any.")
+    heading_caps: bool = Field(description="Whether the heading is all capitals.")
+    excerpt_html: Markup = Field(description="The excerpt, escaped, with `<mark>` on the words.")
+    facts: tuple[str, ...] = Field(description="Short dated phrases, joined by the template.")
+    kind_tag: Tag | None = Field(description="A change's kind, beside the act's name.")
+    tags: tuple[Tag, ...] = Field(description="The match's tag, at the caption's end.")
+    fact_tags: tuple[Tag, ...] = Field(description="Provenance tags, on the facts line.")
+    page_url: str = Field(description="The Emendrix page the heading links.")
+    page_text: str = Field(description="Words of a second link to that page; '' for none.")
+    authority_url: str = Field(description="The authority's text; '' when unknown.")
+    unit_key: tuple[str, str, str] = Field(description="`(corpus, act, location)`.")
+
+
+def date_words(day: date) -> str:
+    """`11 March 2023`, as every page of the site writes a date in prose."""
+    return f"{day.day} {_MONTHS[day.month - 1]} {day.year}"
+
+
+def excerpt_markup(excerpt: str, marks: Sequence[tuple[int, int]]) -> Markup:
+    """`excerpt` escaped, each mark's span wrapped in `<mark>`.
+
+    Marks are code-point offsets into the plain text, so each slice is escaped on its own and
+    only the tags are written unescaped; a mark out of order or out of range is skipped.
+    """
+    parts: list[str] = []
+    at = 0
+    for start, end in marks:
+        if start < at or end <= start or end > len(excerpt):
+            continue
+        parts.append(str(escape(excerpt[at:start])))
+        parts.append(f"<mark>{escape(excerpt[start:end])}</mark>")
+        at = end
+    parts.append(str(escape(excerpt[at:])))
+    return Markup("".join(parts))
+
+
+def _caps(heading: str | None) -> bool:
+    return heading is not None and heading.isupper()
+
+
+def provision_facts(hit: ProvisionHit) -> tuple[str, ...]:
+    """How often the unit changed and, when the version read is the newest change's, its date.
+
+    Another version is not dated: no date for it is at hand, and its identifier is not shown.
+    """
+    if hit.changes == 0:
+        return ("Not changed since the first stored version",)
+    times = "Changed once" if hit.changes == 1 else f"Changed {hit.changes} times"
+    if hit.last_changed is not None and hit.last_changed == hit.version and hit.version_date:
+        return (times, f"last in force {date_words(hit.version_date)}")
+    return (times,)
+
+
+def change_facts(hit: ChangeHit) -> tuple[str, ...]:
+    """When the change entered into force, or that the record holds no such date."""
+    if hit.in_force is None:
+        return ("In-force date not recorded",)
+    return (f"In force {date_words(hit.in_force)}",)
+
+
+def _kind_tag(kind: str) -> Tag | None:
+    word = KIND_WORDS.get(kind)
+    return None if word is None else (f"tag tag--kind-{kind.lower()}", word)
+
+
+def provision_row(hit: ProvisionHit) -> Row:
+    """One provision found."""
+    return Row(
+        kind="provision",
+        caption=hit.act_label,
+        caption_shape="provision",
+        label=hit.label,
+        heading=hit.heading,
+        heading_caps=_caps(hit.heading),
+        excerpt_html=excerpt_markup(hit.excerpt, hit.marks),
+        facts=provision_facts(hit),
+        kind_tag=None,
+        tags=(SIMILAR_TAG,) if hit.match == "similar" else (),
+        fact_tags=(DIFFER_TAG,) if hit.disputed else (),
+        page_url=hit.page_url,
+        page_text="",
+        authority_url=hit.authority_url,
+        unit_key=(hit.corpus, hit.act, hit.location),
+    )
+
+
+def change_row(hit: ChangeHit) -> Row:
+    """One recorded change found."""
+    return Row(
+        kind="change",
+        caption=hit.act_label,
+        caption_shape="change",
+        label=hit.label,
+        heading=hit.heading,
+        heading_caps=_caps(hit.heading),
+        excerpt_html=excerpt_markup(hit.excerpt, hit.marks),
+        facts=change_facts(hit),
+        kind_tag=_kind_tag(hit.change_type),
+        tags=(SIMILAR_TAG,) if hit.match == "similar" else (),
+        fact_tags=(DIFFER_TAG,) if hit.disputed else (),
+        page_url=hit.page_url,
+        page_text=CHANGE_LINK,
+        authority_url=hit.authority_url,
+        unit_key=(hit.corpus, hit.act, hit.location),
+    )
+
+
+def row_for(hit: ProvisionHit | ChangeHit) -> Row:
+    """The row of either kind of result."""
+    return provision_row(hit) if isinstance(hit, ProvisionHit) else change_row(hit)

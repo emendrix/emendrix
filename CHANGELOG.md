@@ -1598,3 +1598,17 @@ Named rather than discovered later; the eval report's disagreement list is the l
   `Art. 10(9)` with one note naming what was not read: the record spells a point below a
   paragraph two ways, so the point is not mapped to one location and is never guessed. Only
   parenthesised groups at the end of a reference are dropped; `MDR 10 bis` still names nothing.
+- **The search page answers in the site's own words, and links no search address, since
+  2026-11-30.** `/search` is one box with a scope switch and a `Refine` panel (act, sector and,
+  for changes, an in-force date), each applied filter a chip that removes it. A query that names
+  a provision is answered in a card above the list, the provision lifted out of it; an act, a
+  substance number, or a provision the version does not hold get a card of their own. Each row
+  names its act, label and heading as the page it opens does, quotes the law's words with the
+  query's words marked, and dates its history in words: no row prints a version identifier, a
+  raw location code or a "keyword" tag, and the sentence on similarity matches appears once.
+  Every navigation inside search, the pager and the scope included, is a GET form button, so
+  "next results" is no longer the page's one search link. The ways in are a provision example
+  and a words example read off the record in a fixed order, and the sectors of the act index;
+  no substance example is offered, because the page does not read the record's numbers. A
+  history line dates only the version the newest change produced, so a provision changed again
+  after the version read says how often but not when.

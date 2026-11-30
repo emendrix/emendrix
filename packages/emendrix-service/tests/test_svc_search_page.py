@@ -1,7 +1,7 @@
-"""The `/search` page over HTTP: closed until the setting opens it, then a form, cards that link
-their Emendrix page and the authority's text, the doors when nothing is asked or found, no
-script, `noindex, follow`, one logged query per search, and the same per-address limit as the
-API.
+"""The `/search` page over HTTP: closed until the setting opens it, then one box, a scope switch
+and filters, the card for what a query names, result rows in the site's own words, the ways in
+when nothing is asked or found, no script, no link to a search address, `noindex, follow`, one
+logged query per search, and the same per-address limit as the API.
 
 The app runs over the fixture store and the record fixture, indexed with the fake embedder.
 """
@@ -36,6 +36,11 @@ from tests.test_svc_search_routes import search_app as search_app
 pytestmark = pytest.mark.anyio
 
 HREF: Final = re.compile(r'href="([^"]*)"')
+VERSION_KEY: Final = re.compile(r"\b0\d{4}[A-Z]\d{4}-\d{8}\b")
+HIT: Final = re.compile(r'<li class="hit">(.*?)</li>', re.S)
+BUTTON: Final = re.compile(r'<button type="submit" class="secondary">([^<]*)</button>')
+QUOTES: Final = "'\"\u2018\u2019“”"
+CODE: Final = re.compile(r"\b(AR|AN) [0-9IVX]")
 
 Opener = Callable[[Embedder | None], AbstractAsyncContextManager[AsyncClient]]
 
@@ -79,94 +84,192 @@ def main(response: Response) -> str:
     return response.text.split('<main id="content">', 1)[1].split("</main>", 1)[0]
 
 
+def hits(body: str) -> list[str]:
+    return (
+        HIT.findall(body.split('<ol class="hits">', 1)[-1]) if '<ol class="hits">' in body else []
+    )
+
+
 async def test_svc_search_page_is_the_site_404_while_closed(http: AsyncClient, ready: Db) -> None:
     response = await http.get("/search", params={"q": "eleven"})
     assert response.status_code == 404
     assert "Page not found" in response.text
     assert "does not match anything the site publishes" in response.text
+    assert '<div class="notice">' in main(response)
     assert response.headers["x-robots-tag"] == "noindex"
     assert await logged(ready) == []
 
 
-async def test_svc_search_page_with_no_query_shows_the_form_and_the_doors(
+async def test_svc_search_page_with_no_query_shows_the_box_and_the_ways_in(
     page: AsyncClient, ready: Db
 ) -> None:
     response = await page.get("/search")
     assert response.status_code == 200
     assert_page_headers(response)
     body = main(response)
-    assert 'role="search"' in body
-    assert 'name="q"' in body and 'name="kind"' in body and 'name="since"' in body
+    assert body.lstrip().startswith('<header class="masthead masthead--search">')
+    assert '<form class="searchbar" method="get" action="/search" role="search">' in body
+    assert 'name="q"' in body and " autofocus" in body
+    assert 'aria-pressed="true">Provisions</button>' in body
     assert '<option value="toy/house-rules">House Rules of Flat 3B</option>' in body
-    assert "Try a search" in body
-    assert body.count('<input type="hidden" name="q"') == 2  # two acts, two examples
-    assert "Browse the acts" in body
+    assert '<option value="Housing">Housing</option>' in body
+    assert 'name="since"' not in body
+    assert '<section class="doors ways"' in body
+    examples = BUTTON.findall(body.split('<section class="doors ways"', 1)[1])
+    assert examples == ["Garden Rules of Flat 3B Art. 3", "Guests"]
+    assert all(example.strip(QUOTES) == example for example in examples)
+    assert f'href="{SITE_URL}/acts/#Housing"' in body
+    assert f'href="{SITE_URL}/acts/house-rules/"' not in body  # no list of every act
     assert 'href="/api/"' in body
     assert "<script" not in response.text
-    assert "Account" in response.text
-    assert "sets no cookie" in response.text
+    assert "Account" in response.text and "sets no cookie" in response.text
     assert await logged(ready) == []
 
 
-async def test_svc_search_page_a_query_gives_cards_with_both_links(
+async def test_svc_search_page_a_query_gives_rows_in_the_sites_words(
     page: AsyncClient, ready: Db
 ) -> None:
     response = await page.get("/search", params={"q": "eleven"})
     assert response.status_code == 200
     assert_page_headers(response)
     body = main(response)
-    assert "Art. 1, House Rules of Flat 3B" in body
-    assert f'href="{SITE_URL}/acts/house-rules/"' in body
-    assert 'href="doc:house-rules:v3#art_1"' in body
-    assert "Quiet hours run from eleven at night." in body
-    assert re.search(r'<span class="tag">(keyword|keyword and similar)</span>', body)
-    assert re.search(r"changed (once|\d+ times)|not changed since the first stored version", body)
+    assert " autofocus" not in body
+    assert "Best 6 provisions for “eleven”" in body
+    first = hits(body)[0]
+    assert '<p class="caption caption--provision"><span>House Rules of Flat 3B</span>' in first
+    assert f'<a href="{SITE_URL}/acts/house-rules/">Art. 1 <span class="ttl">Quiet hours' in first
+    assert '<p class="excerpt">Quiet hours run from <mark>eleven</mark> at night.</p>' in first
+    assert '<p class="facts">Not changed since the first stored version</p>' in first
+    assert '<a class="ext" href="doc:house-rules:v3#art_1">EUR-Lex' in first
+    assert "tag--similar" not in first  # keyword+similar shows no tag
+    assert "Changed 2 times · last in force 1 March 2026" in body
+    assert not VERSION_KEY.search(response.text) and not CODE.search(body)
+    assert "keyword" not in body.lower()
+    assert body.count(SIMILARITY_NOTE) == 1 and 'id="about-similar"' in body
     assert "<script" not in response.text
-    assert await logged(ready) == [(NOW.date(), "site", "provisions", "eleven", body_cards(body))]
+    assert await logged(ready) == [(NOW.date(), "site", "provisions", "eleven", 6)]
 
 
-def body_cards(body: str) -> int:
-    return body.count('<article class="row-line">')
-
-
-async def test_svc_search_page_a_similar_card_carries_the_note(page: AsyncClient) -> None:
-    response = await page.get("/search", params={"q": "hedges trimmed autumn"})
-    body = main(response)
-    assert '<span class="tag">similar</span>' in body
-    assert SIMILARITY_NOTE in body
-    assert "no EUR-Lex address is known for it" in body
-
-
-async def test_svc_search_page_says_when_it_is_keyword_only(
-    page_client: Opener,
+async def test_svc_search_page_a_similar_row_is_tagged_and_explained_once(
+    page: AsyncClient,
 ) -> None:
+    body = main(await page.get("/search", params={"q": "hedges trimmed autumn"}))
+    assert '<span class="tag tag--similar">≈ similar</span>' in body
+    assert '<a href="#about-similar">what that means</a>' in body
+    assert body.count(SIMILARITY_NOTE) == 1
+    assert "No EUR-Lex address is known for it" in body
+
+
+async def test_svc_search_page_a_coordinate_is_answered_in_the_named_card(
+    page: AsyncClient,
+) -> None:
+    body = main(await page.get("/search", params={"q": "House Rules of Flat 3B Art. 1"}))
+    card = body.split('<section class="named named--provision"', 1)[1].split("</section>", 1)[0]
+    assert "Provision · House Rules of Flat 3B" in card
+    assert 'Art. 1 <span class="ttl">Quiet hours</span>' in card
+    assert "Open its history →" in card and "The text on EUR-Lex" in card
+    assert "Your query named this provision." in body
+    assert not any("Quiet hours" in hit for hit in hits(body))
+
+
+async def test_svc_search_page_an_act_named_and_a_provision_missing(page: AsyncClient) -> None:
+    act = main(await page.get("/search", params={"q": "House Rules of Flat 3B"}))
+    assert '<section class="named named--act"' in act and "Open the act →" in act
+    deep = main(await page.get("/search", params={"q": "House Rules of Flat 3B 4(1)(a)"}))
+    assert '<section class="named named--missing"' in deep
+    assert "The version searched holds no Art. 4(1) of that act." in deep
+    assert "“(a)” was not read" in deep
+
+
+async def test_svc_search_page_the_date_control_is_for_changes_only(page: AsyncClient) -> None:
+    provisions = main(await page.get("/search", params={"q": "parcels", "since": "2026-01-01"}))
+    assert 'name="since"' not in provisions and "In force on or after" not in provisions
+    changes = main(await page.get("/search", params={"q": "parcels hallway", "kind": "changes"}))
+    assert '<input type="date" id="since" name="since"' in changes
+    assert 'aria-pressed="true">Changes</button>' in changes
+    first = hits(changes)[0]
+    assert '<p class="caption caption--change">' in first
+    assert '<span class="tag tag--kind-inserted">Inserted</span>' in first
+    assert "In-force date not recorded" in first
+    assert not VERSION_KEY.search(changes)
+
+
+async def test_svc_search_page_the_scope_switch_keeps_the_query_and_filters(
+    page: AsyncClient,
+) -> None:
+    params = {"q": "bins", "kind": "changes", "act": "toy/house-rules", "since": "2020-01-01"}
+    body = main(await page.get("/search", params=params))
+    scope = body.split('<form class="scope"', 1)[1].split("</form>", 1)[0]
+    assert '<input type="hidden" name="q" value="bins">' in scope
+    assert '<input type="hidden" name="act" value="toy/house-rules">' in scope
+    assert '<input type="hidden" name="since" value="2020-01-01">' in scope
+    assert 'name="kind" value="provisions" aria-pressed="false">Provisions</button>' in scope
+
+
+async def test_svc_search_page_filters_show_as_chips_and_clear(page: AsyncClient) -> None:
+    params = {"q": "parcels hallway", "kind": "changes", "act": "toy/house-rules"}
+    body = main(await page.get("/search", params={**params, "sector": "Housing"}))
+    assert '<details class="refine" open>' in body
+    assert "Refine: <span>House Rules of Flat 3B · Housing · any date</span>" in body
+    assert "Remove the filter </span>in House Rules of Flat 3B</button>" in body
+    assert "Remove the filter </span>in the sector Housing</button>" in body
+    assert 'name="clear" value="1">Clear filters</button>' in body
+    cleared = main(await page.get("/search", params={**params, "clear": "1"}))
+    assert '<details class="refine">' in cleared and 'class="chip"' not in cleared
+    unknown = main(await page.get("/search", params={"q": "eleven", "sector": "Mars"}))
+    assert 'class="chip"' not in unknown
+
+
+async def test_svc_search_page_the_pager_is_a_form(page: AsyncClient) -> None:
+    body = main(await page.get("/search", params={"q": "parcels hallway", "kind": "changes"}))
+    assert "Results 1\u201310 of the best 12" in body
+    assert 'name="cursor" value="10">Next →</button>' in body
+    later = main(
+        await page.get(
+            "/search", params={"q": "parcels hallway", "kind": "changes", "cursor": "10"}
+        )
+    )
+    assert 'name="cursor" value="0">← Previous</button>' in later
+    assert "That is every match the search keeps (best 12)." in later
+
+
+async def test_svc_search_page_says_when_it_is_keyword_only(page_client: Opener) -> None:
     async with page_client(FailingEmbedder()) as http:
         response = await http.get("/search", params={"q": "eleven"})
     assert response.status_code == 200
-    assert KEYWORD_ONLY in main(response)
+    body = main(response)
+    assert body.count(KEYWORD_ONLY) == 1 and '<div class="banner banner--info"' in body
 
 
-async def test_svc_search_page_nothing_found_shows_the_doors(
+async def test_svc_search_page_nothing_found_offers_what_to_try(
     page_client: Opener, ready: Db
 ) -> None:
     async with page_client(None) as http:
-        response = await http.get("/search", params={"q": "xylophone", "kind": "changes"})
+        response = await http.get(
+            "/search", params={"q": "xylophone", "kind": "changes", "since": "2020-01-01"}
+        )
     rows = await logged(ready)
     body = main(response)
     assert response.status_code == 200
-    assert "Nothing matched" in body
-    assert "Try a search" in body and "Browse the acts" in body and 'href="/api/"' in body
+    assert "Nothing matched “xylophone” in Changes since 1 January 2020." in body
+    tried = body.split("Try instead:", 1)[1].split("</div>", 1)[0]
+    assert BUTTON.findall(tried) == ["Search Provisions instead", "Drop the date"]
+    assert '<section class="doors ways"' in body and 'href="/api/"' in body
     assert [row[1:] for row in rows] == [("site", "changes", "xylophone", 0)]
 
 
-async def test_svc_search_page_links_no_search_address_but_the_next_results(
-    page: AsyncClient,
-) -> None:
-    for params in ({}, {"q": "rules"}, {"q": "parcels hallway", "kind": "changes"}):
+async def test_svc_search_page_links_no_search_address(page: AsyncClient) -> None:
+    for params in (
+        {},
+        {"q": "rules"},
+        {"q": "eleven"},
+        {"q": "House Rules of Flat 3B Art. 1"},
+        {"q": "parcels hallway", "kind": "changes", "act": "toy/house-rules"},
+        {"q": "xylophone"},
+    ):
         response = await page.get("/search", params=params)
         for href in HREF.findall(response.text):
-            if "/search" in href:
-                assert href.startswith("/search?") and "cursor=" in href, href
+            assert "/search?" not in href and not href.rstrip("/").endswith("/search"), href
 
 
 async def test_svc_search_page_escapes_the_query(page: AsyncClient) -> None:
@@ -176,14 +279,22 @@ async def test_svc_search_page_escapes_the_query(page: AsyncClient) -> None:
     assert "&lt;b&gt;bins&lt;/b&gt;" in response.text
 
 
-async def test_svc_search_page_a_bad_date_is_said_and_not_applied(page: AsyncClient) -> None:
+async def test_svc_search_page_a_bad_date_is_said_beside_its_field(page: AsyncClient) -> None:
     response = await page.get(
         "/search", params={"q": "parcels hallway", "kind": "changes", "since": "yesterday"}
     )
     assert response.status_code == 200
     body = main(response)
-    assert "The date was not read" in body
+    refine = body.split('<details class="refine" open>', 1)[1].split("</details>", 1)[0]
+    assert 'id="since-problem"' in refine and "The date was not read" in refine
     assert "Art. 4" in body
+
+
+async def test_svc_search_page_head_is_not_logged(page: AsyncClient, ready: Db) -> None:
+    response = await page.head("/search", params={"q": "eleven"})
+    assert response.status_code == 200
+    assert response.headers["x-robots-tag"] == "noindex, follow"
+    assert await logged(ready) == []
 
 
 async def test_svc_search_page_shares_the_api_limit(
@@ -202,6 +313,6 @@ async def test_svc_search_page_shares_the_api_limit(
     assert refused.status_code == 429
     assert refused.headers["retry-after"] == "60"
     assert refused.headers["x-robots-tag"] == "noindex, follow"
-    assert "Too many searches" in main(refused)
+    assert "Too many searches" in main(refused) and '<div class="notice">' in main(refused)
     assert api.status_code == 429
     assert await logged(ready) == []

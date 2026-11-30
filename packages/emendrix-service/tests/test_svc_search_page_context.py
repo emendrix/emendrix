@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import re
 from datetime import date
 
 import pytest
+from markupsafe import Markup
 
 from emendrix_record.models import CatalogueWaiting
 from emendrix_service import DISCLAIMER
@@ -21,21 +23,39 @@ from emendrix_service.search.page import (
     BAD_DATE,
     KEYWORD_ONLY,
     ActChoice,
-    Card,
     PageQuery,
     act_choices,
-    examples,
-    history_line,
-    match_word,
-    next_href,
+    nothing_line,
     page_context,
+    pager,
     read_query,
-    resolved_line,
+    results_header,
 )
+from emendrix_service.search.page_query import Button, carried, chips, refine_summary
+from emendrix_service.search.page_rows import (
+    Row,
+    change_row,
+    date_words,
+    excerpt_markup,
+    provision_row,
+)
+from emendrix_service.search.page_ways import Named, doors, named_card, sectors, try_instead
 from emendrix_service.watch.views import ActView, ProvisionView
 
 SITE = "https://example.org"
-ACTS = (ActChoice(value="eu/32017R0745", label="MDR", url=f"{SITE}/acts/32017R0745/"),)
+MDR = ActChoice(
+    value="eu/32017R0745",
+    label="MDR",
+    url=f"{SITE}/acts/32017R0745/",
+    long_name="Medical Devices Regulation",
+    domain="Health",
+)
+ACTS = (MDR,)
+VERSION_KEY = re.compile(r"\b0\d{4}[A-Z]\d{4}-\d{8}\b")
+SIMILAR = ("tag tag--similar", "≈ similar")
+DIFFER = ("tag tag--differ", "sources differ")
+
+Answer = SearchAnswer[ProvisionHit] | SearchAnswer[ChangeHit]
 
 
 def provision(**changed: object) -> ProvisionHit:
@@ -50,12 +70,12 @@ def provision(**changed: object) -> ProvisionHit:
         "excerpt": "Manufacturers shall have a quality management system.",
         "match": "keyword",
         "similarity_note": None,
-        "version": "v3",
+        "version": "02017R0745-20250110",
         "version_date": date(2025, 1, 10),
         "page_url": f"{SITE}/acts/32017R0745/ar-10/",
         "authority_url": "doc:mdr#art_10",
         "changes": 3,
-        "last_changed": "v3",
+        "last_changed": "02017R0745-20250110",
         "text_args": TextArgs(act="eu/32017R0745", location="AR 10 PA 9", version="v3"),
     }
     return ProvisionHit.model_validate({**values, **changed})
@@ -68,41 +88,43 @@ def change(**changed: object) -> ChangeHit:
         "act_label": "MDR",
         "location": "AR 10",
         "label": "Art. 10",
-        "version": "v3",
+        "version": "02017R0745-20250110",
         "in_force": date(2025, 1, 10),
         "disputed": True,
-        "excerpt": "Article 10 was modified.",
+        "excerpt": "Manufacturers shall ensure that procedures are in place.",
         "match": "similar",
         "similarity_note": SIMILARITY_NOTE,
         "page_url": f"{SITE}/acts/32017R0745/v3/#v3-ar-10",
         "authority_url": "",
         "text_args": None,
+        "heading": "General obligations of manufacturers",
+        "change_type": "MODIFIED",
     }
     return ChangeHit.model_validate({**values, **changed})
 
 
-def answer[Hit: (ProvisionHit, ChangeHit)](
-    hits: tuple[Hit, ...], *, mode: str = "hybrid", cursor: str | None = None
-) -> SearchAnswer[Hit]:
-    kind = {"ChangeHit": "changes"}.get(type(hits[0]).__name__, "provisions")
-    return SearchAnswer[Hit].model_validate(
-        {
-            "query": "obligations",
-            "kind": kind,
-            "mode": mode,
-            "resolved": None,
-            "results": hits,
-            "next_cursor": cursor,
-            "notes": (),
-            "disclaimer": DISCLAIMER,
-        }
-    )
-
-
-def cards(context: dict[str, object]) -> tuple[Card, ...]:
-    found = context["cards"]
-    assert isinstance(found, tuple) and all(isinstance(card, Card) for card in found)
-    return found
+def answer(
+    hits: tuple[ProvisionHit, ...] | tuple[ChangeHit, ...],
+    *,
+    mode: str = "hybrid",
+    cursor: str | None = None,
+    resolved: Resolved | None = None,
+    notes: tuple[str, ...] = (),
+    matches: int | None = None,
+) -> Answer:
+    values = {
+        "query": "obligations",
+        "mode": mode,
+        "resolved": resolved,
+        "results": hits,
+        "next_cursor": cursor,
+        "notes": notes,
+        "disclaimer": DISCLAIMER,
+        "matches": len(hits) if matches is None else matches,
+    }
+    if hits and isinstance(hits[0], ChangeHit):
+        return SearchAnswer[ChangeHit].model_validate({**values, "kind": "changes"})
+    return SearchAnswer[ProvisionHit].model_validate({**values, "kind": "provisions"})
 
 
 def query(**changed: object) -> PageQuery:
@@ -110,6 +132,7 @@ def query(**changed: object) -> PageQuery:
         "q": "obligations",
         "kind": "provisions",
         "act": None,
+        "sector": None,
         "since": None,
         "cursor": 0,
         "problems": (),
@@ -117,70 +140,100 @@ def query(**changed: object) -> PageQuery:
     return PageQuery.model_validate({**values, **changed})
 
 
+def context(asked: PageQuery, found: Answer | None) -> dict[str, object]:
+    return page_context(asked, found, acts=ACTS, sectors=(), doors=(), site_url=SITE)
+
+
+def rows(built: dict[str, object]) -> tuple[Row, ...]:
+    found = built["rows"]
+    assert isinstance(found, tuple) and all(isinstance(row, Row) for row in found)
+    return found
+
+
+def resolved(kind: str, **named: str | None) -> Resolved:
+    values: dict[str, object] = {
+        "kind": kind,
+        "corpus": None,
+        "act": None,
+        "act_label": None,
+        "location": None,
+        "label": None,
+        "identifier": None,
+    }
+    return Resolved.model_validate({**values, **named})
+
+
 @pytest.mark.parametrize(
-    ("match", "word"),
+    ("match", "similar"),
+    [("exact", False), ("keyword", False), ("similar", True), ("keyword+similar", False)],
+)
+def test_svc_search_page_context_only_a_similar_match_is_tagged(
+    match: Match, similar: bool
+) -> None:
+    row = provision_row(provision(match=match))
+    assert (row.kind_tag, row.tags, row.fact_tags) == (None, (SIMILAR,) if similar else (), ())
+
+
+def test_svc_search_page_context_a_provision_row_names_dates_and_marks() -> None:
+    row = provision_row(provision(marks=((0, 13),), disputed=True))
+    assert (row.caption, row.caption_shape, row.label) == ("MDR", "provision", "Art. 10(9)")
+    assert row.heading == "General obligations of manufacturers" and not row.heading_caps
+    assert row.excerpt_html == Markup(
+        "<mark>Manufacturers</mark> shall have a quality management system."
+    )
+    assert row.facts == ("Changed 3 times", "last in force 10 January 2025")
+    assert (row.tags, row.fact_tags) == ((), (DIFFER,))
+    assert not VERSION_KEY.search(" ".join(row.facts))
+    assert provision_row(provision(heading="DEFINITIONS")).heading_caps
+
+
+def test_svc_search_page_context_provision_facts_for_none_one_and_many_changes() -> None:
+    assert provision_row(provision(changes=0, last_changed=None)).facts == (
+        "Not changed since the first stored version",
+    )
+    assert provision_row(provision(changes=1)).facts == (
+        "Changed once",
+        "last in force 10 January 2025",
+    )
+    # A newer change than the version read is not dated, and its identifier is not shown.
+    newer = provision_row(provision(last_changed="02017R0745-20260101"))
+    assert newer.facts == ("Changed 3 times",)
+    assert provision_row(provision(version_date=None)).facts == ("Changed 3 times",)
+
+
+@pytest.mark.parametrize(
+    ("change_type", "tag"),
     [
-        ("exact", "exact"),
-        ("keyword", "keyword"),
-        ("similar", "similar"),
-        ("keyword+similar", "keyword and similar"),
+        ("INSERTED", ("tag tag--kind-inserted", "Inserted")),
+        ("MODIFIED", ("tag tag--kind-modified", "Modified")),
+        ("DELETED", ("tag tag--kind-deleted", "Deleted")),
+        ("RENUMBERED", ("tag tag--kind-renumbered", "Renumbered")),
+        ("DEFERRED", ("tag tag--kind-deferred", "Deferred")),
+        ("", None),
+        ("SPLIT", None),
     ],
 )
-def test_svc_search_page_context_match_words(match: Match, word: str) -> None:
-    assert match_word(match) == word
+def test_svc_search_page_context_a_change_row_carries_its_kind(
+    change_type: str, tag: tuple[str, str] | None
+) -> None:
+    row = change_row(change(change_type=change_type))
+    assert (row.kind_tag, row.tags, row.fact_tags) == (tag, (SIMILAR,), (DIFFER,))
 
 
-def test_svc_search_page_context_history_lines() -> None:
-    assert history_line(provision()) == "changed 3 times, last 2025-01-10"
-    assert history_line(provision(changes=1)) == "changed once, last 2025-01-10"
-    assert history_line(provision(last_changed="v2")) == "changed 3 times, last in version v2"
-    assert history_line(provision(last_changed=None)) == "changed 3 times"
-    unchanged = provision(changes=0, last_changed=None)
-    assert history_line(unchanged) == "not changed since the first stored version"
+def test_svc_search_page_context_a_change_row_is_dated_in_words() -> None:
+    row = change_row(change())
+    assert (row.caption_shape, row.facts) == ("change", ("In force 10 January 2025",))
+    assert row.page_text and row.page_url.endswith("#v3-ar-10")
+    assert change_row(change(in_force=None)).facts == ("In-force date not recorded",)
+    assert date_words(date(2023, 3, 11)) == "11 March 2023"
 
 
-def test_svc_search_page_context_a_provision_card() -> None:
-    context = page_context(query(), answer((provision(),)), ACTS, ())
-    (card,) = cards(context)
-    assert card == Card(
-        title="Art. 10(9), MDR",
-        heading="General obligations of manufacturers",
-        excerpt="Manufacturers shall have a quality management system.",
-        match="keyword",
-        similarity_note=None,
-        history="changed 3 times, last 2025-01-10",
-        page_url=f"{SITE}/acts/32017R0745/ar-10/",
-        page_text="Its history on Emendrix",
-        authority_url="doc:mdr#art_10",
-        disputed=False,
-    )
-    assert (context["keyword_only"], context["next_href"]) == (False, None)
-
-
-def test_svc_search_page_context_a_change_card_is_disputed_and_similar() -> None:
-    context = page_context(query(kind="changes"), answer((change(),)), ACTS, ())
-    (card,) = cards(context)
-    assert card.disputed and card.similarity_note == SIMILARITY_NOTE
-    assert card.match == "similar"
-    assert card.history == "a change in version v3, in force 2025-01-10"
-    assert card.page_url.endswith("#v3-ar-10")
-    undated = page_context(query(kind="changes"), answer((change(in_force=None),)), ACTS, ())
-    assert cards(undated)[0].history.endswith("in force on a date not recorded")
-
-
-def test_svc_search_page_context_keyword_only_and_next() -> None:
-    asked = query(act="eu/32017R0745", kind="changes", since=date(2024, 5, 1), cursor=10)
-    context = page_context(asked, answer((change(),), mode="keyword-only", cursor="20"), ACTS, ())
-    assert context["keyword_only"] is True
-    assert context["keyword_only_line"] == KEYWORD_ONLY
-    assert context["next_href"] == (
-        "/search?q=obligations&kind=changes&act=eu%2F32017R0745&since=2024-05-01&cursor=20"
-    )
-
-
-def test_svc_search_page_context_without_a_query_shows_no_results() -> None:
-    context = page_context(query(q=None), None, ACTS, ())
-    assert (context["searched"], context["cards"], context["resolved_line"]) == (False, (), None)
+def test_svc_search_page_context_marks_are_escaped_slice_by_slice() -> None:
+    marked = excerpt_markup('"a < b" & c', ((1, 2), (5, 6)))
+    assert marked == Markup("&#34;<mark>a</mark> &lt; <mark>b</mark>&#34; &amp; c")
+    assert excerpt_markup("<b>bold</b>", ()) == Markup("&lt;b&gt;bold&lt;/b&gt;")
+    # A mark out of range or out of order is skipped, never trusted.
+    assert excerpt_markup("abc", ((2, 9), (0, 1))) == Markup("<mark>a</mark>bc")
 
 
 def test_svc_search_page_context_reads_parameters_leniently() -> None:
@@ -191,39 +244,176 @@ def test_svc_search_page_context_reads_parameters_leniently() -> None:
         since="2024-05-01",
         cursor="20",
         acts=ACTS,
+        sector="Health",
     )
     assert read == query(
         q="deepfake labelling",
         kind="changes",
         act="eu/32017R0745",
+        sector="Health",
         since=date(2024, 5, 1),
         cursor=20,
     )
-    odd = read_query(q="x" * 300, kind="other", act="eu/none", since="soon", cursor="-1", acts=ACTS)
+    odd = read_query(
+        q="x" * 300,
+        kind="other",
+        act="eu/none",
+        since="soon",
+        cursor="-1",
+        acts=ACTS,
+        sector="Mars",
+    )
     assert odd == query(q="x" * 200)
     bad = read_query(q="a", kind="changes", act=None, since="2024-02-30", cursor=None, acts=ACTS)
     assert (bad.since, bad.problems) == (None, (BAD_DATE,))
-    assert (
-        read_query(q="   ", kind=None, act=None, since=None, cursor="1" * 10, acts=ACTS).q is None
+    blank = read_query(q="   ", kind=None, act=None, since=None, cursor="1" * 10, acts=ACTS)
+    assert (blank.q, blank.cursor) == (None, 0)
+    # The date is read only for changes.
+    plain = read_query(q="a", kind=None, act=None, since="2024-05-01", cursor=None, acts=ACTS)
+    assert plain.since is None
+
+
+def test_svc_search_page_context_clear_drops_every_filter() -> None:
+    cleared = read_query(
+        q="a",
+        kind="changes",
+        act="eu/32017R0745",
+        since="bad",
+        cursor="10",
+        acts=ACTS,
+        sector="Health",
+        clear="1",
     )
+    assert cleared == query(q="a", kind="changes", cursor=10)
 
 
-def test_svc_search_page_context_resolved_lines() -> None:
-    named = Resolved(
-        kind="provision",
+def test_svc_search_page_context_each_chip_drops_one_filter() -> None:
+    asked = query(kind="changes", act="eu/32017R0745", sector="Health", since=date(2024, 5, 1))
+    found = chips(asked, ACTS)
+    assert [chip.text for chip in found] == ["in MDR", "in the sector Health", "since 1 May 2024"]
+    assert all(chip.css == "chip" for chip in found)
+    assert carried(asked) == (
+        ("q", "obligations"),
+        ("kind", "changes"),
+        ("act", "eu/32017R0745"),
+        ("sector", "Health"),
+        ("since", "2024-05-01"),
+    )
+    every = dict(carried(asked))
+    dropped = [set(every) - set(dict(chip.params)) for chip in found]
+    assert dropped == [{"act"}, {"sector"}, {"since"}]
+    assert all(dict(chip.params).items() <= every.items() for chip in found)
+    assert chips(query(), ACTS) == ()
+    assert refine_summary(asked, ACTS) == "MDR · Health · since 1 May 2024"
+    assert refine_summary(query(kind="changes"), ACTS) == "every act · any date"
+    assert refine_summary(query(), ACTS) == "every act"
+
+
+def test_svc_search_page_context_scope_drops_the_date_for_provisions() -> None:
+    asked = query(kind="changes", since=date(2024, 5, 1))
+    assert dict(carried(asked, kind="provisions")) == {"q": "obligations", "kind": "provisions"}
+
+
+def test_svc_search_page_context_a_named_provision_is_lifted_out_of_the_rows() -> None:
+    named = resolved(
+        "provision",
         corpus="eu",
         act="32017R0745",
         act_label="MDR",
         location="AR 10 PA 9",
         label="Art. 10(9)",
-        identifier=None,
     )
-    found = answer((provision(match="exact"),)).model_copy(update={"resolved": named})
-    assert resolved_line(found) == "Your query names Art. 10(9) of MDR; it is listed first."
-    assert resolved_line(answer((provision(),))) is None
+    other = provision(location="AR 2", label="Art. 2")
+    found = answer((provision(match="exact"), other), resolved=named)
+    built = context(query(), found)
+    card = built["named"]
+    assert isinstance(card, Named) and card.variant == "provision"
+    assert (card.caption, card.title) == ("Provision · MDR", "Art. 10(9)")
+    assert card.link_text == "Open its history" and card.authority_url == "doc:mdr#art_10"
+    assert card.after.startswith("Your query named this provision. Other matches")
+    assert [row.label for row in rows(built)] == ["Art. 2"]
+    # Past the first page the provision is listed like any other result.
+    later = context(query(cursor=10), found)
+    assert later["named"] is None and len(rows(later)) == 2
 
 
-def act(key: str, label: str) -> ActView:
+def test_svc_search_page_context_a_named_act_substance_and_missing_provision() -> None:
+    act_named = resolved("act", corpus="eu", act="32017R0745", act_label="MDR")
+    card, _ = named_card(query(), answer((provision(),), resolved=act_named), (), ACTS, SITE)
+    assert card is not None and (card.variant, card.title) == ("act", "MDR")
+    assert (card.text, card.link_url) == ("Medical Devices Regulation", MDR.url)
+    substance = resolved("identifier", identifier="cas:50-00-0")
+    found = answer((change(),), resolved=substance)
+    card, _ = named_card(query(kind="changes"), found, (), ACTS, SITE)
+    assert card is not None and card.text == "Changes whose tables list CAS 50-00-0."
+    assert card.link_url == f"{SITE}/substances/cas-50-00-0/"
+    note = "the version searched holds no Art. 10(9a) of that act"
+    card, _ = named_card(
+        query(act="eu/32017R0745"), answer((provision(),), notes=(note,)), (), ACTS, SITE
+    )
+    assert card is not None and card.variant == "missing"
+    assert card.title == "The version searched holds no Art. 10(9a) of that act."
+    every = (("q", "obligations"), ("kind", "provisions"))
+    assert card.button == Button(text="Search every act", params=every)
+    card, _ = named_card(query(), answer((provision(),), notes=(note,)), (), ACTS, SITE)
+    assert card is not None and card.button is None
+
+
+def test_svc_search_page_context_the_unread_part_is_a_line() -> None:
+    unread = "Read as Art. 10(9) of MDR; “(a)” was not read, because ..."
+    built = context(query(), answer((provision(),), notes=(unread, "nothing matched the query")))
+    assert built["unread"] == unread
+
+
+def test_svc_search_page_context_header_pager_and_similar() -> None:
+    found = answer((provision(match="similar"),), cursor="20", matches=47)
+    built = context(query(cursor=10), found)
+    assert built["header"] == "Best 47 provisions for “obligations”"
+    assert built["any_similar"] is True and SIMILARITY_NOTE in str(built["similar_line"])
+    shown = pager(query(cursor=10), found)
+    assert (shown.previous, shown.next) == (0, 20)
+    assert (shown.span, shown.last_line) == ("Results 11\u201311 of the best 47", "")
+    last = pager(query(cursor=40), answer((provision(),), matches=41))
+    assert (last.previous, last.next) == (30, None)
+    assert last.last_line == "That is every match the search keeps (best 41)."
+    first = pager(query(), answer((provision(),)))
+    assert (first.previous, first.next, first.last_line) == (None, None, "")
+    assert results_header(answer((provision(),))) == "1 provision for “obligations”"
+    two = answer((change(), change()))
+    assert results_header(two) == "Best 2 changes for “obligations”"
+    assert context(query(), answer((provision(),)))["any_similar"] is False
+
+
+def test_svc_search_page_context_keyword_only_and_nothing_matched() -> None:
+    built = context(query(), answer((provision(),), mode="keyword-only"))
+    assert built["keyword_only"] is True and built["keyword_only_line"] == KEYWORD_ONLY
+    asked = query(kind="changes", act="eu/32017R0745", since=date(2026, 6, 1))
+    empty = context(asked, answer(()))
+    assert empty["found"] is False and empty["pager"] is None
+    assert empty["nothing_line"] == (
+        "Nothing matched “obligations” in Changes in MDR since 1 June 2026."
+    )
+    assert nothing_line(query(), ACTS) == "Nothing matched “obligations” in Provisions."
+    tried = try_instead(asked)
+    assert [button.text for button in tried] == [
+        "Search Provisions instead",
+        "Search every act",
+        "Drop the date",
+    ]
+    assert dict(tried[0].params) == {
+        "q": "obligations",
+        "kind": "provisions",
+        "act": "eu/32017R0745",
+    }
+
+
+def test_svc_search_page_context_without_a_query_shows_no_results() -> None:
+    built = context(query(q=None), None)
+    assert (built["searched"], built["rows"], built["named"]) == (False, (), None)
+    assert (built["autofocus"], built["pager"], built["header"]) == (True, None, "")
+
+
+def act(key: str, label: str, domain: str = "") -> ActView:
     return ActView(
         corpus="eu",
         act_key=key,
@@ -233,28 +423,36 @@ def act(key: str, label: str) -> ActView:
         url=f"/acts/{key}/",
         checked_through=None,
         waiting=tuple[CatalogueWaiting, ...](),
+        domain=domain,
     )
 
 
-def test_svc_search_page_context_examples_are_the_first_heading_of_the_first_acts() -> None:
-    roster = [act(key, label) for key, label in (("a", "A"), ("b", "B"), ("c", "C"), ("d", "D"))]
+def test_svc_search_page_context_ways_in_are_read_off_the_record() -> None:
+    roster = [act("b", "Beta", "Health"), act("a", "Alpha", "Health"), act("c", "Gamma", "Food")]
     held = {
         ("eu", "a"): [
-            ProvisionView(unit="AR 10", heading="Tenth", changes=1),
-            ProvisionView(unit="AR 2", heading="Second", changes=1),
+            ProvisionView(unit="AR 1", heading="Subject matter", changes=2),
+            ProvisionView(unit="AR 2", heading="Definitions", changes=1),
+            ProvisionView(unit="AR 10", heading="\u2018Obligations\u2019", changes=1),
+            ProvisionView(unit="AR 3", heading="Scope", changes=0),
         ],
-        ("eu", "b"): [ProvisionView(unit="AR 1", heading=None, changes=1)],
-        ("eu", "c"): [ProvisionView(unit="AN I", heading="word " * 30, changes=1)],
-        ("eu", "d"): [ProvisionView(unit="AR 1", heading="Scope", changes=1)],
+        ("eu", "b"): [
+            ProvisionView(unit="AR 1", heading="Purpose", changes=1),
+            ProvisionView(unit="AR 4", heading="“Notified bodies”", changes=1),
+        ],
     }
-    found = examples(roster, held)
-    assert [(example.q, example.act) for example in found] == [
-        ("Second", "eu/a"),
-        (("word " * 16).strip(), "eu/c"),
-        ("Scope", "eu/d"),
+    found = doors(roster, held)
+    assert [(door.title, door.button.text) for door in found] == [
+        ("A provision", "Alpha Art. 10"),
+        ("Words", "Notified bodies"),
     ]
-    assert examples(roster, held) == found
+    assert all(dict(door.button.params) == {"q": door.button.text} for door in found)
+    assert doors(roster, held) == found
+    assert doors(roster, {}) == ()
+    assert [(sector.name, sector.count, sector.url) for sector in sectors(SITE, roster)] == [
+        ("Food", 1, f"{SITE}/acts/#Food"),
+        ("Health", 2, f"{SITE}/acts/#Health"),
+    ]
     assert act_choices(SITE, roster[:1]) == (
-        ActChoice(value="eu/a", label="A", url=f"{SITE}/acts/a/"),
+        ActChoice(value="eu/b", label="Beta", url=f"{SITE}/acts/b/", domain="Health"),
     )
-    assert next_href(query(), "10") == "/search?q=obligations&kind=provisions&cursor=10"

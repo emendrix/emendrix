@@ -2,10 +2,10 @@
 
 Closed until `search_page_open`: before that the address answers the site's not-found page.
 Open, it counts against the same per-address window as the API, searches when given a query,
-logs that query with the surface `site`, and otherwise shows the doors: the act list, three
-example queries read off the record, and the API. Every answer of the open page asks not to be
-indexed but to be followed, through the header, because the page's head is the site's shell
-and is not the service's to add a meta tag to.
+logs that query with the surface `site`, and otherwise shows the ways in: example queries read
+off the record, the sectors of the act index, and the API. Every answer of the open page asks
+not to be indexed but to be followed, through the header, because the page's head is the site's
+shell and is not the service's to add a meta tag to.
 """
 
 from __future__ import annotations
@@ -21,15 +21,8 @@ from emendrix_service.db import Db
 from emendrix_service.db.watchlists import acts_roster, provisions_by_act
 from emendrix_service.search import querylog
 from emendrix_service.search.models import ChangeHit, ProvisionHit, SearchAnswer
-from emendrix_service.search.page import (
-    PAGE_PATH,
-    Example,
-    PageQuery,
-    act_choices,
-    examples,
-    page_context,
-    read_query,
-)
+from emendrix_service.search.page import PAGE_PATH, PageQuery, act_choices, page_context, read_query
+from emendrix_service.search.page_ways import Door, doors, sectors
 from emendrix_service.search.query import search_provisions
 from emendrix_service.search.query_changes import search_changes
 from emendrix_service.search.routes import WINDOW_SECONDS, within_limit
@@ -84,6 +77,7 @@ async def _answer(
             query.q,
             act=query.act,
             since=query.since,
+            sector=query.sector,
             offset=query.cursor,
         )
     else:
@@ -93,6 +87,7 @@ async def _answer(
             state.settings.site_url,
             query.q,
             act=query.act,
+            sector=query.sector,
             offset=query.cursor,
         )
     if request.method == "GET":
@@ -115,8 +110,10 @@ async def search_page(
     act: str | None = None,
     since: str | None = None,
     cursor: str | None = None,
+    sector: str | None = None,
+    clear: str | None = None,
 ) -> Response:
-    """The form, then the results for `q` or, with none or nothing found, the doors."""
+    """The form, then the results for `q` or, with none or nothing found, the ways in."""
     state = request.app.state
     if not state.settings.search_page_open:
         # A closed page keeps the app's plain `noindex`: there is nothing on it to follow.
@@ -131,18 +128,34 @@ async def search_page(
     async with db.transaction() as tx:
         roster = await acts_roster(tx)
     acts = act_choices(state.settings.site_url, roster)
-    query = read_query(q=q, kind=kind, act=act, since=since, cursor=cursor, acts=acts)
+    query = read_query(
+        q=q,
+        kind=kind,
+        act=act,
+        since=since,
+        cursor=cursor,
+        acts=acts,
+        sector=sector,
+        clear=clear,
+    )
     answer = await _answer(request, query)
-    found: tuple[Example, ...] = ()
+    ways: tuple[Door, ...] = ()
     if answer is None or not answer.results:
         async with db.transaction() as tx:
             held = await provisions_by_act(tx, [(row.corpus, row.act_key) for row in roster])
-        found = examples(roster, held)
+        ways = doors(roster, held)
     title = f"Search: {query.q}" if query.q is not None else "Search"
     return _page(
         request,
         "search/page.html",
         title=title,
         status=200,
-        context=page_context(query, answer, acts, found),
+        context=page_context(
+            query,
+            answer,
+            acts=acts,
+            sectors=sectors(state.settings.site_url, roster),
+            doors=ways,
+            site_url=state.settings.site_url,
+        ),
     )
