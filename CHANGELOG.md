@@ -1620,3 +1620,12 @@ Named rather than discovered later; the eval report's disagreement list is the l
   Only results on a unit's own node are paired; a hit below a unit and every change result stay
   apart, and nothing is grouped across pages. The maps are read from the site whose shell the
   page fills, so a deployment whose shell's site lacks `api/v1/twins/` groups nothing.
+- **A search whose words match nothing says so, since 2026-11-30.** A search answer carries
+  `nothing_matched`, true when the keyword half found no document, nothing was found `exact` and
+  the query named nothing outright: every result is then a similarity match that may be
+  unrelated to the query, and the API and the MCP server's `search_provisions` and
+  `search_changes` carry the field as the page's answer does. It is decided without a distance
+  threshold. The query log counts such an answer as 0 results, so the queries `search queries`
+  lists as finding nothing are exactly those with no keyword hit; rows logged before 2026-11-30
+  count the page's results, and a reading over a window that starts earlier mixes both meanings.
+  A change result also carries `unit`, the top-level unit it belongs to.

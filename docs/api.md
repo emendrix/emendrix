@@ -385,7 +385,11 @@ outright, answered first, else `null`; a provision reference deeper than its par
 read), `results`, `next_cursor` (pass it as `cursor` for the next page; `null` at the end),
 `notes`, the disclaimer and `matches`: how many results the search kept
 for the query, every page together, bounded by the 50 documents each ranking half returns, so it is
-the best N and never a total of everything that mentions the words. `sector` keeps only the acts
+the best N and never a total of everything that mentions the words, and `nothing_matched`: true
+when the query's words matched no document and it named nothing outright, so every result listed
+is a similarity match, nearest by meaning, that may be unrelated to the query. It is decided
+deterministically, by the keyword half finding no document and the query naming nothing, never
+by a distance threshold. `sector` keeps only the acts
 whose watchlist domain (the `domain` the catalogue and `list_acts` give) is exactly that string; one
 no act carries finds nothing and is not refused. A provision result carries the act, its `location`
 and `unit`, a `label` written the way the site's pages write that location (`Art. 6(1)`,
@@ -400,7 +404,8 @@ the unit is marked disputed, as stored). A change result carries the act, locati
 `in_force`, `disputed` as stored, an `excerpt` of the changed provision's own words (its words
 before, for a deletion; never the explanation, which a model wrote), `match`, the event's page,
 `text_args`, the unit's `heading` and the record's `change_type` (`INSERTED`, `MODIFIED`, `DELETED`,
-`RENUMBERED` or `DEFERRED`) as stored, and `marks`, always empty for a change. A `similar` match
+`RENUMBERED` or `DEFERRED`) as stored, `marks`, always empty for a change, and `unit`, the
+top-level unit (article or annex) the change belongs to. A `similar` match
 rests on related wording alone and carries `similarity_note` saying so: it is not a statement that
 the provision is about the query.
 

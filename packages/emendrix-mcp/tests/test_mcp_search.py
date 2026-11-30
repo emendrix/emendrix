@@ -18,7 +18,7 @@ import pytest
 
 from emendrix_mcp import DISCLAIMER
 from emendrix_mcp.search_client import SURFACE_HEADER, SearchClient
-from emendrix_mcp.search_models import AUTHENTIC
+from emendrix_mcp.search_models import AUTHENTIC, ChangeHit, SearchAnswer
 from emendrix_mcp.server import build_server
 from emendrix_mcp.tools_search import (
     NO_SERVICE,
@@ -71,6 +71,7 @@ CHANGE_HIT = {
     "heading": "Stairwell",
     "change_type": "MODIFIED",
     "marks": [],
+    "unit": "AR 9",
 }
 
 
@@ -85,6 +86,7 @@ def _answer(kind: str, hit: dict[str, Any]) -> dict[str, Any]:
         "notes": [],
         "disclaimer": DISCLAIMER,
         "matches": 11,
+        "nothing_matched": False,
     }
 
 
@@ -148,6 +150,7 @@ def test_each_search_tool_returns_the_decoded_answer_and_sends_the_surface() -> 
         changes = await search_changes(client, "quiet", cursor="10", sector="Housing")
         assert changes.answer is not None and changes.answer.results[0].disputed
         assert (changes.answer.matches, provisions.answer.results[0].marks) == (11, ((0, 4),))
+        assert (changes.answer.nothing_matched, changes.answer.results[0].unit) == (False, "AR 9")
         text = await provision_text(client, "toy/house-rules", "AR 9", at=date(2026, 2, 1))
         assert text.model_dump(mode="json") == TEXT
 
@@ -170,6 +173,16 @@ def test_each_search_tool_returns_the_decoded_answer_and_sends_the_surface() -> 
         "offset": "0",
         "max_chars": "8000",
     }
+
+
+def test_an_answer_validates_with_and_without_nothing_matched_and_unit() -> None:
+    older = _answer("changes", {k: v for k, v in CHANGE_HIT.items() if k != "unit"})
+    del older["nothing_matched"]
+    read = SearchAnswer[ChangeHit].model_validate(older)
+    assert (read.nothing_matched, read.results[0].unit) == (False, "")
+    newer = {**_answer("changes", CHANGE_HIT), "nothing_matched": True}
+    read = SearchAnswer[ChangeHit].model_validate(newer)
+    assert (read.nothing_matched, read.results[0].unit) == (True, "AR 9")
 
 
 def test_no_configured_service_is_unavailable_with_the_disclaimer() -> None:

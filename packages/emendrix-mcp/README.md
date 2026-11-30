@@ -23,7 +23,9 @@ is reported unavailable. Law text reaches it only as the verbatim sides a payloa
 stores, and as the search service's answers: `search_provisions` and `search_changes` hand over
 coordinates, excerpts of at most 300 characters and links, ranked by relevance to a query and
 nothing more, with a `similar` match labelled as a similarity match and a change's excerpt
-taken from the changed provision's own words, never from a sentence a model wrote;
+taken from the changed provision's own words, never from a sentence a model wrote, and an
+answer's `nothing_matched` true when the query's words matched nothing, so that every result is
+a similarity match that may be unrelated to the query;
 `provision_text` hands over one provision's verbatim text per call, paged. `provision_twins`
 reads the twin maps the changelogs repository publishes under `twins/`: a twin is textually
 similar by a word ratio, not equivalent.

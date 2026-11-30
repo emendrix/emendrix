@@ -110,7 +110,7 @@ async def _answer(
             surface="site",
             kind=query.kind,
             query=query.q,
-            results=len(answer.results),
+            results=querylog.logged_results(answer),
         )
     return answer
 

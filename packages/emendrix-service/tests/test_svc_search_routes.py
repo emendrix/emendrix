@@ -131,6 +131,22 @@ async def test_svc_search_routes_take_a_sector_and_answer_the_new_fields(
     assert [hit["excerpt"][start:end] for start, end in hit["marks"]] == ["eleven"]
 
 
+async def test_svc_search_routes_answer_nothing_matched_and_each_changes_unit(
+    http: AsyncClient,
+) -> None:
+    for path in ("provisions", "changes"):
+        worded = (await http.get(f"/search/v1/{path}", params={"q": "bins"})).json()
+        assert worded["nothing_matched"] is False
+        nonsense = (await http.get(f"/search/v1/{path}", params={"q": "xqzvplm"})).json()
+        assert nonsense["nothing_matched"] is True
+        assert nonsense["results"]
+        assert {hit["match"] for hit in nonsense["results"]} == {"similar"}
+    changes = (await http.get("/search/v1/changes", params={"q": "parcels hallway"})).json()
+    worded = [hit for hit in changes["results"] if hit["match"] != "similar"]
+    assert worded and {(hit["location"], hit["unit"]) for hit in worded} == {("AR 4", "AR 4")}
+    assert all(hit["unit"] for hit in changes["results"])
+
+
 async def test_svc_search_routes_text_answers_one_provision(http: AsyncClient) -> None:
     response = await http.get(
         "/search/v1/text",

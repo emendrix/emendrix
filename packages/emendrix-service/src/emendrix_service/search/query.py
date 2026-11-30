@@ -221,6 +221,7 @@ async def search_provisions(
         for entry in window
         if entry.hit.key in details
     )
+    nothing = not keyword and not exact and resolution is None
     if not listed:
         notes.append(NOTHING_FOUND)
     if any(not hit.authority_url for hit in hits):
@@ -232,5 +233,6 @@ async def search_provisions(
             "next_cursor": next_cursor(offset, limit, len(listed)),
             "notes": tuple(notes),
             "matches": len(listed),
+            "nothing_matched": nothing,
         }
     )

@@ -273,3 +273,17 @@ async def test_svc_search_sector_keeps_only_acts_of_that_domain(ready: Db) -> No
     assert all(hit.match != "exact" and hit.act == "garden-rules" for hit in named.results)
     unknown = await search(ready, query, FakeEmbedder(), sector="housing")
     assert unknown.results == () and "nothing matched the query" in unknown.notes
+
+
+async def test_svc_search_nothing_matched_is_a_keyword_miss_naming_nothing(ready: Db) -> None:
+    nonsense = await search(ready, "xqzvplm frobnicate", FakeEmbedder())
+    assert (nonsense.mode, nonsense.resolved) == ("hybrid", None)
+    assert nonsense.results and {hit.match for hit in nonsense.results} == {"similar"}
+    assert nonsense.nothing_matched is True
+    alone = await search(ready, "xqzvplm frobnicate")
+    assert (alone.mode, alone.results, alone.nothing_matched) == ("keyword-only", (), True)
+    assert (await search(ready, "eleven", FakeEmbedder())).nothing_matched is False
+    missing = await search(ready, "house rules Article 77", FakeEmbedder())
+    assert missing.resolved is not None and missing.resolved.kind == "provision"
+    assert not any(hit.match == "exact" for hit in missing.results)
+    assert missing.nothing_matched is False

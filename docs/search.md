@@ -131,14 +131,24 @@ An answer's `matches` is how many results the search kept for the query, every p
 the fused list, collapsed, before paging. Each half returns at most 50 documents, so it is
 bounded by those pools and is the best N, never a total of everything that mentions the words.
 
+An answer's `nothing_matched` is true when the keyword half found no document, nothing was found
+`exact`, and the query named nothing outright (an act counts as named, so a query that names one
+is never `nothing_matched`). Every result listed is then a similarity match: in hybrid mode the
+semantic half still returns its nearest neighbours, and they stay in `results`, every one
+`similar`, so the field is what tells a reader or a client that they may be unrelated to the
+query. In keyword-only mode such an answer has no results. There is no distance threshold: a
+similarity distance has no fixed meaning across embedding models, and a keyword miss does, so the
+rule is deterministic and the query log can count it exactly.
+
 A change result shows the changed provision's own words: the opening of its comparison text at
 the version the change produced, or, for a deletion, at the version it was deleted from, cut the
 same way. Where the store holds no node at the change's location, the unit's text at that
 version is read instead, and where it holds neither the excerpt is empty. It is never the
 change's explanation. The explanation, which a model wrote, is part of the indexed change
 document and so is ranked on, and it is shown on the change's page, never in a search answer. A
-change result also carries the unit's `heading` and the record's `change_type` as stored, and
-`marks`, which is always empty: no headline is cut from a change's excerpt.
+change result also carries the unit's `heading` and the record's `change_type` as stored,
+`marks`, which is always empty: no headline is cut from a change's excerpt, and `unit`, the
+top-level unit (article or annex) the change belongs to.
 
 **Provision text** (`/search/v1/text`, the MCP tool `provision_text`) returns one provision per
 call and never more: the version asked for, else the one in force on `at`, else the current one,
@@ -264,14 +274,18 @@ pages their place:
 
 Each answered `provisions` or `changes` search, and each query the page answers, appends one row
 to `search.queries`: the day, the surface (`site` for the page, `mcp` when the request carries
-`X-Emendrix-Surface: mcp`, else `api`), the kind, the number of results on the page served, and
-the query normalised (compatibility forms folded, case folded, whitespace collapsed, cut at 200
+`X-Emendrix-Surface: mcp`, else `api`), the kind, the number of results on the page served, or
+0 when the answer is `nothing_matched`, and the query normalised (compatibility forms folded, case folded, whitespace collapsed, cut at 200
 characters). Nothing else: no address, no account, no other header. A text lookup is not a query
 and is not logged. A log that refuses a row is logged and passed over, so a search never fails
 because of it. `search index` deletes rows older than **90 days**. The page's footer says this and
 links the privacy notice, which an operator running the service fills in from
 [`./privacy-notice.template.html`](./privacy-notice.template.html). The log exists to show which
-questions readers ask, so that the static pages built next answer them.
+questions readers ask, so that the static pages built next answer them. A search whose words
+matched nothing has logged 0 since 2026-11-30, even when similarity results were shown, so the
+queries the log lists as finding nothing are exactly those with no keyword hit; a row logged
+before that day counts the page's results, and a reading over a window that starts earlier reads
+rows of both meanings.
 
 ## Measuring it: the proxies
 

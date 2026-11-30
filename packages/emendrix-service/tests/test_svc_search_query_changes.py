@@ -222,3 +222,32 @@ async def test_svc_search_change_matches_counts_every_page_and_marks_nothing(rea
     first = await search(ready, "bins recycling", FakeEmbedder(), limit=2)
     assert (first.matches, len(first.results)) == (whole.matches, 2)
     assert all(hit.marks == () for hit in whole.results)
+
+
+async def test_svc_search_changes_nothing_matched_is_a_keyword_miss_naming_nothing(
+    ready: Db,
+) -> None:
+    nonsense = await search(ready, "xqzvplm frobnicate", FakeEmbedder())
+    assert (nonsense.mode, nonsense.resolved) == ("hybrid", None)
+    assert nonsense.results and {hit.match for hit in nonsense.results} == {"similar"}
+    assert nonsense.nothing_matched is True
+    alone = await search(ready, "xqzvplm frobnicate")
+    assert (alone.mode, alone.results, alone.nothing_matched) == ("keyword-only", (), True)
+    assert (await search(ready, "parcels hallway", FakeEmbedder())).nothing_matched is False
+    missing = await search(ready, "house rules Article 77", FakeEmbedder())
+    assert missing.resolved is not None and missing.resolved.kind == "provision"
+    assert not any(hit.match == "exact" for hit in missing.results)
+    assert missing.nothing_matched is False
+
+
+async def test_svc_search_a_change_hit_carries_its_unit_as_stored(ready: Db) -> None:
+    async with ready.transaction() as tx:
+        stored = {
+            (found.event_key, found.location): found.unit
+            for found in await tx.execute(select(Change.event_key, Change.location, Change.unit))
+        }
+    hits = changes(await search(ready, "who keeps the house", FakeEmbedder(), limit=25))
+    assert hits
+    for hit in hits:
+        assert hit.unit
+        assert hit.unit == stored[(f"{hit.corpus}/{hit.act}@{hit.version}", hit.location)]

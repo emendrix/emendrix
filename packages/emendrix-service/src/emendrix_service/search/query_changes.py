@@ -139,6 +139,7 @@ def _hit(
         text_args=None if detail.change_type == DELETED else text_args,
         heading=detail.heading,
         change_type=detail.change_type,
+        unit=detail.unit,
     )
 
 
@@ -183,13 +184,8 @@ async def search_changes(
             notes.append(unread)
         exact = await _exact(tx, resolution, limited, since, sector)
         keys = {entry.hit.key for entry in exact}
-        ranked = [
-            entry
-            for entry in await change_ranking(
-                tx, searched, vector, act=limited, since=since, sector=sector
-            )
-            if entry.hit.key not in keys
-        ]
+        fused = await change_ranking(tx, searched, vector, act=limited, since=since, sector=sector)
+        ranked = [entry for entry in fused if entry.hit.key not in keys]
         listed = [*exact, *ranked]
         window = listed[offset : offset + limit]
         details = {
@@ -207,6 +203,7 @@ async def search_changes(
         _hit(entry, detail, _excerpt(both, texts), site_url)
         for (entry, detail), both in zip(shown, places, strict=True)
     )
+    nothing = not any(entry.keyword for entry in fused) and not exact and resolution is None
     if not listed:
         notes.append(NOTHING_FOUND)
     if any(not hit.authority_url for hit in hits):
@@ -218,5 +215,6 @@ async def search_changes(
             "next_cursor": next_cursor(offset, limit, len(listed)),
             "notes": tuple(notes),
             "matches": len(listed),
+            "nothing_matched": nothing,
         }
     )

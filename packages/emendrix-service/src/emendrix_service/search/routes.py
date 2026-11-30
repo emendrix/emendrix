@@ -107,7 +107,7 @@ async def provisions(
         surface=querylog.surface(request),
         kind="provisions",
         query=query,
-        results=len(answer.results),
+        results=querylog.logged_results(answer),
     )
     return JSONResponse(answer.model_dump(mode="json"))
 
@@ -146,7 +146,7 @@ async def changes(
         surface=querylog.surface(request),
         kind="changes",
         query=query,
-        results=len(answer.results),
+        results=querylog.logged_results(answer),
     )
     return JSONResponse(answer.model_dump(mode="json"))
 

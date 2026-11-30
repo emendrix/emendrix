@@ -137,6 +137,9 @@ class ChangeHit(BaseModel):
         "RENUMBERED or DEFERRED.",
     )
     marks: tuple[tuple[int, int], ...] = Field(default=(), description=MARKS)
+    unit: str = Field(
+        default="", description="The top-level unit (article or annex) it belongs to."
+    )
 
 
 class SearchAnswer[Hit: (ProvisionHit, ChangeHit)](BaseModel):
@@ -160,6 +163,12 @@ class SearchAnswer[Hit: (ProvisionHit, ChangeHit)](BaseModel):
         description="How many results the search kept for this query, every page together; "
         "bounded by the size of each ranking's pool, so it is the best N, never a total of "
         "everything that mentions the words.",
+    )
+    nothing_matched: bool = Field(
+        default=False,
+        description="True when the query's words matched nothing and it named nothing "
+        "outright: every result listed is then a similarity match, nearest by meaning, and "
+        "may be unrelated to the query.",
     )
 
 
