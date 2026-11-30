@@ -92,7 +92,7 @@ class TwinSource:
         return tuple(marks)
 
     def get(self) -> TwinIndex:
-        """The current index; maps the site no longer holds are dropped with it."""
+        """The current index; it holds only the maps the site holds now."""
         signature = self._signature()
         if signature == self._seen:
             return self._index
