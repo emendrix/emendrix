@@ -99,6 +99,14 @@ the embedder to read whole:
    order. Provisions are then collapsed to one result per act and unit, the unit's best document
    being the one shown.
 
+**The order of changes.** A change search takes `order`: `best`, the default, lists what the
+query named first and then the fused ranking; `newest` lists what the query named first, in its
+own order (newest in force first), and then the rest of the same kept pool by in-force date,
+newest first, the undated last, ties broken by key. `newest` reorders the pool the ranking kept;
+it does not search by date, so `matches` and the cursor are the same either way, and a change
+outside the pool is not listed under either order. Every change since a date is what
+`changes_since` and the feeds answer. A provision search takes no order.
+
 **Why both halves.** The keyword half finds the law's own words, sees headings, and is what a
 reader who knows the term expects; it finds nothing when the reader's words are not the law's.
 The semantic half finds related wording in other words, and it also finds wording that is only
@@ -116,7 +124,9 @@ that does not answer, `mode` is `keyword-only` and `notes` says so; on the page 
 writes that location (`Art. 10(9)`, `Art. 3(1)(1)(41)`, `Annex VI part C`; account pages and mails
 keep their own `Article 10(9)`), the heading, an excerpt of at most 300 characters of comparison
 text (one sentence where one can be cut, `[…]` where cut), why it matched, the history the
-record holds (`changes` and `last_changed`), the version read and its date, and two links:
+record holds (`changes` and `last_changed`, and `change_dates`, the dates of the stored versions
+a recorded change to the unit produced, oldest first, a version with no date left out), the
+version read and its date, and two links:
 the provision's page on the site, or the act's page for a provision no change has touched, and
 EUR-Lex at the unit. `text_args` are the exact arguments that fetch the provision's text. Every
 address is absolute and none is a search address. `disputed` is true when any stored change to

@@ -18,7 +18,7 @@ import pytest
 
 from emendrix_mcp import DISCLAIMER
 from emendrix_mcp.search_client import SURFACE_HEADER, SearchClient
-from emendrix_mcp.search_models import AUTHENTIC, ChangeHit, SearchAnswer
+from emendrix_mcp.search_models import AUTHENTIC, ChangeHit, ProvisionHit, SearchAnswer
 from emendrix_mcp.server import build_server
 from emendrix_mcp.tools_search import (
     NO_SERVICE,
@@ -56,6 +56,7 @@ PROVISION_HIT = {
     "text_args": TEXT_ARGS,
     "marks": [[0, 4]],
     "disputed": True,
+    "change_dates": ["2025-06-01", "2026-01-01"],
 }
 CHANGE_HIT = {
     **{key: PROVISION_HIT[key] for key in ("corpus", "act", "act_label", "location", "label")},
@@ -200,6 +201,14 @@ def test_an_answer_reads_a_redline_fragment_and_heading_marks() -> None:
         (part["kind"], part["text"]) for part in fragment
     ]
     assert (read.redline_marks, read.heading_marks) == (((4, 8),), ((0, 9),))
+
+
+def test_a_provision_answer_reads_its_change_dates() -> None:
+    hit = {k: v for k, v in PROVISION_HIT.items() if k != "change_dates"}
+    older = SearchAnswer[ProvisionHit].model_validate(_answer("provisions", hit))
+    assert older.results[0].change_dates == ()
+    read = SearchAnswer[ProvisionHit].model_validate(_answer("provisions", PROVISION_HIT))
+    assert read.results[0].change_dates == (date(2025, 6, 1), date(2026, 1, 1))
 
 
 def test_no_configured_service_is_unavailable_with_the_disclaimer() -> None:

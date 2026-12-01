@@ -374,7 +374,7 @@ whether, which or how anything changed.
 | Route | Parameters | Answers |
 |---|---|---|
 | `/search/v1/provisions` | `q` (1 to 200 characters, required), `act`, `in_force_on` (`YYYY-MM-DD`), `sector` (at most 64 characters), `limit` (1 to 25, default 10), `cursor` | one page of provisions, best first, from the version in force on `in_force_on`, else the current one |
-| `/search/v1/changes` | `q` (required), `act`, `since` (`YYYY-MM-DD`, in force on or after), `sector`, `limit`, `cursor` | one page of recorded changes, best first |
+| `/search/v1/changes` | `q` (required), `act`, `since` (`YYYY-MM-DD`, in force on or after), `sector`, `limit`, `cursor`, `order` (`best`, the default, or `newest`) | one page of recorded changes, best first, or newest in force first with `order=newest` |
 | `/search/v1/text` | `act` and `location` (required), `version`, `at` (`YYYY-MM-DD`), `offset`, `max_chars` (1 to 50,000, default 8,000) | one provision's verbatim text, one page of it |
 
 **A search answer** carries `query` (as searched: whitespace collapsed), `kind` (`provisions` or
@@ -389,7 +389,11 @@ the best N and never a total of everything that mentions the words, and `nothing
 when the query's words matched no document and it named nothing outright, so every result listed
 is a similarity match, nearest by meaning, that may be unrelated to the query. It is decided
 deterministically, by the keyword half finding no document and the query naming nothing, never
-by a distance threshold. `sector` keeps only the acts
+by a distance threshold. `order=newest` on `/search/v1/changes` lists what the query named
+first, as `best` does, then the rest of the same kept results by in-force date, newest first and
+the undated last; it reorders that pool rather than searching by date, so `matches` counts the
+same results under either order. For every change since a date, use `changes_since` or the feeds.
+Any other `order` is refused with a `422`. `sector` keeps only the acts
 whose watchlist domain (the `domain` the catalogue and `list_acts` give) is exactly that string; one
 no act carries finds nothing and is not refused. A provision result carries the act, its `location`
 and `unit`, a `label` written the way the site's pages write that location (`Art. 6(1)`,
@@ -399,9 +403,11 @@ cut, `match` (`exact`, `keyword`, `similar` or `keyword+similar`), the version r
 `changes` the unit has and the newest, `text_args`, the exact arguments that fetch its text, `marks`
 (where the query's words sit in the excerpt: sorted, disjoint, half-open `[start, end)` pairs of
 offsets counted in Unicode code points, so a reader in a language that counts UTF-16 units converts
-them; empty for an `exact` result or when no query word appears in the excerpt) and `disputed` (whether any stored change to
-the unit is marked disputed, as stored). A change result carries the act, location, version,
-`in_force`, `disputed` as stored, an `excerpt` of the changed provision's own words (its first
+them; empty for an `exact` result or when no query word appears in the excerpt), `disputed` (whether any stored change to
+the unit is marked disputed, as stored) and `change_dates` (the dates of the stored versions a
+recorded change to the unit produced, oldest first and distinct; a version with no recorded date
+is left out, so it may hold fewer dates than `changes` counts). A change result carries the act,
+location, version, `in_force`, `disputed` as stored, an `excerpt` of the changed provision's own words (its first
 changed sub-provision, else the unit's first body sentence; its words before, for a deletion;
 never the explanation, which a model wrote), `match`, the event's page,
 `text_args`, the unit's `heading` and the record's `change_type` (`INSERTED`, `MODIFIED`, `DELETED`,

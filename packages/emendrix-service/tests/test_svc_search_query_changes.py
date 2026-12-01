@@ -356,3 +356,47 @@ async def test_svc_search_a_change_the_query_names_carries_no_redline_or_heading
     assert set(exact) == {"v2", "v3"}
     assert [part.kind for part in exact["v2"].redline] == ["same", "deleted", "inserted", "same"]
     assert all(hit.redline_marks == () == hit.heading_marks for hit in exact.values())
+
+
+async def _date_events(db: Db) -> None:
+    """House-rules v2 and v3 in force on two dates, garden-rules with no date at all."""
+    days = {
+        "toy/house-rules@v2": date(2026, 1, 1),
+        V3: date(2026, 3, 1),
+        "toy/garden-rules@v2": None,
+    }
+    async with db.transaction() as tx:
+        for event_key, day in days.items():
+            await tx.execute(
+                update(ChangeDoc).where(ChangeDoc.event_key == event_key).values(in_force=day)
+            )
+
+
+def _newest_first(hits: list[ChangeHit]) -> bool:
+    dated = [hit.in_force for hit in hits if hit.in_force is not None]
+    undated = [hit for hit in hits if hit.in_force is None]
+    return dated == sorted(dated, reverse=True) and hits[len(dated) :] == undated
+
+
+async def test_svc_search_newest_lists_the_same_changes_newest_in_force_first(ready: Db) -> None:
+    await _date_events(ready)
+    best = await search(ready, "bins recycling", FakeEmbedder(), limit=25)
+    newest = await search(ready, "bins recycling", FakeEmbedder(), limit=25, order="newest")
+    assert newest.matches == best.matches == len(newest.results)
+    assert set(newest.results) == set(best.results)
+    listed = changes(newest)
+    assert {hit.in_force for hit in listed} == {date(2026, 1, 1), date(2026, 3, 1), None}
+    assert _newest_first(listed) and not _newest_first(changes(best))
+    assert await search(ready, "bins recycling", FakeEmbedder(), order="best") == await search(
+        ready, "bins recycling", FakeEmbedder()
+    )
+
+
+async def test_svc_search_newest_still_lists_what_the_query_names_first(ready: Db) -> None:
+    await _date_events(ready)
+    query = "house rules Article 2"
+    best = changes(await search(ready, query, FakeEmbedder(), act="house-rules"))
+    newest = changes(await search(ready, query, FakeEmbedder(), act="house-rules", order="newest"))
+    exact = [hit for hit in best if hit.match == "exact"]
+    assert exact and newest[: len(exact)] == exact
+    assert _newest_first(newest[len(exact) :])

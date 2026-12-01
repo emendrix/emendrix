@@ -18,12 +18,14 @@ from fastapi.responses import JSONResponse
 from emendrix_service.auth.ratelimit import SlidingWindow
 from emendrix_service.clock import Clock
 from emendrix_service.search import querylog
+from emendrix_service.search.models import CHANGE_ORDERS
 from emendrix_service.search.query import DEFAULT_LIMIT, MAX_LIMIT, search_provisions
 from emendrix_service.search.query_changes import search_changes
 from emendrix_service.search.routes_params import (
     SECTOR_CHARS,
     Refused,
     bounded,
+    choice,
     iso_date,
     optional,
     optional_short,
@@ -121,6 +123,7 @@ async def changes(
     sector: str | None = None,
     limit: str | None = None,
     cursor: str | None = None,
+    order: str | None = None,
 ) -> JSONResponse:
     """Recorded changes for `q`, those in force on or after `since` when it is given."""
     query = required_query(q)
@@ -128,6 +131,7 @@ async def changes(
     domain = optional_short("sector", sector, SECTOR_CHARS)
     size = bounded("limit", limit, 1, MAX_LIMIT, DEFAULT_LIMIT)
     offset = bounded("cursor", cursor, 0, None, 0)
+    listed = choice("order", order, CHANGE_ORDERS)
     state = request.app.state
     answer = await search_changes(
         state.db,
@@ -139,6 +143,7 @@ async def changes(
         sector=domain,
         limit=size,
         offset=offset,
+        order=listed,
     )
     await querylog.record(
         state.db,

@@ -134,6 +134,18 @@ async def test_svc_search_routes_changes_answer_the_engine_model(http: AsyncClie
     ]
     assert found[("v2", "AR 2")]["heading_marks"] == [[0, 4]]
     assert SearchAnswer[ChangeHit].model_validate(bins.json()).results
+    newest = await http.get(
+        "/search/v1/changes", params={"q": "bins evening", "limit": "25", "order": "newest"}
+    )
+    assert newest.status_code == 200
+    reordered = SearchAnswer[ChangeHit].model_validate(newest.json())
+    assert reordered.matches == bins.json()["matches"]
+    assert {hit.page_url for hit in reordered.results} == set(
+        hit["page_url"] for hit in bins.json()["results"]
+    )
+    bins_unit = await http.get("/search/v1/provisions", params={"q": "bins evening"})
+    dated = {(hit["act"], hit["unit"]): hit["change_dates"] for hit in bins_unit.json()["results"]}
+    assert dated[("house-rules", "AR 2")] == ["2026-01-01", "2026-03-01"]
 
 
 async def test_svc_search_routes_take_a_sector_and_answer_the_new_fields(
@@ -218,6 +230,7 @@ async def test_svc_search_routes_the_page_is_not_there_yet_and_still_noindex(
         ("provisions", {"q": "bins", "in_force_on": "20260101"}, "in_force_on"),
         ("changes", {"q": "bins", "since": "yesterday"}, "since"),
         ("changes", {"q": "bins", "limit": "1.5"}, "limit"),
+        ("changes", {"q": "bins", "order": "sideways"}, "order"),
         ("provisions", {"q": "bins", "sector": "x" * 65}, "sector"),
         ("changes", {"q": "bins", "sector": "x" * 65}, "sector"),
         ("text", {"location": "AR 1"}, "act"),

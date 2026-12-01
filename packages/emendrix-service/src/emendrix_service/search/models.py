@@ -14,10 +14,12 @@ from pydantic import BaseModel, ConfigDict, Field
 
 __all__ = [
     "AUTHENTIC",
+    "CHANGE_ORDERS",
     "MARKS",
     "NO_EMBEDDER",
     "SIMILARITY_NOTE",
     "ChangeHit",
+    "ChangeOrder",
     "Match",
     "ProvisionHit",
     "ProvisionText",
@@ -32,6 +34,11 @@ _FROZEN = ConfigDict(frozen=True)
 
 Match = Literal["exact", "keyword", "similar", "keyword+similar"]
 """Why a result is listed: the query named it, its words matched, its wording is near, or both."""
+
+ChangeOrder = Literal["best", "newest"]
+"""How the changes the query did not name are listed: by fused rank, or newest in force first."""
+CHANGE_ORDERS: Final[tuple[ChangeOrder, ...]] = ("best", "newest")
+"""Every order, the default first."""
 
 SIMILARITY_NOTE: Final = (
     "similarity match: related wording, not a statement that the provision is about the query"
@@ -102,6 +109,12 @@ class ProvisionHit(BaseModel):
         default=False,
         description="Whether any stored change to this provision's unit is marked disputed, as "
         "the record stores it.",
+    )
+    change_dates: tuple[date, ...] = Field(
+        default=(),
+        description="The in-force dates of the stored versions a recorded change to this "
+        "provision's unit produced, oldest first; versions with no recorded date are left out, so "
+        "it may hold fewer dates than `changes` counts.",
     )
 
 

@@ -6,6 +6,8 @@ number it names) comes first as `exact`, newest in force first. `disputed` is th
 copied as it is. A result leads to the change on its event page, never to a search, and its
 excerpt is the changed provision's own words: the explanation is ranked on and never shown. A
 modified change also carries the cut around its first difference, read from the same texts.
+The changes not named follow by fused rank, or newest in force first when the order asks for it,
+which reorders the same pool and searches nothing by date.
 """
 
 from __future__ import annotations
@@ -23,6 +25,7 @@ from emendrix_service.search.models import (
     NO_EMBEDDER,
     SIMILARITY_NOTE,
     ChangeHit,
+    ChangeOrder,
     SearchAnswer,
     TextArgs,
 )
@@ -157,6 +160,11 @@ async def _marks(
     return [(marks[i], marks[i + 1], marks[i + 2]) for i in range(0, len(marks), 3)]
 
 
+def _newest_first(entry: Fused[ChangeDocHit]) -> tuple[bool, int, tuple[str, ...]]:
+    day = entry.hit.in_force
+    return (day is None, -(day or date.min).toordinal(), entry.hit.key)
+
+
 async def search_changes(
     db: Db,
     embedder: Embedder | None,
@@ -168,6 +176,7 @@ async def search_changes(
     sector: str | None = None,
     limit: int = DEFAULT_LIMIT,
     offset: int = 0,
+    order: ChangeOrder = "best",
 ) -> SearchAnswer[ChangeHit]:
     """One page of recorded changes for `query`, those it names first."""
     searched = normalise(query)
@@ -200,6 +209,8 @@ async def search_changes(
         keys = {entry.hit.key for entry in exact}
         fused = await change_ranking(tx, searched, vector, act=limited, since=since, sector=sector)
         ranked = [entry for entry in fused if entry.hit.key not in keys]
+        if order == "newest":
+            ranked.sort(key=_newest_first)
         listed = [*exact, *ranked]
         window = listed[offset : offset + limit]
         details = {

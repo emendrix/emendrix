@@ -299,3 +299,14 @@ async def test_svc_search_nothing_matched_is_a_keyword_miss_naming_nothing(ready
     assert missing.resolved is not None and missing.resolved.kind == "provision"
     assert not any(hit.match == "exact" for hit in missing.results)
     assert missing.nothing_matched is False
+
+
+async def test_svc_search_a_provision_carries_the_dates_its_unit_changed(ready: Db) -> None:
+    every = await search(ready, "who keeps the house", FakeEmbedder(), limit=25)
+    shown = {(hit.act, hit.unit): hit for hit in every.results}
+    bins = shown[("house-rules", "AR 2")]
+    assert bins.changes == 2
+    assert bins.change_dates == (date(2026, 1, 1), date(2026, 3, 1))
+    unchanged = [hit for hit in every.results if hit.changes == 0]
+    assert unchanged and all(hit.change_dates == () for hit in unchanged)
+    assert all(len(hit.change_dates) <= hit.changes for hit in every.results)

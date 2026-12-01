@@ -17,6 +17,7 @@ from emendrix_record.locations import site_label
 from emendrix_service import DISCLAIMER
 from emendrix_service.db import Db, Tx, search_marks
 from emendrix_service.db import search_read as read
+from emendrix_service.db.search_read_history import change_dates
 from emendrix_service.search.embedder import Embedder
 from emendrix_service.search.models import (
     NO_EMBEDDER,
@@ -143,7 +144,12 @@ def _excerpt(
 
 
 def _hit(
-    entry: Fused[DocHit], detail: NodeDetail, excerpt: str, marks: Marks, site_url: str
+    entry: Fused[DocHit],
+    detail: NodeDetail,
+    excerpt: str,
+    marks: Marks,
+    dates: tuple[date, ...],
+    site_url: str,
 ) -> ProvisionHit:
     hit = entry.hit
     return ProvisionHit(
@@ -168,6 +174,7 @@ def _hit(
         ),
         marks=marks,
         disputed=detail.disputed,
+        change_dates=dates,
     )
 
 
@@ -245,8 +252,16 @@ async def search_provisions(
         excerpts = [_excerpt(entry, detail, headline) for entry, detail, headline in shown]
         unmarked = [excerpt if marks is None else None for excerpt, marks in excerpts]
         read_marks = await mark_excerpts(tx, searched, unmarked)
+        dated = await change_dates(tx, [entry.hit.unit_key for entry, _, _ in shown])
     hits = tuple(
-        _hit(entry, detail, excerpt, found if marks is None else marks, site_url)
+        _hit(
+            entry,
+            detail,
+            excerpt,
+            found if marks is None else marks,
+            dated.get(entry.hit.unit_key, ()),
+            site_url,
+        )
         for (entry, detail, _), (excerpt, marks), found in zip(
             shown, excerpts, read_marks, strict=True
         )

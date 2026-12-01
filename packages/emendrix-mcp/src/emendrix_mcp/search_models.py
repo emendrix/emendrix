@@ -104,6 +104,12 @@ class ProvisionHit(BaseModel):
         description="Whether any stored change to this provision's unit is marked disputed, as "
         "the record stores it.",
     )
+    change_dates: tuple[date, ...] = Field(
+        default=(),
+        description="The in-force dates of the stored versions a recorded change to this "
+        "provision's unit produced, oldest first; versions with no recorded date are left out, so "
+        "it may hold fewer dates than `changes` counts.",
+    )
 
 
 class RedlinePart(BaseModel):

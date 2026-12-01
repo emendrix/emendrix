@@ -2,15 +2,21 @@
 
 from __future__ import annotations
 
+from datetime import date
+from pathlib import Path
+
 import pytest
-from sqlalchemy import func, select, text
+from sqlalchemy import func, select, text, update
 
 from emendrix_service.db import Db
 from emendrix_service.db.content import truncate_content
 from emendrix_service.db.search_marks import marked_texts
-from emendrix_service.db.tables import ChangeDoc, Embedding
+from emendrix_service.db.search_read_history import change_dates
+from emendrix_service.db.tables import ChangeDoc, Embedding, Version
 from emendrix_service.search.query_rows import MARK_START, MARK_STOP
+from emendrix_service.settings import ServiceSettings
 from tests.test_svc_db_cascade import EVENT_KEY, an_event
+from tests.test_svc_search_query import indexed
 
 pytestmark = pytest.mark.anyio
 
@@ -290,3 +296,23 @@ async def test_svc_marked_texts_marks_each_stemmed_match_in_input_order(db: Db) 
     )
     assert stop_words == (texts[0],)
     assert nothing == ()
+
+
+async def test_svc_change_dates_lists_each_units_dated_versions_oldest_first(
+    db: Db, settings: ServiceSettings, tmp_path: Path
+) -> None:
+    ready = await indexed(db, settings, tmp_path)
+    house = ("toy", "house-rules")
+    bins, stairs, unknown = (*house, "AR 2"), (*house, "AR 9"), (*house, "AR 77")
+    async with ready.transaction() as tx:
+        assert await change_dates(tx, []) == {}
+        found = await change_dates(tx, [bins, stairs, unknown])
+    assert found == {bins: (date(2026, 1, 1), date(2026, 3, 1)), stairs: (date(2026, 3, 1),)}
+    v2 = update(Version).where(Version.act_key == "house-rules", Version.version == "v2")
+    async with ready.transaction() as tx:
+        await tx.execute(v2.values(version_date=None))
+        undated = await change_dates(tx, [bins])
+        await tx.execute(v2.values(version_date=date(2026, 3, 1)))
+        same_day = await change_dates(tx, [bins])
+    assert undated == {bins: (date(2026, 3, 1),)}
+    assert same_day == {bins: (date(2026, 3, 1),)}

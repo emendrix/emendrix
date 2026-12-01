@@ -23,6 +23,7 @@ __all__ = [
     "Refused",
     "answer_refusal",
     "bounded",
+    "choice",
     "iso_date",
     "optional",
     "optional_short",
@@ -105,6 +106,17 @@ def bounded(name: str, value: str | None, low: int, high: int | None, default: i
     if number < low or (high is not None and number > high):
         raise _invalid(f"{name} must be a whole number {within}")
     return number
+
+
+def choice[T: str](name: str, value: str | None, allowed: tuple[T, ...]) -> T:
+    """One of `allowed`, the first when not given, else refused."""
+    found = optional(value)
+    if found is None:
+        return allowed[0]
+    for option in allowed:
+        if found == option:
+            return option
+    raise _invalid(f"{name} must be one of {', '.join(allowed)}")
 
 
 def iso_date(name: str, value: str | None) -> date | None:

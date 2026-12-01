@@ -1679,3 +1679,15 @@ Named rather than discovered later; the eval report's disagreement list is the l
   never a model's sentence and decides nothing about whether the provision changed: the record
   already says it did. A change the query named outright carries no marks of either kind.
   Nothing is stored, no index is rebuilt and no measured figure moves.
+- **A change search can list newest first, and a provision search result carries its change
+  dates, since 2026-12-01.** `GET /search/v1/changes` takes `order`, `best` (the default, the
+  fused rank as before) or `newest`: what the query named outright still comes first, then the
+  rest of the same kept results by in-force date, newest first and the undated last. It reorders
+  the pool the ranking kept, at most 50 documents from each half, and does not search by date, so
+  `matches` is the same under either order and a change outside the pool is listed under neither;
+  every change since a date is what `changes_since` and the feeds answer. The MCP tool
+  `search_changes` does not take the order. Every provision result (the API, the MCP tool
+  `search_provisions`) carries `change_dates`, the dates of the stored versions a recorded change
+  to its unit produced, oldest first; a version the text store holds no date for is left out, so
+  the list may be shorter than `changes`. Both are read from tables already loaded: nothing is
+  stored, no index is rebuilt and no measured figure moves.

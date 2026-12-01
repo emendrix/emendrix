@@ -75,6 +75,7 @@ class ChangeDocHit(BaseModel):
     act_key: str
     unit: str
     digest: str
+    in_force: date | None = None
 
     @property
     def key(self) -> tuple[str, str, str, str, str]:
