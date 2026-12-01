@@ -1018,8 +1018,9 @@ uses ChatGPT, Claude, Claude Code, Cursor or VS Code, and wants it to read the r
 masthead is `prose`, captioned "Connect your AI". Under the lede one row gives the server's
 address: a "Server address" label, the address in a box with its copy button, and a note that it
 is read-only and needs no account or key, stacked on a phone. Then six tiles, one per kind of
-client, each opening a panel of steps with the values to paste; then example questions, the rows
-an AI is handed, what it will and won't do, and one line for developers. Every block below the
+client, each opening a panel of steps with the values to paste; then, under "Then ask it
+something", a "Check it works" block and example questions, the rows an AI is handed, what it will
+and won't do, and one line for developers. Every block below the
 masthead holds to one 52rem column, so their right edges line up. The rules it is held to:
 
 - **Every install value comes from `canonical_url(site_url, "mcp")`**, the expression `/api/` and
@@ -1037,11 +1038,24 @@ masthead holds to one 52rem column, so their right edges line up. The rules it i
 - **No vendor links.** The site links out only to EUR-Lex and its own repositories, a rule a test
   holds every page to, so a panel names the menu to open (written with `›`, never an arrow) and
   links nothing.
+- **The check comes first.** "Check it works" asks the roster question the home page's ask card
+  asks, byte for byte (a test holds the two equal), says that a working answer lists the acts
+  Emendrix watches each with a link to its page here, and names no count, because the acts the
+  record lists and the acts this build holds need not agree. Under it a closed `<details>`, "If it
+  does not work", gives four remedies that restate the panels' own last steps and the address, so
+  it adds no vendor fact the panels do not already date. It is shown only with `--site-url`, since
+  it names the address and assumes a connection.
 - **Questions come from fixed templates** filled with names the site already prints: an act's
-  label, a provision's coordinate in its human form, a substance's number. Each names Emendrix
-  once, so a connected AI looks there rather than answering from memory, and each chip copies
-  exactly the words it shows. A question whose data the build does not hold is left out; the one
-  about where the sources differ is asked only of an act that has such a change.
+  label, an amending instrument's short name, a provision's coordinate in its human form, a
+  substance's number. The first "what changed" question names the newest entry's act, the second
+  the instrument that made that entry, in the words its own page asks ("Which provisions did …
+  change, and in which acts"), falling back to the next entry's act where no instrument is known.
+  Each names Emendrix once, so a connected AI looks there rather than answering from memory, and
+  each chip copies exactly the words it shows. No chip on this page prints a tool name: a reader
+  asks in words, and the tools are listed on `/api/`, which "For developers" links. A question
+  whose data the build does not hold is left out; the one about where the sources differ is asked
+  only of an act that has such a change. On this page alone a chip takes the speech-bubble corner
+  of the receives panel's question; the ask card on other pages keeps the plain chip.
 - **The receives panel shows records, never an answer.** It lists the three newest changes across
   the record, each linked to its block on its version page, with the version, the instrument that
   made it and whether its sources agree, and it is left out when the record holds no change.

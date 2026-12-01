@@ -29,6 +29,8 @@ __all__ = [
     "CLIENTS",
     "DESCRIPTION",
     "HEADING",
+    "HELP",
+    "HELP_SUMMARY",
     "LEDE",
     "RECEIVES_CALL",
     "RECEIVES_CAPTION",
@@ -36,6 +38,9 @@ __all__ = [
     "RECEIVES_QUESTION",
     "SCOPE_SENTENCE",
     "TITLE",
+    "VERIFY_EXPECT",
+    "VERIFY_HEADING",
+    "VERIFY_QUESTION",
     "WILL",
     "WONT",
     "Client",
@@ -197,6 +202,25 @@ CLIENTS: Final = (
     ),
 )
 """In the order the picker shows them; the slugs are the panels' ids and the tiles' fragments."""
+
+VERIFY_HEADING: Final = "Check it works"
+VERIFY_QUESTION: Final = "Which EU acts does Emendrix watch, and when did each last change?"
+"""The home page's roster question, word for word, so the site asks it one way."""
+VERIFY_EXPECT: Final = (
+    "Your AI should list the acts Emendrix watches, each with a link to its page on this "
+    "site. If its answer has no such links, it did not read Emendrix."
+)
+"""Names no count: the record's list of acts and this build's need not agree."""
+HELP_SUMMARY: Final = "If it does not work"
+HELP: Final = (
+    "Start a new chat after adding Emendrix: a chat that was already open does not see it.",
+    "Turn Emendrix on for the chat: in ChatGPT type **@** and choose it; in Claude open "
+    "**+** and switch it on under **Connectors**.",
+    "Name Emendrix in the question, as every question on this page does.",
+    "If adding the server failed, check the address is exactly `{endpoint}` and that you "
+    "chose no authentication: Emendrix needs no account and no key.",
+)
+"""Each restates a panel's own step, dated by `CHECKED_ON`; `{endpoint}` is filled by the page."""
 
 RECEIVES_CAPTION: Final = (
     "These are the three newest changes in Emendrix's record, as the build read them. Your AI "

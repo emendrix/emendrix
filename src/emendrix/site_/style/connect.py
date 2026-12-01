@@ -15,7 +15,7 @@ row holds an outlined button, so the pill stays the one fill on screen, its ques
 one row, and its note closes it. Where an act's or an amending act's title block leaves its
 right-hand column empty on a wide screen, the card takes that column and stacks.
 
-The glyph, the chip and its tool line are written for more than the one page: the chip is the
+The glyph and the chip are written for more than the one page: the chip is the
 markup any page uses to offer a question to copy, and it keeps one box with or without the
 script, because its right padding is the slot the script's copy glyph lands in. An install box
 reserves the room for its copy button the same way, so enhancing a page moves nothing.
@@ -25,6 +25,9 @@ on a phone, where a one-line box keeps its copy button at its right. The picker 
 are in-page links without the script and tabs with it; the selected tile says so with a 2px edge
 and a drawn check as well as a tint, so colour never says it alone, and only then is the chosen
 panel one bordered surface under its tiles. Every block of the page holds to one 52rem column.
+On this page alone a chip takes the speech-bubble corner of the question in "what your AI
+receives", so the ask and the rows it is answered with read as one exchange; the shared chip
+rule every other page's ask card reads keeps its plain corners.
 The steps are a numbered rail. Every colour is a token, so both schemes come from the palette, and
 the forced-colours and print rules for these components live in `media` with the others.
 
@@ -67,8 +70,6 @@ button.ask-q:focus-visible { outline: 3px solid var(--link); outline-offset: 2px
                   color: var(--muted); }
 button.ask-q:hover .cx-copy, .ask-q.is-copied .cx-copy { color: var(--link); }
 .ask-q.is-copied { border-color: var(--link); }
-.ask-tool { display: block; margin-top: .2rem; font-size: var(--text-label); color: var(--muted); }
-.ask-tool code { font-family: var(--mono); font-size: .75rem; }
 .copy-hint { display: block; margin: .35rem 0 0; font-size: var(--text-label); color: var(--fg); }
 
 header.bar .connect {
@@ -181,6 +182,16 @@ ol.how strong { font-weight: 600; }
            letter-spacing: .01em; }
 .asks ul { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
 .asks .ask-q { display: block; width: 100%; }
+.asks .ask-q, .verify .ask-q { border-radius: var(--radius) var(--radius) 0 var(--radius); }
+.verify { max-width: 52rem; margin: 0 0 var(--space-4); }
+.verify h3 { margin: 0 0 var(--space-2); font-size: var(--text-body); }
+.verify-q { margin: 0 0 var(--space-2); }
+.verify-expect { margin: 0 0 var(--space-2); font-size: var(--text-meta); color: var(--fg); }
+.cx-help { font-size: var(--text-meta); }
+.cx-help summary { cursor: pointer; color: var(--link); }
+.cx-help summary:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+.cx-help ul { margin: var(--space-2) 0 0; padding-left: 1.1rem; line-height: 1.6; }
+.cx-help code { font-family: var(--mono); font-size: .8125rem; overflow-wrap: anywhere; }
 
 .receives { max-width: 52rem; margin: 0 0 var(--space-5); border: 1px solid var(--rule);
             border-radius: var(--radius); background: var(--panel); }
@@ -215,6 +226,8 @@ ol.how strong { font-weight: 600; }
   .picker ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .picker a { min-height: 44px; }
   .asks, .scope2 { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+  .verify .ask-q { display: block; width: 100%; }
+  .cx-help summary { display: flex; align-items: center; min-height: 44px; }
   .install pre { padding-right: .9rem; padding-top: 3.4rem; }
   .install--line pre { padding-top: .7rem; padding-right: 6.5rem; }
   .copy { min-height: 44px; min-width: 44px; justify-content: center; }

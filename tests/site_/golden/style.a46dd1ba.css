@@ -1658,8 +1658,6 @@ button.ask-q:focus-visible { outline: 3px solid var(--link); outline-offset: 2px
                   color: var(--muted); }
 button.ask-q:hover .cx-copy, .ask-q.is-copied .cx-copy { color: var(--link); }
 .ask-q.is-copied { border-color: var(--link); }
-.ask-tool { display: block; margin-top: .2rem; font-size: var(--text-label); color: var(--muted); }
-.ask-tool code { font-family: var(--mono); font-size: .75rem; }
 .copy-hint { display: block; margin: .35rem 0 0; font-size: var(--text-label); color: var(--fg); }
 
 header.bar .connect {
@@ -1772,6 +1770,16 @@ ol.how strong { font-weight: 600; }
            letter-spacing: .01em; }
 .asks ul { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
 .asks .ask-q { display: block; width: 100%; }
+.asks .ask-q, .verify .ask-q { border-radius: var(--radius) var(--radius) 0 var(--radius); }
+.verify { max-width: 52rem; margin: 0 0 var(--space-4); }
+.verify h3 { margin: 0 0 var(--space-2); font-size: var(--text-body); }
+.verify-q { margin: 0 0 var(--space-2); }
+.verify-expect { margin: 0 0 var(--space-2); font-size: var(--text-meta); color: var(--fg); }
+.cx-help { font-size: var(--text-meta); }
+.cx-help summary { cursor: pointer; color: var(--link); }
+.cx-help summary:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+.cx-help ul { margin: var(--space-2) 0 0; padding-left: 1.1rem; line-height: 1.6; }
+.cx-help code { font-family: var(--mono); font-size: .8125rem; overflow-wrap: anywhere; }
 
 .receives { max-width: 52rem; margin: 0 0 var(--space-5); border: 1px solid var(--rule);
             border-radius: var(--radius); background: var(--panel); }
@@ -1806,6 +1814,8 @@ ol.how strong { font-weight: 600; }
   .picker ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .picker a { min-height: 44px; }
   .asks, .scope2 { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+  .verify .ask-q { display: block; width: 100%; }
+  .cx-help summary { display: flex; align-items: center; min-height: 44px; }
   .install pre { padding-right: .9rem; padding-top: 3.4rem; }
   .install--line pre { padding-top: .7rem; padding-right: 6.5rem; }
   .copy { min-height: 44px; min-width: 44px; justify-content: center; }
@@ -1951,4 +1961,5 @@ ol.how strong { font-weight: 600; }
   .picker a[aria-selected="true"] { border: 2px solid Highlight; box-shadow: none; }
   .picker a[aria-selected="true"]::after { border-color: Highlight; }
   .client[role="tabpanel"] { border-top-color: Highlight; }
+  .cx-help summary { color: LinkText; }
 }

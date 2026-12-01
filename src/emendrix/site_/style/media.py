@@ -129,5 +129,6 @@ MEDIA: Final = """\
   .picker a[aria-selected="true"] { border: 2px solid Highlight; box-shadow: none; }
   .picker a[aria-selected="true"]::after { border-color: Highlight; }
   .client[role="tabpanel"] { border-top-color: Highlight; }
+  .cx-help summary { color: LinkText; }
 }
 """

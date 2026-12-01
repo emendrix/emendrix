@@ -1,18 +1,24 @@
-"""`/connect/`'s example questions and its "what your AI receives" panel, from the build.
+"""`/connect/`'s check, its example questions and its "what your AI receives" panel.
+
+Where the page can show the server's address, the questions open with a check: the home page's
+roster question, what a working connection returns, and a closed disclosure of four remedies
+that restate the panels' own last steps. The expectation names no count, because the acts the
+record lists and the acts this build holds need not agree.
 
 Every question is a fixed template filled with names the site already prints: an act's
-`ActSite.label`, a provision's `human` form, a substance's scheme word and value. Nothing is
-chosen for its meaning. The two "what changed" questions name the acts of the two newest
-entries with different acts; the provision pair names the newest entry's first change; the
-"where the sources differ" question names the first act, in key order, holding a change whose
-sources differ, because asking it of an act where they agree everywhere gets the answer
+`ActSite.label`, an amending instrument's `short` name, a provision's `human` form, a
+substance's scheme word and value. Nothing is chosen for its meaning. The first "what changed"
+question names the act of the newest entry and the second the instrument that made it, in the
+words the instrument's own page asks; an entry with no known instrument gives way to the act of
+the next entry with a different act. The provision pair names the newest entry's first change;
+the "where the sources differ" question names the first act, in key order, holding a change
+whose sources differ, because asking it of an act where they agree everywhere gets the answer
 "nowhere"; the substance question names the first substance in sorted order. A question whose
 data the build does not hold is left out, and a group left with none is not drawn.
 
 Every question names Emendrix once, so an AI with the server connected looks there rather than
-answering from memory, and its chip copies exactly the words it shows. Each chip names the tool
-it leads to, except the question about where sources differ: that tool's name carries a word
-the site's own text never uses, and the question says what the tool does.
+answering from memory, and its chip copies exactly the words it shows. No chip names a tool: a
+reader asks in words, and the tools are listed on `/api/`, which "For developers" links.
 
 The panel shows records, never an answer a model wrote: the three newest changes across the
 record, each linked to its block on its version page by the anchor every other page uses.
@@ -30,16 +36,21 @@ from emendrix.site_.clocks import version_name
 from emendrix.site_.inputs import ActSite, SiteInputs
 from emendrix.site_.markup import Html, escape, inline, join
 from emendrix.site_.pages.connect_prose import (
+    HELP,
+    HELP_SUMMARY,
     RECEIVES_CALL,
     RECEIVES_CAPTION,
     RECEIVES_FOOT,
     RECEIVES_QUESTION,
+    VERIFY_EXPECT,
+    VERIFY_HEADING,
+    VERIFY_QUESTION,
 )
 from emendrix.site_.substance_words import scheme_word
 from emendrix.site_.tags import kind_tag
 from emendrix.site_.urls import entry_anchors, event_href
 
-__all__ = ["asks", "receives"]
+__all__ = ["asks", "receives", "verify"]
 
 _GROUPS: Final = (
     ("asks-changed", "What changed"),
@@ -50,22 +61,33 @@ _GROUPS: Final = (
 _AGREE: Final = {3: "three sources agree", 2: "two sources agree"}
 
 
-def _chip(question: str, tool: str | None) -> Html:
-    leads = f'<small class="ask-tool">leads to <code>{escape(tool)}</code></small>' if tool else ""
-    return Html(f'<li><q class="ask-q" data-copy>{escape(question)}</q>{leads}</li>')
+def _q(question: str) -> str:
+    return f'<q class="ask-q" data-copy>{escape(question)}</q>'
+
+
+def _chip(question: str) -> Html:
+    return Html(f"<li>{_q(question)}</li>")
+
+
+def _since(act: ActSite) -> Html:
+    return _chip(f"What changed in {the(act)} in the last three months, according to Emendrix?")
 
 
 def _changed(site: SiteInputs) -> list[Html]:
-    acts: dict[str, ActSite] = {}
-    for act, _ in site.recent:
-        acts.setdefault(act.slug, act)
-    return [
-        _chip(
-            f"What changed in {the(act)} in the last three months, according to Emendrix?",
-            "changes_since",
-        )
-        for act in list(acts.values())[:2]
-    ]
+    if not site.recent:
+        return []
+    act, entry = site.recent[0]
+    made = amenders(site.amending, entry)
+    if made:
+        short = made[0].short
+        return [
+            _since(act),
+            _chip(
+                f"Which provisions did {short} change, and in which acts, according to Emendrix?"
+            ),
+        ]
+    other = next((later for later, _ in site.recent if later.slug != act.slug), None)
+    return [_since(act)] + ([_since(other)] if other is not None else [])
 
 
 def _provision(site: SiteInputs) -> list[Html]:
@@ -75,9 +97,9 @@ def _provision(site: SiteInputs) -> list[Html]:
     act, entry = found
     change = entry.changes[0].change
     unit = f"{act.label} {change.location.human}"
-    chips = [_chip(f"Show me the history of {unit} on Emendrix.", "provision_history")]
+    chips = [_chip(f"Show me the history of {unit} on Emendrix.")]
     if change.after is not None:
-        chips.append(_chip(f"Show me the current text of {unit} on Emendrix.", "provision_text"))
+        chips.append(_chip(f"Show me the current text of {unit} on Emendrix."))
     return chips
 
 
@@ -93,18 +115,30 @@ def _look(site: SiteInputs) -> list[Html]:
         None,
     )
     if differs is not None:
-        chips.append(_chip(f"Where do Emendrix's sources differ on {the(differs)}?", None))
+        chips.append(_chip(f"Where do Emendrix's sources differ on {the(differs)}?"))
     if site.substances.substances:
         first = site.substances.substances[0]
         number = f"{scheme_word(first.scheme)} {first.value}"
-        chips.append(
-            _chip(f"Where does EU law that Emendrix watches list {number}?", "find_substance")
-        )
+        chips.append(_chip(f"Where does EU law that Emendrix watches list {number}?"))
     return chips
 
 
-def asks(site: SiteInputs) -> list[Html]:
-    """The heading and up to three groups of two chips; a group with no question is dropped."""
+def verify(endpoint: str) -> Html:
+    """The check a reader runs first, and what to try when it comes back without the record."""
+    tips = join((Html(f"<li>{inline(tip.format(endpoint=endpoint))}</li>") for tip in HELP), "")
+    return Html(
+        f'<section class="verify" aria-labelledby="verify">'
+        f'<h3 id="verify">{escape(VERIFY_HEADING)}</h3>'
+        f'<p class="verify-q">{_q(VERIFY_QUESTION)}</p>'
+        f'<p class="verify-expect">{escape(VERIFY_EXPECT)}</p>'
+        f'<details class="cx-help"><summary>{escape(HELP_SUMMARY)}</summary>'
+        f"<ul>{tips}</ul></details></section>"
+    )
+
+
+def asks(site: SiteInputs, endpoint: str | None) -> list[Html]:
+    """The heading, the check where the address is known, and up to three groups of two chips;
+    a group with no question is dropped."""
     groups = zip(_GROUPS, (_changed(site), _provision(site), _look(site)), strict=True)
     sections = [
         Html(
@@ -116,6 +150,7 @@ def asks(site: SiteInputs) -> list[Html]:
     ]
     return [
         Html('<h2 id="ask">Then ask it something</h2>'),
+        *([verify(endpoint)] if endpoint else []),
         Html(f'<div class="asks">{join(sections, "")}</div>'),
     ]
 

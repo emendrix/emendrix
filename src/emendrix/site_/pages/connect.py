@@ -1,11 +1,12 @@
 """`/connect/`: from "what is this?" to a connected AI client and a first question.
 
 Under the lede, one line gives the server's address, then six tiles, one per kind of client, each
-opening a panel of dated steps with the values to paste; then example questions, the rows an AI
-is handed, what it will and won't do, and a line for developers. Every value to paste is built
-here from `canonical_url(site.site_url, "mcp")`, the address `/api/` and `llms.txt` name, so the
-page cannot send a reader to an endpoint the deployment does not serve. Without a site URL the
-address is not known: the page says so, as `/api/` does, and shows no install value at all.
+opening a panel of dated steps with the values to paste; then a check that it works, example
+questions, the rows an AI is handed, what it will and won't do, and a line for developers. Every
+value to paste is built here from `canonical_url(site.site_url, "mcp")`, the address `/api/` and
+`llms.txt` name, so the page cannot send a reader to an endpoint the deployment does not serve.
+Without a site URL the address is not known: the page says so, as `/api/` does, and shows no
+install value and no check at all.
 
 Complete without the script. The tiles are in-page links over six stacked panels, every value
 is a selectable `<pre>`, and every question a quotation one click selects whole. The site's one
@@ -197,12 +198,14 @@ def render_connect(site: SiteInputs) -> Html:
         *masthead("prose", page_trail(CAPTION, _PATH), _DEPTH, escape(CAPTION), escape(HEADING)),
         Html(f'<p class="lede cx-lede">{escape(lede)}</p>'),
     ]
+    endpoint: str | None = None
     if site.site_url:
         values = _values(site.site_url)
+        endpoint = values["endpoint"]
         lines.extend((_address(values), *_picker(values)))
     else:
         lines.append(Html(f'<p class="none">{escape(NO_ENDPOINT)}</p>'))
-    lines.extend(asks(site))
+    lines.extend(asks(site, endpoint))
     if site.site_url:
         lines.extend(receives(site, root))
     lines.extend((*_scope(), _developers(site, root)))

@@ -18,7 +18,7 @@
 <meta property="og:image:alt" content="emendrix: provision-level changelogs for EU legislation">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../style.c952041e.css">
+<link rel="stylesheet" href="../style.a46dd1ba.css">
 <script defer src="../search.ff02e2cc.js"></script>
 </head>
 <body>
@@ -101,7 +101,8 @@
 <p>An agent that reads the web can set itself up from one sentence:</p><div class="install"><pre><code data-copy>Read https://example.invalid/site/llms.txt and connect to the Emendrix MCP server.</code></pre></div>
 </section>
 <h2 id="ask">Then ask it something</h2>
-<div class="asks"><section aria-labelledby="asks-changed"><h3 id="asks-changed">What changed</h3><ul><li><q class="ask-q" data-copy>What changed in the Medical Devices Regulation in the last three months, according to Emendrix?</q><small class="ask-tool">leads to <code>changes_since</code></small></li></ul></section><section aria-labelledby="asks-one"><h3 id="asks-one">One provision</h3><ul><li><q class="ask-q" data-copy>Show me the history of Medical Devices Regulation Art. 1 on Emendrix.</q><small class="ask-tool">leads to <code>provision_history</code></small></li><li><q class="ask-q" data-copy>Show me the current text of Medical Devices Regulation Art. 1 on Emendrix.</q><small class="ask-tool">leads to <code>provision_text</code></small></li></ul></section></div>
+<section class="verify" aria-labelledby="verify"><h3 id="verify">Check it works</h3><p class="verify-q"><q class="ask-q" data-copy>Which EU acts does Emendrix watch, and when did each last change?</q></p><p class="verify-expect">Your AI should list the acts Emendrix watches, each with a link to its page on this site. If its answer has no such links, it did not read Emendrix.</p><details class="cx-help"><summary>If it does not work</summary><ul><li>Start a new chat after adding Emendrix: a chat that was already open does not see it.</li><li>Turn Emendrix on for the chat: in ChatGPT type <strong>@</strong> and choose it; in Claude open <strong>+</strong> and switch it on under <strong>Connectors</strong>.</li><li>Name Emendrix in the question, as every question on this page does.</li><li>If adding the server failed, check the address is exactly <code>https://example.invalid/site/mcp</code> and that you chose no authentication: Emendrix needs no account and no key.</li></ul></details></section>
+<div class="asks"><section aria-labelledby="asks-changed"><h3 id="asks-changed">What changed</h3><ul><li><q class="ask-q" data-copy>What changed in the Medical Devices Regulation in the last three months, according to Emendrix?</q></li><li><q class="ask-q" data-copy>Which provisions did Regulation (EU) 2020/561 change, and in which acts, according to Emendrix?</q></li></ul></section><section aria-labelledby="asks-one"><h3 id="asks-one">One provision</h3><ul><li><q class="ask-q" data-copy>Show me the history of Medical Devices Regulation Art. 1 on Emendrix.</q></li><li><q class="ask-q" data-copy>Show me the current text of Medical Devices Regulation Art. 1 on Emendrix.</q></li></ul></section></div>
 <h2 id="receives">What your AI receives</h2>
 <figure class="receives">
 <figcaption><b>Records, not an answer.</b> These are the three newest changes in Emendrix&#x27;s record, as the build read them. Your AI writes its own words around rows like these.</figcaption>

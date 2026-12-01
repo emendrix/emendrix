@@ -1360,4 +1360,20 @@ one-line box's phone layout and the receives foot's full-width rule. Every other
 HTML files moved by its stylesheet link and by nothing else, at no change of size. **No `id=`
 moved or went**, no `<title>` or description moved, the script did not move, `_LARGEST_PAGE`
 did not, and no measured figure moved.
+
+Read again on 2026-12-01, a fifth time that day, when `/connect/` gained a check that the
+connection works and a better set of questions. Under "Then ask it something" a `verify` section
+now comes first: the home card's roster question as a copyable chip, a sentence saying a working
+answer lists the acts each with a link to its page here, and a closed `cx-help` disclosure of
+four remedies naming the site's endpoint. The "What changed" group gained a second chip asking
+what Regulation (EU) 2020/561, the newest entry's instrument, changed, and no chip prints a
+`leads to` tool line any more. `connect/index.html` moved from 13 578 to 14 514 bytes over those
+lines and its stylesheet link. The stylesheet moved from `style.c952041e.css` to
+`style.a46dd1ba.css`, from 99 226 to 99 950 bytes: the bubble corner on this page's chips, the
+check's and disclosure's rules, the summary's phone touch target and its forced-colours link
+colour, and the tool line's two rules gone. Every other one of the 95 HTML files moved by its
+stylesheet link and by nothing else, at no change of size. **One `id=` is new, `verify`**; `ask`,
+`asks-changed`, `asks-one`, `receives` and every other id are unchanged and none went. No
+`<title>` or description moved, the script did not move, `_LARGEST_PAGE` did not, and no measured
+figure moved.
 """

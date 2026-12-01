@@ -17,9 +17,17 @@ import pytest
 from helpers import REPORTS, SITE_URL, WATCHLIST, build, runner
 
 from emendrix.cli import app
+from emendrix.site_.ask_questions import home_ask
 from emendrix.site_.clocks import human_date
+from emendrix.site_.inputs import SiteInputs
 from emendrix.site_.pages.api_prose import NO_ENDPOINT
-from emendrix.site_.pages.connect_prose import CHECKED_ON, CLIENTS, SCOPE_SENTENCE
+from emendrix.site_.pages.connect_prose import (
+    CHECKED_ON,
+    CLIENTS,
+    HELP,
+    SCOPE_SENTENCE,
+    VERIFY_QUESTION,
+)
 from eu_pins import OBSERVED_ON
 
 PAGE = "connect/index.html"
@@ -160,7 +168,8 @@ def test_the_vendor_steps_carry_the_day_they_were_read(page: str) -> None:
 
 def test_every_question_names_emendrix_and_copies_what_it_shows(page: str) -> None:
     chips = _CHIP.findall(page)
-    assert 2 <= len(chips) <= 6
+    assert 3 <= len(chips) <= 7
+    assert html.unescape(chips[0]) == VERIFY_QUESTION
     for chip in chips:
         assert "Emendrix" in html.unescape(chip), chip
     for tag, attributes in _COPY.findall(page):
@@ -197,8 +206,60 @@ def test_without_a_site_url_no_value_is_shown_and_the_page_says_why(bare: str) -
     assert "<pre>" not in bare and "data-copy><" not in bare.replace("<q ", "")
     assert 'class="picker"' not in bare
     assert 'id="ask"' in bare and 'id="scope"' in bare
+    assert 'id="verify"' not in bare and "cx-help" not in bare
 
 
 def test_two_builds_write_the_same_bytes(page: str, tmp_path: Path, changelog_repo: Path) -> None:
     again = build(tmp_path / "site", changelog_repo)
     assert (again / PAGE).read_text(encoding="utf-8") == page
+
+
+def _section(page: str, anchor: str) -> str:
+    return page.split(f'<section aria-labelledby="{anchor}">', 1)[1].split("</section>", 1)[0]
+
+
+def test_the_check_comes_first_under_ask_and_copies_the_roster_question(page: str) -> None:
+    """The home card asks the roster question too, and the site asks it one way."""
+    after = page.split('<h2 id="ask">Then ask it something</h2>', 1)[1]
+    assert after.lstrip().startswith('<section class="verify" aria-labelledby="verify">')
+    check = after.split("</section>", 1)[0]
+    assert [html.unescape(chip) for chip in _CHIP.findall(check)] == [VERIFY_QUESTION]
+    _, roster = home_ask(SiteInputs.model_construct(recent=()))
+    assert [question.text for question in roster] == [VERIFY_QUESTION]
+
+
+def test_the_help_is_closed_and_names_only_the_sites_endpoint(page: str) -> None:
+    (help_,) = re.findall(r"<details([^>]*)>(.*?)</details>", _main(page), re.S)
+    attributes, body = help_
+    assert attributes == ' class="cx-help"'
+    assert body.startswith("<summary>If it does not work</summary>")
+    assert body.count("<li>") == len(HELP) == 4
+    assert re.findall(r"https?://[^\s\"<]+", body) == [ENDPOINT]
+    assert f"<code>{ENDPOINT}</code>" in body
+
+
+def test_no_chip_on_the_page_prints_a_tool_name(page: str) -> None:
+    main = _main(page)
+    assert "ask-tool" not in main and "leads to" not in main
+
+
+def test_the_second_change_question_names_the_newest_instrument(site: Path, page: str) -> None:
+    """The newest entry's instrument, asked in the words its own page's card asks."""
+    first, second = (html.unescape(chip) for chip in _CHIP.findall(_section(page, "asks-changed")))
+    assert first.startswith("What changed in ") and first.endswith(
+        " in the last three months, according to Emendrix?"
+    )
+    found = re.fullmatch(
+        r"Which provisions did (.+) change, and in which acts, according to Emendrix\?", second
+    )
+    assert found is not None, second
+    assert second.count("Emendrix") == 1
+    asked = [
+        path.parent.name
+        for path in sorted((site / "amendments").glob("*/index.html"))
+        if second in (html.unescape(c) for c in _CHIP.findall(path.read_text(encoding="utf-8")))
+    ]
+    assert len(asked) == 1, asked
+    (newest, _) = re.findall(r'<a class="rx-what" href="\.\./([^"#]+)#([^"]+)">', page)[0]
+    version = (site / newest / "index.html").read_text(encoding="utf-8")
+    assert f"amendments/{asked[0]}/" in version

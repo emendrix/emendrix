@@ -459,6 +459,7 @@ def test_forced_colours_keep_the_edges_of_every_control_that_copies_or_picks() -
     boxed = '.client[role="tabpanel"]'
     for selector in (".ask-q", ".install pre", ".copy", ".picker a", ".receives", boxed):
         assert selector in forced, selector
+    assert ".cx-help summary { color: LinkText; }" in forced
     assert '.picker a[aria-selected="true"] { border: 2px solid Highlight;' in forced
     assert '.picker a[aria-selected="true"]::after { border-color: Highlight; }' in forced
     assert '.client[role="tabpanel"] { border-top-color: Highlight; }' in forced
@@ -1079,3 +1080,27 @@ def test_every_block_of_the_connect_page_holds_to_one_column(selector: str) -> N
 def test_the_receives_foot_rule_spans_its_figure() -> None:
     """`p` is capped at the measure everywhere, which stopped the foot's top rule short."""
     assert any("max-width: none;" in body for body in _connect_rules(".rx-foot"))
+
+
+def test_a_connect_page_chip_is_a_speech_bubble_and_the_shared_chip_is_not() -> None:
+    """Only `/connect/`'s chips take the corner of the receives panel's question; the ask card
+    on every other page reads the shared rule, which keeps four round corners."""
+    bubble = "border-radius: var(--radius) var(--radius) 0 var(--radius);"
+    assert any(bubble in body for body in _connect_rules(".rx-q span"))
+    for selector in (".asks .ask-q", ".verify .ask-q"):
+        assert any(bubble in body for body in _connect_rules(selector)), selector
+    (shared,) = (body for sel, body in _rules(CONNECT) if sel == ".ask-q" and "radius" in body)
+    assert "border-radius: var(--radius);" in shared
+    assert not any(".ask-tool" in sel for sel, _ in _rules(STYLE))
+
+
+def test_the_help_summary_is_a_phone_touch_target_with_a_focus_ring() -> None:
+    assert any(
+        "outline: 3px solid var(--link);" in b
+        for b in _connect_rules(".cx-help summary:focus-visible")
+    )
+    phone = STYLE.split("@media (max-width: 40rem) {")
+    assert any(
+        ".cx-help summary { display: flex; align-items: center; min-height: 44px; }" in p
+        for p in phone[1:]
+    )
