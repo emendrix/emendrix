@@ -1,12 +1,13 @@
 """What the `/search` page shows, built from what the query engine answered: pure, no request.
 
-The page is an answer page: one box, a scope switch and the filters in one form, then the card
-for what the query named, a header counting the best results, the rows, a pager and, once, what
-a similarity match means. When the query's words matched nothing, the "Nothing matched" card
-comes first and the similarity rows follow as the nearest by meaning, never as the best. Every
-navigation inside it is a GET form button, so the page links no search address at all, and it
-is `noindex` besides. The parameters, rows and cards are read and built in `page_query`,
-`page_rows` and `page_ways`; this module puts one page together.
+The page is an answer page: one box, the scope switch and the filters on one row, then the card
+for what the query named, a header counting the best results, the rows, a pager and, when a row
+needs it, what a similarity match or a textually similar unit means. When the query's words
+matched nothing, the "Nothing matched" card comes first and the similarity rows follow as the
+nearest by meaning, never as the best. Every navigation inside it is a GET form button, so the
+page links no search address at all, and it is `noindex` besides. The parameters, rows, groups,
+cards and examples are read and built in `page_query`, `page_rows`, `page_groups`, `page_ways`
+and `page_doors`; this module puts one page together.
 """
 
 from __future__ import annotations
@@ -17,8 +18,11 @@ from typing import Final
 from pydantic import BaseModel, ConfigDict, Field
 
 from emendrix_service.search.models import SIMILARITY_NOTE, ChangeHit, ProvisionHit, SearchAnswer
+from emendrix_service.search.page_doors import Door, Sector
+from emendrix_service.search.page_groups import group_twins, group_units
 from emendrix_service.search.page_query import (
     BAD_DATE,
+    NEWEST,
     PAGE_PATH,
     ActChoice,
     PageQuery,
@@ -29,15 +33,8 @@ from emendrix_service.search.page_query import (
     read_query,
     refine_summary,
 )
-from emendrix_service.search.page_rows import SIMILAR_TAG, Row, date_words, group_twins, row_for
-from emendrix_service.search.page_ways import (
-    Door,
-    Named,
-    Sector,
-    named_card,
-    try_instead,
-    unread_line,
-)
+from emendrix_service.search.page_rows import SIMILAR_TAG, Row, date_words, row_for
+from emendrix_service.search.page_ways import Named, named_card, try_instead, unread_line
 from emendrix_service.search.query import DEFAULT_LIMIT
 from emendrix_service.search.twins import TwinIndex
 
@@ -90,12 +87,13 @@ class Pager(BaseModel):
     last_line: str = Field(description="On the last of several pages, that it is the last.")
 
 
-def results_header(answer: Answer) -> str:
-    """`Best 47 provisions for “q”`, or `1 provision for “q”`."""
+def results_header(answer: Answer, *, newest: bool = False) -> str:
+    """`Best 47 provisions for “q”`, `1 provision for “q”`, or `…, newest first` for changes."""
     noun = "provision" if answer.kind == "provisions" else "change"
+    order = f", {NEWEST}" if newest and answer.kind == "changes" else ""
     if answer.matches < 2:
-        return f"{answer.matches} {noun} for “{answer.query}”"
-    return f"Best {answer.matches} {noun}s for “{answer.query}”"
+        return f"{answer.matches} {noun} for “{answer.query}”{order}"
+    return f"Best {answer.matches} {noun}s for “{answer.query}”{order}"
 
 
 def pager(query: PageQuery, answer: Answer, *, nearest: bool = False) -> Pager:
@@ -152,8 +150,9 @@ def page_context(
 ) -> dict[str, object]:
     """Everything the page template reads, every key present in every state.
 
-    Twins are grouped after the named card is lifted out and only within this page's rows, so
-    the ranking, `matches` and the pager's span are the engine's, untouched.
+    A unit's later changes, then twins, are grouped after the named card is lifted out and only
+    within this page's rows, so the ranking, `matches` and the pager's span are the engine's,
+    untouched.
     """
     rows: tuple[Row, ...] = ()
     named: Named | None = None
@@ -163,6 +162,7 @@ def page_context(
         named, rows = named_card(
             query, answer, tuple(row_for(hit) for hit in answer.results), acts, site_url
         )
+        rows = group_units(rows)
         if twins is not None:
             rows = group_twins(rows, twins)
     found = answer is not None and bool(answer.results)
@@ -170,8 +170,14 @@ def page_context(
     missed = answer is not None and (nearest or not found)
     header = ""
     if answer is not None and found:
-        header = NEAREST_HEADER if nearest else results_header(answer)
-    filtered = query.act is not None or query.sector is not None or query.since is not None
+        newest = query.order == "newest"
+        header = NEAREST_HEADER if nearest else results_header(answer, newest=newest)
+    filtered = (
+        query.act is not None
+        or query.sector is not None
+        or query.since is not None
+        or query.order == "newest"
+    )
     return {
         "query": query,
         "acts": tuple(acts),
@@ -183,7 +189,7 @@ def page_context(
         "scopes": _scopes(query),
         "carried": tuple(param for param in carried(query) if param[0] != "q"),
         "scope_carried": carried(query, kind=None),
-        "refine_carried": carried(query, act=None, sector=None, since=None),
+        "refine_carried": carried(query, act=None, sector=None, since=None, order=None),
         "refine_summary": refine_summary(query, acts),
         "refine_open": filtered or bool(query.problems),
         "filtered": filtered,

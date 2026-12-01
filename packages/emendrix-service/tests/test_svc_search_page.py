@@ -30,6 +30,7 @@ from emendrix_service.search.routes import PER_MINUTE
 from emendrix_service.settings import ServiceSettings
 from emendrix_service.web.security import CONTENT_SECURITY_POLICY
 from tests.conftest import NOW, SITE_URL
+from tests.test_svc_db_search import table_hit
 from tests.test_svc_search_querylog import logged
 from tests.test_svc_search_routes import CLIENT_HEADER
 from tests.test_svc_search_routes import http as http
@@ -112,15 +113,27 @@ async def test_svc_search_page_with_no_query_shows_the_box_and_the_ways_in(
     assert_page_headers(response)
     body = main(response)
     assert body.lstrip().startswith('<header class="masthead masthead--search">')
+    assert '<p class="caption">Search</p>' not in body and body.count("<h1") == 1
     assert '<form class="searchbar" method="get" action="/search" role="search">' in body
+    controls = body.split('<div class="controls">', 1)[1].split("</header>", 1)[0]
+    assert controls.rstrip().endswith("</details>\n</div>")
+    assert '<div class="scope" role="group" aria-label="Search in">' in controls
+    assert '<details class="refine">' in controls and "<summary>Filters <span>" in controls
     assert 'name="q"' in body and " autofocus" in body
     assert 'aria-pressed="true">Provisions</button>' in body
     assert '<option value="toy/house-rules">House Rules of Flat 3B</option>' in body
     assert '<option value="Housing">Housing</option>' in body
     assert 'name="since"' not in body
-    assert '<section class="doors ways"' in body
-    examples = BUTTON.findall(body.split('<section class="doors ways"', 1)[1])
-    assert examples == ["Garden Rules of Flat 3B Art. 3", "Guests"]
+    assert '<section class="doors ways"' in body and '<h2 id="ways">Example searches</h2>' in body
+    ways = body.split('<section class="doors ways"', 1)[1].split("</section>", 1)[0]
+    examples = BUTTON.findall(ways)
+    assert examples == [
+        "Garden Rules of Flat 3B Art. 3",
+        "House Rules of Flat 3B Art. 3",
+        "Guests",
+        "Parcels",
+    ]
+    assert ways.count('<div class="examples">') == 2 and "A substance number" not in ways
     assert all(example.strip(QUOTES) == example for example in examples)
     assert f'href="{SITE_URL}/acts/#Housing"' in body
     assert f'href="{SITE_URL}/acts/house-rules/"' not in body  # no list of every act
@@ -128,6 +141,20 @@ async def test_svc_search_page_with_no_query_shows_the_box_and_the_ways_in(
     assert "<script" not in response.text
     assert "Account" in response.text and "sets no cookie" in response.text
     assert await logged(ready) == []
+
+
+async def test_svc_search_page_offers_the_records_first_substance_number(
+    page: AsyncClient, ready: Db
+) -> None:
+    async with ready.transaction() as tx:
+        tx.add(table_hit("ec:200-001-8", "1"))
+        tx.add(table_hit("cas:50-00-0", "2"))
+    ways = main(await page.get("/search")).split('<section class="doors ways"', 1)[1]
+    ways = ways.split("</section>", 1)[0]
+    assert "<li><strong>A substance number</strong>" in ways
+    assert BUTTON.findall(ways)[-1] == "50-00-0"
+    found = main(await page.get("/search", params={"q": "50-00-0"}))
+    assert '<section class="named named--substance"' in found
 
 
 async def test_svc_search_page_a_query_gives_rows_in_the_sites_words(
@@ -140,15 +167,22 @@ async def test_svc_search_page_a_query_gives_rows_in_the_sites_words(
     assert " autofocus" not in body
     assert "Best 6 provisions for “eleven”" in body
     first = hits(body)[0]
-    assert '<p class="caption caption--provision"><span>House Rules of Flat 3B</span>' in first
+    assert '<p class="caption caption--act"><span>House Rules of Flat 3B</span></p>' in first
     assert f'<a href="{SITE_URL}/acts/house-rules/">Art. 1 <span class="ttl">Quiet hours' in first
     assert '<p class="excerpt">Quiet hours run from <mark>eleven</mark> at night.</p>' in first
-    assert '<p class="facts">Not changed since the first stored version</p>' in first
-    assert '<a class="ext" href="doc:house-rules:v3#art_1">EUR-Lex' in first
+    assert (
+        '<p class="meta">Not changed since the first stored version · '
+        '<a class="ext" href="doc:house-rules:v3#art_1">EUR-Lex'
+    ) in first
+    assert 'class="facts"' not in first and 'class="links"' not in first
     assert "tag--similar" not in first  # keyword+similar shows no tag
-    assert "Changed 2 times · last in force 1 March 2026" in body
+    assert (
+        '<p class="meta"><span class="strip" aria-hidden="true"><span></span><span></span></span>'
+        "Changed 2 times, in force 1 January 2026 and 1 March 2026 · "
+    ) in body
     assert not VERSION_KEY.search(response.text) and not CODE.search(body)
     assert "keyword" not in body.lower()
+    # "eleven" lists similarity matches, so the sentence on them is said, once.
     assert body.count(SIMILARITY_NOTE) == 1 and 'id="about-similar"' in body
     assert "<script" not in response.text
     assert await logged(ready) == [(NOW.date(), "site", "provisions", "eleven", 6)]
@@ -192,7 +226,7 @@ async def test_svc_search_page_the_date_control_is_for_changes_only(page: AsyncC
     assert '<input type="date" id="since" name="since"' in changes
     assert 'aria-pressed="true">Changes</button>' in changes
     first = hits(changes)[0]
-    assert '<p class="caption caption--change">' in first
+    assert '<p class="caption caption--act">' in first
     assert '<span class="tag tag--kind-inserted">Inserted</span>' in first
     assert "In-force date not recorded" in first
     assert not VERSION_KEY.search(changes)
@@ -213,11 +247,65 @@ async def test_svc_search_page_the_scope_switch_keeps_the_query_and_filters(
     assert 'name="kind" value="provisions" aria-pressed="false">Provisions</button>' in scope
 
 
+async def test_svc_search_page_newest_first_round_trips_through_every_form(
+    page: AsyncClient,
+) -> None:
+    params = {"q": "parcels hallway", "kind": "changes", "order": "newest"}
+    body = main(await page.get("/search", params=params))
+    assert "<h2>Best 12 changes for “parcels hallway”, newest first</h2>" in body
+    assert "<summary>Filters <span>every act · any date · newest first</span>" in body
+    assert '<option value="newest" selected>Newest in force first</option>' in body
+    newest = '<input type="hidden" name="order" value="newest">'
+    scope = body.split('<div class="controls">', 1)[1].split("</form>", 1)[0]
+    pager = body.split('<form class="pager"', 1)[1].split("</form>", 1)[0]
+    assert newest in scope and newest in pager
+    chip = body.split('<ul class="chips">', 1)[1].split("</ul>", 1)[0]
+    assert "Remove the order </span>newest first</button>" in chip and newest not in chip
+    later = main(await page.get("/search", params={**params, "cursor": "10"}))
+    assert "That is every match the search keeps (best 12)." in later
+    assert newest in later.split('<form class="pager"', 1)[1]
+    provisions = main(await page.get("/search", params={**params, "kind": "provisions"}))
+    assert 'name="order"' not in provisions and "newest first" not in provisions
+    odd = main(await page.get("/search", params={**params, "order": "oldest"}))
+    assert "newest first" not in odd and '<option value="best" selected>' in odd
+
+
+async def test_svc_search_page_a_modified_change_shows_its_redline_and_full_redline(
+    page: AsyncClient,
+) -> None:
+    body = main(await page.get("/search", params={"q": "bins", "kind": "changes"}))
+    row = next(hit for hit in hits(body) if "excerpt--redline" in hit)
+    assert (
+        '<p class="excerpt excerpt--redline">The <mark>bins</mark> go out on'
+        "<del> Monday</del><ins> Tuesday</ins> evening.</p>"
+    ) in row
+    page_url = f"{SITE_URL}/acts/house-rules/v2/#v2-ar-2"
+    assert '<span class="ttl"><mark>Bins</mark></span>' in row
+    assert (
+        f'<p class="meta">In-force date not recorded · <a href="{page_url}">Full redline</a> · '
+        in row
+    )
+    assert (
+        f'<p class="also">Also changed: <a href="{SITE_URL}/acts/house-rules/v3/#v3-ar-2">'
+        "Art. 2</a>, in-force date not recorded</p>"
+    ) in row
+
+
+async def test_svc_search_page_says_nothing_of_similarity_without_a_similar_row(
+    page_client: Opener,
+) -> None:
+    async with page_client(None) as http:
+        body = main(await http.get("/search", params={"q": "eleven"}))
+    assert hits(body) and "tag--similar" not in body
+    assert 'id="about-similar"' not in body and SIMILARITY_NOTE not in body
+    assert 'href="#about-similar"' not in body
+
+
 async def test_svc_search_page_filters_show_as_chips_and_clear(page: AsyncClient) -> None:
     params = {"q": "parcels hallway", "kind": "changes", "act": "toy/house-rules"}
     body = main(await page.get("/search", params={**params, "sector": "Housing"}))
     assert '<details class="refine" open>' in body
-    assert "Refine: <span>House Rules of Flat 3B · Housing · any date</span>" in body
+    assert "<summary>Filters <span>House Rules of Flat 3B · Housing · any date</span>" in body
     assert "Remove the filter </span>in House Rules of Flat 3B</button>" in body
     assert "Remove the filter </span>in the sector Housing</button>" in body
     assert 'name="clear" value="1">Clear filters</button>' in body
@@ -292,6 +380,7 @@ async def test_svc_search_page_links_no_search_address(page: AsyncClient) -> Non
         {"q": "parcels hallway", "kind": "changes", "act": "toy/house-rules"},
         {"q": "xylophone"},
         {"q": "xqzvplm frobnicate"},
+        {"q": "bins", "kind": "changes", "order": "newest", "since": "2020-01-01"},
     ):
         response = await page.get("/search", params=params)
         for href in HREF.findall(response.text):

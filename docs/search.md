@@ -203,34 +203,69 @@ endpoint.
 never a link, so the page links no search address at all (a fragment to its own similarity
 paragraph is the one in-page link). From the top:
 
-- **The box.** One field and its button, under the trail and a "Search" caption; the field takes
-  the focus only when nothing has been asked. The header's own box is hidden on this page.
-- **The scope**, "Provisions" or "Changes": two submit buttons that keep the query and the
-  filters; the date is dropped when the scope becomes provisions. The buttons sit in a
-  `role="group"` element labelled "Search in" inside their form, since a `<form>` may not carry
-  that role itself.
-- **Refine**, a `<details>` whose summary names the filters in force ("every act · any date"),
-  open whenever a filter is set or one could not be read: the act, the sector (an act's domain,
-  as `/acts/` groups them) and, for changes only, "In force on or after". An unreadable date is
-  said beside its field and not applied. "Clear filters" sends `clear=1`, which drops all three.
-  Each filter applied also shows as a chip under the results header, a button that removes it.
+- **The box.** One field and its button, under the trail, with no caption above it (the page's
+  one `h1` is visually hidden); the field takes the focus only when nothing has been asked. The
+  header's own box is hidden on this page.
+- **The controls**, one `div.controls` row under the box holding the scope and the filters, so
+  the page spends its height on results.
+- **The scope**, "Provisions" or "Changes": two submit buttons that keep the query, the filters
+  and the order; the date and the order are dropped when the scope becomes provisions. The
+  buttons sit in a `role="group"` element labelled "Search in" inside their form, since a
+  `<form>` may not carry that role itself.
+- **Filters**, a `<details>` on the scope's row whose summary reads "Filters" and then the
+  filters in force ("every act · any date", "· newest first" when chosen), open whenever a filter
+  or the newest-first order is set or a filter could not be read: the act, the sector (an act's
+  domain, as `/acts/` groups them) and, for changes only, "In force on or after" and "Order"
+  ("Best match first" or "Newest in force first", the API's `order`). An act whose label is one
+  word, an abbreviation such as `BPR`, is offered with its long name beside it, "BPR (Biocidal
+  Products Regulation)"; chips and the summary keep the label. An unreadable date is said beside
+  its field and not applied, and an order the page does not offer is the best match first.
+  "Clear filters" sends `clear=1`, which drops all three filters and the order. Each filter
+  applied, and the newest-first order, also shows as a chip under the results header, a button
+  that removes it.
 - **The named card**, on the first page only, when the query names something outright: the
   provision it named, lifted out of the list with its excerpt, its history in dates, "Open its
   history" and EUR-Lex; the act it named, to which the list is then limited; the CAS or EC number
   it named, with its substance page on the site; or the engine's sentence that the version
   searched holds no such provision, with "Search every act" when an act filter is set. The
   engine's sentence on what part of a deeper reference was not read follows as a line.
-- **The rows**, each named as the page it opens names it: the act as a caption in the page
-  type's shape, the label and heading as the site writes them, the excerpt in the law's own
-  words with the query's words in `<mark>`, one line of facts in dates ("Changed once · last in
-  force 11 March 2023", "Not changed since the first stored version", "In force 5 May 2017",
-  "In-force date not recorded") and EUR-Lex. A history line names a date only when the version
-  read is the one the newest change produced; it never prints a version identifier. Tags: "≈
-  similar" on a similarity match only, "sources differ" on a disputed provision or change, and a
-  change's kind (Inserted, Modified, Deleted, Renumbered, Deferred). A heading that only repeats
-  the label, compared case-insensitively with spacing collapsed and "Art." read as "Article"
-  ("Annex VII" over "ANNEX VII", "Art. 44" over "Article 44"), is not shown; the API's `heading`
-  is the record's and keeps it.
+- **The rows**, each named as the page it opens names it: the act's name as the caption, in the
+  act's colour and square as the home page's version cards draw it, with the row's tags at its
+  end; the label and heading as the site writes them, the query's words marked in the heading
+  too; then the law's own words, and one meta line of facts and links, nothing pushed to the far
+  edge. Two marks with only whitespace between them are drawn as one.
+  - A **change** row shows its redline fragment when the answer carries one (a MODIFIED change):
+    the words removed in `<del>` and those added in `<ins>`, drawn as the change page's redline
+    draws them, with the query's words marked inside; otherwise its excerpt. Its meta line reads
+    "In force 5 May 2017" or "In-force date not recorded", then "Full redline", linking the
+    change on its version page, then EUR-Lex.
+  - A **provision** row's meta line opens with a small strip of dots, one per dated version a
+    change to its unit produced (at most six, oldest first, the newest drawn larger; decorative,
+    hidden from screen readers), then says the same in words: "Changed once, in force 11 March
+    2023", "Changed 3 times, in force 1 May 2021, 11 March 2023 and 19 July 2026", "Changed 7
+    times, first in force 1 May 2019, last 19 July 2026". The count is the record's count of
+    changes, never the number of dates, because a version with no recorded date is left out of
+    the dates. With no dated version the line is the record's count, "last in force" only when
+    the version read is the one the newest change produced, or "Not changed since the first
+    stored version". It never prints a version identifier.
+  - **Why it matched.** A change listed for its words (`keyword` or `keyword+similar`) whose row
+    shows no mark at all, in its heading or in the fragment or excerpt shown, carries one line:
+    "Your words are in this change's explanation or further into its text." The change document
+    is one unweighted text, so this names where the words are not, never which field matched;
+    the explanation itself is never shown.
+  - Tags: "≈ similar" on a similarity match only, "sources differ" on a disputed provision or
+    change, and a change's kind (Inserted, Modified, Deleted, Renumbered, Deferred). A heading
+    that only repeats the label, compared case-insensitively with spacing collapsed and "Art."
+    read as "Article" ("Annex VII" over "ANNEX VII", "Art. 44" over "Article 44"), is not shown,
+    and a heading that opens with the label's last number followed by "." or ")" is shown
+    without it ("Clinical evaluation assessment" under "Annex VII section 4.5.5", not "4.5.5.
+    Clinical evaluation assessment"); the API's `heading` is the record's and keeps it.
+- **A unit's changes together.** When several change results on one page belong to one unit
+  (`corpus`, act and top-level unit), the later ones are not listed as rows of their own but as
+  lines under the highest-ranked one, "Also changed: Annex XI 1.1.3, in force 1 January 2020",
+  each linking its own change. This is grouped before twins are, and a row that gathers such
+  lines is never itself moved under a twin. Like twins, it is presentation only: the ranking,
+  `matches` and the pager are untouched, and nothing is grouped across pages.
 - **Textually similar units together.** When two results of one kind on one page stand for the
   two units of a published twin pair, the lower-ranked one is not listed as a row of its own but
   as a line under the higher-ranked one, "Textually similar: Art. 40, IVDR", linking its page.
@@ -254,22 +289,26 @@ paragraph is the one in-page link). From the top:
   unreadable map is skipped and named once in the log.
 - **The header and the pager.** "Best 47 provisions for “q”" counts `matches`; the pager is a
   form of two buttons around "Results 1–10 of the best 47", and the last of several pages says it
-  is every match the search keeps. The sentence on what a similarity match means appears once, at
-  the foot of the results.
+  is every match the search keeps. With the newest-first order the header ends ", newest first".
+  The sentence on what a similarity match means appears once, at the foot of the results, and
+  only when a row is marked similar; the sentence on "Textually similar" only when a row has a
+  twin under it. A page with neither has no such paragraph.
 - **When the words matched nothing.** An answer that is `nothing_matched` but lists similarity
   rows shows the "Nothing matched" card first, its sentence, the filter chips and "Try instead",
   then the rows under "Nearest by meaning, may be unrelated", never "Best N". The pager's span
   reads "Results 1–10 of the nearest 17", and its last page says it is every result the search
-  keeps. The ways in are not shown under rows. An answer with no rows at all is the plain
+  keeps. The example searches are not shown under rows. An answer with no rows at all is the plain
   "Nothing matched" state below.
-- **The ways in**, when nothing is asked or nothing matched: a provision example and a words
-  example, each read off the record in a fixed order and never written by hand (the first changed
-  article numbered above 2 of the first act by label; the first heading, acts in roster order and
-  units in canonical order, that is not an opening article's, quote marks stripped), then the
-  sectors of the act index with their counts, then the API. A search that found nothing first
-  offers up to three buttons that each change one thing: the other scope, every act, every
-  sector, no date. No substance example is offered: the record's numbers are not read for the
-  page.
+- **Example searches**, when nothing is asked or nothing matched: two provisions, two sets of
+  words and one substance number, each read off the record in a fixed order and never written by
+  hand. The provisions are the first changed article numbered above 2 of each of the first two
+  acts by label that have one; the words are the first heading of each of the first two acts in
+  roster order that have one, units in canonical order, not an opening article's and not the
+  words already offered, quote marks stripped; the substance number is the smallest `cas:`
+  identifier the record's tables hold, in identifier order, offered without its scheme
+  (`50-00-0`), and left out when the tables hold none. Then the sectors of the act index with
+  their counts, then the API. A search that found nothing first offers up to three buttons that
+  each change one thing: the other scope, every act, every sector, no date.
 
 ## What is stored, and where
 

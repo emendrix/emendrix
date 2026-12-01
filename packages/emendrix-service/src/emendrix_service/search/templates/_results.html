@@ -19,5 +19,6 @@
 </form>
 {% if pager.last_line %}<p class="facts">{{ pager.last_line }}</p>
 {% endif %}
-<p class="facts" id="about-similar">{{ similar_line }}{% if any_twins %} {{ twin_line }}{% endif %}{% if any_change_twins %} {{ change_twin_line }}{% endif %}</p>
+{% if any_similar or any_twins %}<p class="facts" id="about-similar">{% if any_similar %}{{ similar_line }}{% endif %}{% if any_similar and any_twins %} {% endif %}{% if any_twins %}{{ twin_line }}{% endif %}{% if any_change_twins %} {{ change_twin_line }}{% endif %}</p>
+{% endif %}
 <p class="facts">The same search for programs and assistants: <a href="/api/">the API and MCP server</a>.</p>

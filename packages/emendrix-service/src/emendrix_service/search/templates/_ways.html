@@ -1,10 +1,10 @@
 {% if doors %}
 <section class="doors ways" aria-labelledby="ways">
-<h2 id="ways">Ways in</h2>
+<h2 id="ways">Example searches</h2>
 <ul>
 {% for door in doors %}
 <li><strong>{{ door.title }}</strong><span>{{ door.hint }}</span>
-{% with button = door.button %}{% include "search/_button.html" %}{% endwith %}</li>
+<div class="examples">{% for button in door.buttons %}{% include "search/_button.html" %}{% endfor %}</div></li>
 {% endfor %}
 </ul>
 </section>

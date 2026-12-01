@@ -12,7 +12,8 @@ from emendrix_service.db import Db
 from emendrix_service.db.content import truncate_content
 from emendrix_service.db.search_marks import marked_texts
 from emendrix_service.db.search_read_history import change_dates
-from emendrix_service.db.tables import ChangeDoc, Embedding, Version
+from emendrix_service.db.search_read_ways import first_identifier
+from emendrix_service.db.tables import ChangeDoc, Embedding, TableHit, Version
 from emendrix_service.search.query_rows import MARK_START, MARK_STOP
 from emendrix_service.settings import ServiceSettings
 from tests.test_svc_db_cascade import EVENT_KEY, an_event
@@ -316,3 +317,36 @@ async def test_svc_change_dates_lists_each_units_dated_versions_oldest_first(
         same_day = await change_dates(tx, [bins])
     assert undated == {bins: (date(2026, 3, 1),)}
     assert same_day == {bins: (date(2026, 3, 1),)}
+
+
+def table_hit(identifier: str, row_key: str) -> TableHit:
+    return TableHit(
+        event_key="toy/house-rules@v3",
+        location="AR 2",
+        occurrence=1,
+        container="AR 2",
+        table_ordinal=1,
+        row_key=row_key,
+        row_occurrence=1,
+        side="after",
+        identifier=identifier,
+        kind="modified",
+        typography_only=False,
+        unit="AR 2",
+        key_label=None,
+        name=None,
+    )
+
+
+async def test_svc_first_identifier_is_the_smallest_of_its_scheme(
+    db: Db, settings: ServiceSettings, tmp_path: Path
+) -> None:
+    ready = await indexed(db, settings, tmp_path)
+    async with ready.transaction() as tx:
+        assert await first_identifier(tx) is None
+    async with ready.transaction() as tx:
+        for number, identifier in enumerate(("cas:7732-18-5", "ec:200-001-8", "cas:50-00-0")):
+            tx.add(table_hit(identifier, str(number)))
+    async with ready.transaction() as tx:
+        assert await first_identifier(tx) == "cas:50-00-0"
+        assert await first_identifier(tx, "ec") == "ec:200-001-8"

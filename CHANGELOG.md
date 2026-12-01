@@ -1691,3 +1691,21 @@ Named rather than discovered later; the eval report's disagreement list is the l
   to its unit produced, oldest first; a version the text store holds no date for is left out, so
   the list may be shorter than `changes`. Both are read from tables already loaded: nothing is
   stored, no index is rebuilt and no measured figure moves.
+- **The search page draws a change as a redline and a provision's history as dated versions,
+  since 2026-12-01.** On `/search` a row's caption is its act, in the act's colour and square; a
+  `MODIFIED` change shows the answer's redline fragment, removed words struck and added words
+  underlined as on the change page, with "Full redline" linking that page; a provision's one meta
+  line opens with a strip of dots, one per dated version a change to its unit produced (at most
+  six), and names those dates in words beside the record's count of changes, which is never read
+  off the dates. The query's words are marked in the heading as well, and two marks with only
+  whitespace between them are drawn as one. A change listed for its words with no mark anywhere
+  in its row says the words are in its explanation or further into its text, which names where
+  they are not; no field-level match is recorded and the explanation is never shown. A unit's
+  later changes on one page are lines under its highest-ranked change, so a page can show fewer
+  rows than its span counts; `matches`, the header and the pager are untouched. A heading that
+  opens with the label's last number is shown without it. The scope and "Filters" share one row,
+  the filters offer the newest-first order for changes, and an abbreviated act label is shown
+  with its long name in the act select. With nothing asked, "Example searches" offers two
+  provisions, two sets of words and the smallest CAS number the record's tables hold, all read
+  off the record. The similarity sentence is said only when a row is marked similar, and the
+  paragraph is absent when no row needs it. Nothing is stored and no measured figure moves.

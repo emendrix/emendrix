@@ -15,6 +15,7 @@ from emendrix_service.search.models import (
     ChangeHit,
     Match,
     ProvisionHit,
+    RedlinePart,
     Resolved,
     SearchAnswer,
     TextArgs,
@@ -35,16 +36,18 @@ from emendrix_service.search.page import (
     read_query,
     results_header,
 )
+from emendrix_service.search.page_doors import doors, sectors
+from emendrix_service.search.page_groups import group_twins, group_units
+from emendrix_service.search.page_marks import excerpt_markup
 from emendrix_service.search.page_query import Button, carried, chips, refine_summary
 from emendrix_service.search.page_rows import (
+    WHY_LINE,
     Row,
     change_row,
     date_words,
-    excerpt_markup,
-    group_twins,
     provision_row,
 )
-from emendrix_service.search.page_ways import Named, doors, named_card, sectors, try_instead
+from emendrix_service.search.page_ways import Named, named_card, try_instead
 from emendrix_service.search.twins import TwinIndex, UnitKey
 from emendrix_service.watch.views import ActView, ProvisionView
 
@@ -184,7 +187,7 @@ def test_svc_search_page_context_only_a_similar_match_is_tagged(
 
 def test_svc_search_page_context_a_provision_row_names_dates_and_marks() -> None:
     row = provision_row(provision(marks=((0, 13),), disputed=True))
-    assert (row.caption, row.caption_shape, row.label) == ("MDR", "provision", "Art. 10(9)")
+    assert (row.caption, row.label) == ("MDR", "Art. 10(9)")
     assert row.heading == "General obligations of manufacturers" and not row.heading_caps
     assert row.excerpt_html == Markup(
         "<mark>Manufacturers</mark> shall have a quality management system."
@@ -230,8 +233,9 @@ def test_svc_search_page_context_a_change_row_carries_its_kind(
 
 def test_svc_search_page_context_a_change_row_is_dated_in_words() -> None:
     row = change_row(change())
-    assert (row.caption_shape, row.facts) == ("change", ("In force 10 January 2025",))
-    assert row.page_text and row.page_url.endswith("#v3-ar-10")
+    assert row.facts == ("In force 10 January 2025",)
+    assert row.page_text == "Full redline" and row.page_url.endswith("#v3-ar-10")
+    assert provision_row(provision()).page_text == ""
     assert change_row(change(in_force=None)).facts == ("In-force date not recorded",)
     assert date_words(date(2023, 3, 11)) == "11 March 2023"
 
@@ -505,13 +509,24 @@ def test_svc_search_page_context_ways_in_are_read_off_the_record() -> None:
         ],
     }
     found = doors(roster, held)
-    assert [(door.title, door.button.text) for door in found] == [
-        ("A provision", "Alpha Art. 10"),
-        ("Words", "Notified bodies"),
+    assert [(door.title, [button.text for button in door.buttons]) for door in found] == [
+        ("A provision", ["Alpha Art. 10", "Beta Art. 4"]),
+        ("Words", ["Notified bodies", "Obligations"]),
     ]
-    assert all(dict(door.button.params) == {"q": door.button.text} for door in found)
+    buttons = [button for door in found for button in door.buttons]
+    assert all(dict(button.params) == {"q": button.text} for button in buttons)
     assert doors(roster, held) == found
     assert doors(roster, {}) == ()
+    with_substance = doors(roster, held, "cas:50-00-0")
+    assert with_substance[:2] == found
+    substance = with_substance[2]
+    assert (substance.title, [button.text for button in substance.buttons]) == (
+        "A substance number",
+        ["50-00-0"],
+    )
+    assert substance.hint == "A CAS or EC number, as an act's tables print it."
+    assert doors(roster, {}, "cas:50-00-0") == (substance,)
+    assert doors(roster, held, None) == doors(roster, held, "") == found
     assert [(sector.name, sector.count, sector.url) for sector in sectors(SITE, roster)] == [
         ("Food", 1, f"{SITE}/acts/#Food"),
         ("Health", 2, f"{SITE}/acts/#Health"),
@@ -638,3 +653,183 @@ def test_svc_search_page_context_a_change_twin_says_it_pairs_units() -> None:
         query(), answer(provisions), acts=ACTS, sectors=(), doors=(), site_url=SITE, twins=PAIRED
     )
     assert built["any_twins"] is True and built["any_change_twins"] is False
+
+
+DAYS = (
+    date(2019, 5, 1),
+    date(2020, 1, 1),
+    date(2021, 5, 1),
+    date(2022, 5, 26),
+    date(2023, 3, 11),
+    date(2025, 1, 10),
+    date(2026, 7, 19),
+)
+
+
+@pytest.mark.parametrize(
+    ("changes", "days", "facts", "strip"),
+    [
+        (3, (), ("Changed 3 times", "last in force 10 January 2025"), 0),
+        (1, DAYS[4:5], ("Changed once, in force 11 March 2023",), 1),
+        (
+            3,
+            DAYS[2:3] + DAYS[4:5] + DAYS[6:],
+            ("Changed 3 times, in force 1 May 2021, 11 March 2023 and 19 July 2026",),
+            3,
+        ),
+        (7, DAYS, ("Changed 7 times, first in force 1 May 2019, last 19 July 2026",), 6),
+        # An undated version is left out of the dates, never out of the count.
+        (2, DAYS[4:5], ("Changed 2 times, in force 11 March 2023",), 1),
+    ],
+)
+def test_svc_search_page_context_a_provision_row_says_when_its_unit_changed(
+    changes: int, days: tuple[date, ...], facts: tuple[str, ...], strip: int
+) -> None:
+    row = provision_row(provision(changes=changes, change_dates=days))
+    assert (row.facts, row.strip) == (facts, strip)
+
+
+def test_svc_search_page_context_a_heading_drops_the_labels_repeated_number() -> None:
+    label = "Annex VII section 4.5.5"
+    heading = "4.5.5. Clinical evaluation assessment"
+    row = change_row(change(label=label, heading=heading, heading_marks=((0, 5), (7, 15))))
+    assert row.heading == "Clinical evaluation assessment"
+    # The mark inside the dropped number goes with it; the other shifts with the text.
+    assert row.heading_html == Markup("<mark>Clinical</mark> evaluation assessment")
+    assert provision_row(provision(label=label, heading=heading)).heading == row.heading
+    assert provision_row(provision(label="Art. 10", heading="10 years")).heading == "10 years"
+    assert provision_row(provision(label="Annex I", heading="1. General")).heading == "1. General"
+    kept = change_row(change(label="Art. 10", heading="10) Records", heading_marks=((4, 11),)))
+    assert (kept.heading, kept.heading_html) == ("Records", Markup("<mark>Records</mark>"))
+    escaped = change_row(change(heading="Fees & <costs>", heading_marks=((7, 14),)))
+    assert escaped.heading_html == Markup("Fees &amp; <mark>&lt;costs&gt;</mark>")
+
+
+def test_svc_search_page_context_a_change_row_shows_its_redline_fragment() -> None:
+    parts = (
+        RedlinePart(kind="same", text="[…] the clinical data"),
+        RedlinePart(kind="deleted", text=" shall be"),
+        RedlinePart(kind="inserted", text=" are"),
+        RedlinePart(kind="same", text=" based […]"),
+    )
+    row = change_row(change(redline=parts, redline_marks=((8, 16),)))
+    assert row.redline is True
+    assert row.excerpt_html == Markup(
+        "[…] the <mark>clinical</mark> data<del> shall be</del><ins> are</ins> based […]"
+    )
+    plain = change_row(change(marks=((0, 13),)))
+    assert plain.redline is False and plain.excerpt_html.startswith("<mark>Manufacturers</mark>")
+
+
+@pytest.mark.parametrize(
+    ("changed", "why"),
+    [
+        ({"match": "keyword"}, True),
+        ({"match": "keyword+similar"}, True),
+        ({"match": "exact"}, False),
+        ({"match": "similar"}, False),
+        ({"match": "keyword", "marks": ((0, 13),)}, False),
+        ({"match": "keyword", "heading_marks": ((0, 7),)}, False),
+        (
+            {
+                "match": "keyword",
+                "redline_marks": ((0, 3),),
+                "redline": ({"kind": "same", "text": "abc"},),
+            },
+            False,
+        ),
+        # The excerpt's marks do not show when a redline is shown instead.
+        (
+            {
+                "match": "keyword",
+                "marks": ((0, 13),),
+                "redline": ({"kind": "same", "text": "abc"},),
+            },
+            True,
+        ),
+    ],
+)
+def test_svc_search_page_context_the_why_line_only_when_nothing_shown_is_marked(
+    changed: dict[str, object], why: bool
+) -> None:
+    similar = {"similarity_note": SIMILARITY_NOTE if changed["match"] == "similar" else None}
+    row = change_row(change(**{**similar, **changed}))
+    assert row.why == (WHY_LINE if why else "")
+    assert provision_row(provision(match="keyword")).why == ""
+
+
+def test_svc_search_page_context_group_units_lines_a_units_later_changes() -> None:
+    annex = ("eu", "32017R0745", "AN XI")
+    first = unit_change(annex, label="Annex XI 1.1", in_force=date(2022, 5, 26))
+    second = unit_change(annex, label="Annex XI 1.1.3", location="AN XI 1.1.3")
+    third = unit_change(annex, label="Annex XI 2", in_force=None)
+    other = unit_change(("eu", "32017R0745", "AR 10"), label="Art. 10")
+    hits = (first, other, second, third)
+    built = page_context(
+        query(kind="changes"),
+        answer(hits, matches=14, cursor="10"),
+        acts=ACTS,
+        sectors=(),
+        doors=(),
+        site_url=SITE,
+    )
+    grouped = rows(built)
+    assert [row.label for row in grouped] == ["Annex XI 1.1", "Art. 10"]
+    assert [(line.label, line.facts) for line in grouped[0].also] == [
+        ("Annex XI 1.1.3", "in force 26 May 2022"),
+        ("Annex XI 2", "in-force date not recorded"),
+    ]
+    assert built["header"] == "Best 14 changes for “obligations”"
+    shown = built["pager"]
+    assert isinstance(shown, Pager) and shown.span == "Results 1\u20134 of the best 14"
+    # Provisions and changes that name no unit are never gathered.
+    provisions = tuple(provision_row(provision()) for _ in range(2))
+    assert group_units(provisions) == provisions
+    unnamed = tuple(change_row(unit_change(annex, unit="")) for _ in range(2))
+    assert group_units(unnamed) == unnamed
+
+
+def test_svc_search_page_context_a_one_word_act_label_shows_its_long_name() -> None:
+    assert MDR.option == "MDR (Medical Devices Regulation)"
+    named = ActChoice(value="eu/x", label="Medical Devices Regulation", url=SITE, long_name="MDR")
+    assert named.option == "Medical Devices Regulation"
+    assert ActChoice(value="eu/y", label="BPR", url=SITE).option == "BPR"
+    assert ActChoice(value="eu/z", label="BPR", url=SITE, long_name="BPR").option == "BPR"
+
+
+def test_svc_search_page_context_newest_first_is_carried_summarised_and_removable() -> None:
+    read = read_query(
+        q="a", kind="changes", act=None, since=None, cursor=None, acts=ACTS, order="newest"
+    )
+    assert read.order == "newest"
+    for kind, order in (("changes", "worst"), ("provisions", "newest"), ("changes", None)):
+        lenient = read_query(
+            q="a", kind=kind, act=None, since=None, cursor=None, acts=ACTS, order=order
+        )
+        assert lenient.order == "best"
+    cleared = read_query(
+        q="a",
+        kind="changes",
+        act=None,
+        since=None,
+        cursor=None,
+        acts=ACTS,
+        order="newest",
+        clear="1",
+    )
+    assert cleared.order == "best"
+    asked = query(kind="changes", order="newest")
+    assert dict(carried(asked))["order"] == "newest"
+    assert "order" not in dict(carried(query(kind="changes")))
+    assert "order" not in dict(carried(asked, kind="provisions"))
+    assert refine_summary(asked, ACTS) == "every act · any date · newest first"
+    [chip] = chips(asked, ACTS)
+    assert chip.text == "newest first" and "order" not in dict(chip.params)
+    built = context(asked, answer((change(), change())))
+    assert built["header"] == "Best 2 changes for “obligations”, newest first"
+    assert built["filtered"] is True and built["refine_open"] is True
+    assert "order" not in dict(built["refine_carried"])  # type: ignore[call-overload]
+    assert results_header(answer((change(),)), newest=True) == (
+        "1 change for “obligations”, newest first"
+    )
+    assert results_header(answer((provision(),)), newest=True) == "1 provision for “obligations”"

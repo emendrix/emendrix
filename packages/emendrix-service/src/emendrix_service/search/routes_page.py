@@ -2,8 +2,8 @@
 
 Closed until `search_page_open`: before that the address answers the site's not-found page.
 Open, it counts against the same per-address window as the API, searches when given a query,
-logs that query with the surface `site`, and otherwise shows the ways in: example queries read
-off the record, the sectors of the act index, and the API. Rows that a published twin map pairs
+logs that query with the surface `site`, and otherwise shows the example searches read off the
+record, the sectors of the act index, and the API. Rows that a published twin map pairs
 are grouped, read from the `api/v1/twins/` of the site whose shell the page fills. Every answer
 of the open page asks not to be indexed but to be followed, through the header, because the
 page's head is the site's shell and is not the service's to add a meta tag to. The open page
@@ -20,11 +20,12 @@ from fastapi.responses import Response
 from markupsafe import Markup
 
 from emendrix_service.db import Db
+from emendrix_service.db.search_read_ways import first_identifier
 from emendrix_service.db.watchlists import acts_roster, provisions_by_act
 from emendrix_service.search import querylog
 from emendrix_service.search.models import ChangeHit, ProvisionHit, SearchAnswer
 from emendrix_service.search.page import PAGE_PATH, PageQuery, act_choices, page_context, read_query
-from emendrix_service.search.page_ways import Door, doors, sectors
+from emendrix_service.search.page_doors import Door, doors, sectors
 from emendrix_service.search.query import search_provisions
 from emendrix_service.search.query_changes import search_changes
 from emendrix_service.search.routes import WINDOW_SECONDS, within_limit
@@ -98,6 +99,7 @@ async def _answer(
             since=query.since,
             sector=query.sector,
             offset=query.cursor,
+            order=query.order,
         )
     else:
         answer = await search_provisions(
@@ -131,8 +133,9 @@ async def search_page(
     cursor: str | None = None,
     sector: str | None = None,
     clear: str | None = None,
+    order: str | None = None,
 ) -> Response:
-    """The form, then the results for `q` or, with none or nothing found, the ways in."""
+    """The form, then the results for `q` or, with none or nothing found, the example searches."""
     state = request.app.state
     if not state.settings.search_page_open:
         # A closed page keeps the app's plain `noindex`: there is nothing on it to follow.
@@ -156,13 +159,15 @@ async def search_page(
         acts=acts,
         sector=sector,
         clear=clear,
+        order=order,
     )
     answer = await _answer(request, query)
     ways: tuple[Door, ...] = ()
     if answer is None or not answer.results:
         async with db.transaction() as tx:
             held = await provisions_by_act(tx, [(row.corpus, row.act_key) for row in roster])
-        ways = doors(roster, held)
+            substance = await first_identifier(tx)
+        ways = doors(roster, held, substance)
     title = f"Search: {query.q}" if query.q is not None else "Search"
     return _page(
         request,

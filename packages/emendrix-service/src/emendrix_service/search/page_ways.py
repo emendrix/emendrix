@@ -1,37 +1,29 @@
-"""What the search page offers beside the list: the named card, the ways in and what to try.
+"""What the search page offers beside the list: the named card and what to try instead.
 
 When a query names something outright, the page answers it in a card above the list: the
 provision it named, lifted out of the list; the act it named, which the list is then limited
 to; the substance number it named; or the sentence saying the version searched holds no such
-provision. The ways in, shown when nothing is asked or nothing matched, are read off the record
-deterministically, never written by hand, and each is a form that submits one query. "Try
-instead" offers buttons that each change one thing about the search that found nothing.
+provision. "Try instead" offers buttons that each change one thing about the search that found
+nothing. The example searches are `page_doors`'.
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Sequence
 from typing import Final, Literal
 
 from markupsafe import Markup
 from pydantic import BaseModel, ConfigDict, Field
 
-from emendrix_record.locations import site_label
 from emendrix_service.search.models import ChangeHit, ProvisionHit, Resolved, SearchAnswer
 from emendrix_service.search.page_query import ActChoice, Button, PageQuery, carried
 from emendrix_service.search.page_rows import Row
 from emendrix_service.search.query_urls import absolute
-from emendrix_service.watch.logic import sort_provisions
-from emendrix_service.watch.views import ActView, ProvisionView
 
 __all__ = [
     "MISSING_NOTE",
-    "Door",
     "Named",
-    "Sector",
-    "doors",
     "named_card",
-    "sectors",
     "try_instead",
     "unread_line",
 ]
@@ -40,15 +32,8 @@ MISSING_NOTE: Final = "the version searched holds no "
 """How the engine's note opens when the query named a provision the version does not hold."""
 UNREAD_NOTE: Final = "Read as "
 """How the engine's note opens when part of a provision reference was not read."""
-EXAMPLE_CHARS: Final = 80
-"""An example query longer than this is cut at a word, so a button stays one line on a phone."""
-_QUOTES: Final = "'\"\u2018\u2019\u201c\u201d"
-_OPENING_UNITS: Final = frozenset({"AR 1", "AR 2"})
-_OPENING_HEADINGS: Final = frozenset({"subject matter", "scope", "definitions"})
 
 Variant = Literal["provision", "act", "substance", "missing"]
-
-_FROZEN = ConfigDict(frozen=True)
 
 
 class Named(BaseModel):
@@ -69,26 +54,6 @@ class Named(BaseModel):
     authority_url: str = Field(default="", description="The authority's text; '' for none.")
     button: Button | None = Field(default=None, description="A search the card offers.")
     after: str = Field(default="", description="A line under the card.")
-
-
-class Door(BaseModel):
-    """One way in: what kind of query it shows, and the query, as a form."""
-
-    model_config = _FROZEN
-
-    title: str = Field(description="`A provision`, `Words`.")
-    hint: str = Field(description="What such a query finds.")
-    button: Button = Field(description="The form that searches it.")
-
-
-class Sector(BaseModel):
-    """One sector of the act index, with how many acts it holds."""
-
-    model_config = _FROZEN
-
-    name: str = Field(description="The domain, as the act index heads it.")
-    count: int = Field(description="Acts in it.")
-    url: str = Field(description="Its heading on the act index, absolute.")
 
 
 def _provision_card(query: PageQuery, row: Row, *, more: bool) -> Named:
@@ -216,74 +181,3 @@ def try_instead(query: PageQuery) -> tuple[Button, ...]:
     if query.since is not None:
         found.append(Button(text="Drop the date", params=carried(query, since=None)))
     return tuple(found[:3])
-
-
-def _cut(text: str) -> str:
-    collapsed = " ".join(text.split()).strip(_QUOTES).strip()
-    if len(collapsed) <= EXAMPLE_CHARS:
-        return collapsed
-    return collapsed[:EXAMPLE_CHARS].rsplit(" ", 1)[0].strip(_QUOTES)
-
-
-def _number(unit: str) -> int:
-    role, _, value = unit.partition(" ")
-    digits = "".join(char for char in value if char.isdigit()) if role == "AR" else ""
-    return int(digits) if digits and value[0].isdigit() else 0
-
-
-def _provision_door(
-    acts: Sequence[ActView], held: Mapping[tuple[str, str], list[ProvisionView]]
-) -> Door | None:
-    for act in sorted(acts, key=lambda act: (act.label.casefold(), act.corpus, act.act_key)):
-        rows = sort_provisions(held.get((act.corpus, act.act_key), []))
-        unit = next((row.unit for row in rows if row.changes > 0 and _number(row.unit) > 2), None)
-        if unit is not None:
-            text = f"{act.label} {site_label(unit)}"
-            return Door(
-                title="A provision",
-                hint="An act and an article, as its page names them.",
-                button=Button(text=text, params=(("q", text),)),
-            )
-    return None
-
-
-def _words_door(
-    acts: Sequence[ActView], held: Mapping[tuple[str, str], list[ProvisionView]]
-) -> Door | None:
-    for act in acts:
-        for row in sort_provisions(held.get((act.corpus, act.act_key), [])):
-            if row.unit in _OPENING_UNITS or not row.heading:
-                continue
-            words = _cut(row.heading)
-            if words and words.casefold() not in _OPENING_HEADINGS:
-                return Door(
-                    title="Words",
-                    hint="Words of the law, found in every act.",
-                    button=Button(text=words, params=(("q", words),)),
-                )
-    return None
-
-
-def doors(
-    acts: Sequence[ActView], held: Mapping[tuple[str, str], list[ProvisionView]]
-) -> tuple[Door, ...]:
-    """A provision example and a words example, read off the record in a fixed order.
-
-    The provision is the first changed article numbered above 2 of the first act by label; the
-    words are the first heading, acts in the order given and units in canonical order, that is
-    not an opening article's, quote marks stripped from its ends.
-    """
-    found = (_provision_door(acts, held), _words_door(acts, held))
-    return tuple(door for door in found if door is not None)
-
-
-def sectors(site_url: str, acts: Iterable[ActView]) -> tuple[Sector, ...]:
-    """Every sector the acts belong to, sorted, linking its heading on the act index."""
-    counts: dict[str, int] = {}
-    for act in acts:
-        if act.domain:
-            counts[act.domain] = counts.get(act.domain, 0) + 1
-    return tuple(
-        Sector(name=name, count=counts[name], url=absolute(site_url, f"acts/#{name}"))
-        for name in sorted(counts)
-    )

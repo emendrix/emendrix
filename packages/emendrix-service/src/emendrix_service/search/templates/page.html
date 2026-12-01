@@ -3,7 +3,6 @@
     search is a GET form button, so nothing here links a search address. -#}
 <header class="masthead masthead--search">
 <nav class="trail" aria-label="Breadcrumb"><ol><li><a href="{{ site_url }}/">emendrix</a></li><li aria-current="page">Search</li></ol></nav>
-<p class="caption">Search</p>
 <h1 class="visually-hidden">Search the record</h1>
 <form class="searchbar" method="get" action="{{ page_path }}" role="search">
 {%- for name, value in carried %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
@@ -12,6 +11,7 @@
 <button type="submit">Search</button>
 <p class="hint" id="q-hint">Words, a provision like “MDR 10(9)”, or a CAS or EC number.</p>
 </form>
+<div class="controls">
 <form method="get" action="{{ page_path }}">
 {%- for name, value in scope_carried %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
 <div class="scope" role="group" aria-label="Search in">
@@ -19,7 +19,7 @@
 </div>
 </form>
 <details class="refine"{% if refine_open %} open{% endif %}>
-<summary>Refine: <span>{{ refine_summary }}</span></summary>
+<summary>Filters <span>{{ refine_summary }}</span></summary>
 <div class="panel">
 <form class="stack" method="get" action="{{ page_path }}">
 {%- for name, value in refine_carried %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
@@ -27,7 +27,7 @@
 <select id="act" name="act">
 <option value="">Every act</option>
 {% for choice in acts %}
-<option value="{{ choice.value }}"{% if choice.value == query.act %} selected{% endif %}>{{ choice.label }}</option>
+<option value="{{ choice.value }}"{% if choice.value == query.act %} selected{% endif %}>{{ choice.option }}</option>
 {% endfor %}
 </select></label>
 {% if domains %}
@@ -45,11 +45,17 @@
 {% if query.problems %}
 <div class="banner banner--alert" id="since-problem" role="status">{% for problem in query.problems %}<p>{{ problem }}</p>{% endfor %}</div>
 {% endif %}
+<label for="order">Order
+<select id="order" name="order">
+<option value="best"{% if query.order == "best" %} selected{% endif %}>Best match first</option>
+<option value="newest"{% if query.order == "newest" %} selected{% endif %}>Newest in force first</option>
+</select></label>
 {% endif %}
 <p class="actions"><button type="submit" class="secondary">Apply</button>{% if filtered %} <button type="submit" class="secondary" name="clear" value="1">Clear filters</button>{% endif %}</p>
 </form>
 </div>
 </details>
+</div>
 </header>
 {% if searched %}
 {% if keyword_only %}

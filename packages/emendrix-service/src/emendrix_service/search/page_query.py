@@ -15,6 +15,7 @@ from typing import Final, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from emendrix_service.search.models import CHANGE_ORDERS, ChangeOrder
 from emendrix_service.search.page_rows import date_words
 from emendrix_service.search.query_urls import absolute
 from emendrix_service.search.querylog import LOGGED_CHARS
@@ -23,6 +24,7 @@ from emendrix_service.watch.views import ActView
 
 __all__ = [
     "BAD_DATE",
+    "NEWEST",
     "PAGE_PATH",
     "ActChoice",
     "Button",
@@ -38,6 +40,8 @@ __all__ = [
 
 PAGE_PATH: Final = "/search"
 BAD_DATE: Final = "The date was not read, so no date was applied. Write it as YYYY-MM-DD."
+NEWEST: Final = "newest first"
+"""How the newest-first order of changes is named in the summary, the header and its chip."""
 
 Kind = Literal["provisions", "changes"]
 Param = tuple[str, str]
@@ -55,6 +59,7 @@ class PageQuery(BaseModel):
     act: str | None = Field(description="`corpus/key` of a listed act, else None.")
     sector: str | None = Field(default=None, description="A listed act's domain, else None.")
     since: date | None = Field(description="For changes: in force on or after this date.")
+    order: ChangeOrder = Field(default="best", description="For changes: how they are listed.")
     cursor: int = Field(ge=0, description="The offset of the first result shown.")
     problems: tuple[str, ...] = Field(description="Sentences on what was not read.")
 
@@ -69,6 +74,13 @@ class ActChoice(BaseModel):
     url: str = Field(description="The act's page, absolute.")
     long_name: str = Field(default="", description="The catalogue's long form, or ''.")
     domain: str = Field(default="", description="The act's sector, or ''.")
+
+    @property
+    def option(self) -> str:
+        """The select's words: a one-word label (an abbreviation) followed by its long name."""
+        if " " not in self.label and self.long_name and self.long_name != self.label:
+            return f"{self.label} ({self.long_name})"
+        return self.label
 
 
 class Button(BaseModel):
@@ -104,6 +116,11 @@ def _date(value: str | None) -> date | Literal[False] | None:
         return False
 
 
+def _order(value: str | None, kind: Kind) -> ChangeOrder:
+    found = (value or "").strip()
+    return next((order for order in CHANGE_ORDERS if order == found and kind == "changes"), "best")
+
+
 def read_query(
     *,
     q: str | None,
@@ -114,15 +131,16 @@ def read_query(
     acts: Iterable[ActChoice],
     sector: str | None = None,
     clear: str | None = None,
+    order: str | None = None,
 ) -> PageQuery:
-    """The parameters as the page uses them; `clear` set drops every filter unread.
+    """The parameters as the page uses them; `clear` set drops every filter and the order unread.
 
     An act not in `acts`, or a sector no act of `acts` belongs to, is no filter at all. The
-    date is read only for changes.
+    date and the order are read only for changes; an order not offered is the best match first.
     """
     searched: Kind = "changes" if (kind or "").strip() == "changes" else "provisions"
     if (clear or "").strip():
-        act = sector = since = None
+        act = sector = since = order = None
     listed = tuple(acts)
     named = (act or "").strip()
     domain = (sector or "").strip()
@@ -133,6 +151,7 @@ def read_query(
         act=named if any(choice.value == named for choice in listed) else None,
         sector=domain if domain and any(choice.domain == domain for choice in listed) else None,
         since=after or None,
+        order=_order(order, searched),
         cursor=_cursor(cursor),
         problems=(BAD_DATE,) if after is False else (),
     )
@@ -156,7 +175,7 @@ def carried(query: PageQuery, **changed: str | None) -> tuple[Param, ...]:
     """The query's parameters as hidden fields, each in `changed` replaced (None: dropped).
 
     The cursor is never carried: a form that changes what is searched starts from the first
-    result, and the pager names its own.
+    result, and the pager names its own. The order is carried only when it is not the default.
     """
     values: dict[str, str | None] = {
         "q": query.q,
@@ -164,10 +183,11 @@ def carried(query: PageQuery, **changed: str | None) -> tuple[Param, ...]:
         "act": query.act,
         "sector": query.sector,
         "since": query.since.isoformat() if query.since is not None else None,
+        "order": query.order if query.order != "best" else None,
     }
     values.update(changed)
     if values.get("kind") == "provisions":
-        values["since"] = None
+        values["since"] = values["order"] = None
     return tuple((name, value) for name, value in values.items() if value)
 
 
@@ -186,18 +206,22 @@ def chips(query: PageQuery, acts: Iterable[ActChoice]) -> tuple[Button, ...]:
         found.append(_chip(f"in the sector {query.sector}", carried(query, sector=None)))
     if query.since is not None:
         found.append(_chip(f"since {date_words(query.since)}", carried(query, since=None)))
+    if query.order == "newest":
+        found.append(_chip(NEWEST, carried(query, order=None), prefix="Remove the order "))
     return tuple(found)
 
 
-def _chip(text: str, params: tuple[Param, ...]) -> Button:
-    return Button(text=text, params=params, css="chip", hidden_prefix="Remove the filter ")
+def _chip(text: str, params: tuple[Param, ...], prefix: str = "Remove the filter ") -> Button:
+    return Button(text=text, params=params, css="chip", hidden_prefix=prefix)
 
 
 def refine_summary(query: PageQuery, acts: Iterable[ActChoice]) -> str:
-    """The filters in force, in words: `every act · any date`."""
+    """The filters and order in force, in words: `every act · any date · newest first`."""
     parts = [act_label(query, acts) or "every act"]
     if query.sector is not None:
         parts.append(query.sector)
     if query.kind == "changes":
         parts.append("any date" if query.since is None else f"since {date_words(query.since)}")
+    if query.order == "newest":
+        parts.append(NEWEST)
     return " · ".join(parts)
