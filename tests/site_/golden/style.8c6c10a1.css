@@ -967,13 +967,22 @@ form.searchbar .hint { font-size: var(--text-meta); color: var(--muted); }
   font-weight: 400;
 }
 .scope button[aria-pressed="true"] { font-weight: 600; border-bottom-color: var(--link); }
+/* The tabs and the filters share one row and its rule; an open panel wraps to the full width. */
+.controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0 var(--space-4);
+            max-width: 52rem; margin: 0 0 var(--space-3); border-bottom: 1px solid var(--rule); }
+.controls .scope { border-bottom: 0; margin: 0; }
+.controls form { margin: 0; }
 .refine { max-width: 52rem; margin: 0 0 var(--space-4); }
+.controls .refine { margin: 0 0 0 auto; }
+.controls .refine[open] { flex-basis: 100%; margin-left: 0; }
 /* The results sit close under the controls; other pages keep the shared rhythm. */
 .masthead--search { padding-bottom: var(--space-3); }
-.masthead--search .refine { margin-bottom: 0; }
-.masthead--search ~ h2 { margin-top: var(--space-3); }
-.refine > summary { min-height: 2.25rem; padding: .35rem .8rem; border: 1px solid var(--edge);
-                    border-radius: var(--radius); }
+.masthead--search .controls { margin-bottom: 0; }
+.masthead--search ~ h2 { margin-top: var(--space-3); font-size: var(--text-h3); }
+/* A quiet control set like the tabs beside it, so the two share a baseline. */
+.refine > summary { padding: .6rem 0; color: var(--link); cursor: pointer;
+                    font: 600 var(--text-meta)/1.4 var(--sans); }
+.refine > summary span { color: var(--muted); font-weight: 400; }
 .refine > .panel { padding: var(--space-3); }
 .refine form.stack { max-width: none; margin: 0; }
 .refine .actions { grid-column: 1 / -1; }
@@ -998,30 +1007,6 @@ form.searchbar .hint { font-size: var(--text-meta); color: var(--muted); }
 .chip::after { content: "\2715"; content: "\2715" / ""; font-size: .8em; }
 .scope button:focus-visible, .chip:focus-visible, .refine > summary:focus-visible
   { outline: 3px solid var(--link); outline-offset: 2px; }
-.hits { list-style: none; padding: 0; margin: 0 0 var(--space-4); max-width: 52rem; }
-.hit { padding: var(--space-3) 0; border-top: 1px solid var(--rule); }
-.hit > :last-child { margin-bottom: 0; }
-.hit .caption { flex-wrap: wrap; margin-bottom: var(--space-1); }
-.hit .caption .tag { margin-left: auto; }
-.caption--provision { --type: var(--type-provision); }
-.caption--change { --type: var(--type-version); }
-.caption--provision::before, .named--provision .caption::before
-  { width: .45rem; height: .9rem; border-radius: 1px; }
-.caption--change::before { border-radius: 50%; }
-.hit-head { margin: 0 0 var(--space-1); font-size: var(--text-h3); line-height: 1.3; }
-.hit-head .ttl, .named h2 .ttl { font-weight: 400; color: var(--fg); }
-.hit-head .ttl::before, .named h2 .ttl::before
-  { content: "\00b7\00a0"; content: "\00b7\00a0" / ""; }
-/* The law's own words, in the face the site keeps for them. */
-.excerpt { max-width: var(--measure); margin: var(--space-1) 0 var(--space-2);
-           font: 400 var(--text-legal)/1.55 var(--serif); }
-.hit .facts { margin: 0 0 var(--space-1); }
-.hit .links { display: flex; flex-wrap: wrap; gap: 0 var(--space-4); margin: 0;
-              font-size: var(--text-meta); }
-/* A match is said by its weight as well as its tint. */
-mark { background: var(--mark); color: var(--fg); font-weight: 600; }
-.twin { max-width: var(--measure); margin: var(--space-2) 0 0; padding-left: var(--space-4);
-        border-left: 2px solid var(--rule); font-size: var(--text-meta); }
 .named {
   --type: var(--muted);
   max-width: 52rem;
@@ -1039,13 +1024,12 @@ mark { background: var(--mark); color: var(--fg); font-weight: 600; }
 .named--missing .caption::before { display: none; }
 .named h2 { margin: 0 0 var(--space-2); font-size: var(--text-h3); line-height: 1.3; }
 .named > :last-child { margin-bottom: 0; }
-.doors.ways li > form { display: flex; flex-wrap: wrap; gap: var(--space-2);
+.named--provision .caption::before { width: .45rem; height: .9rem; border-radius: 1px; }
+.doors.ways .examples { display: flex; flex-wrap: wrap; gap: var(--space-2);
                         margin: var(--space-2) 0 0; }
+.doors.ways .examples form { margin: 0; }
 @media (min-width: 40rem) {
   .refine form.stack { grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
-}
-@media (min-width: 60rem) {
-  .hit .links { justify-content: flex-end; }
 }
 /* A phone stacks the button under the field, and every control is a full finger high. */
 @media (max-width: 40rem) {
@@ -1054,6 +1038,51 @@ mark { background: var(--mark); color: var(--fg); font-weight: 600; }
   .scope button, .refine > summary { min-height: 44px; }
   .chip { min-height: 2.75rem; }
 }
+.hits { list-style: none; padding: 0; margin: 0 0 var(--space-4); max-width: 52rem; }
+.hit { padding: var(--space-3) 0; border-top: 1px solid var(--rule); }
+.hit > :last-child { margin-bottom: 0; }
+.hit .caption { flex-wrap: wrap; margin-bottom: var(--space-1); }
+.hit .caption .tag { margin-left: auto; }
+/* The caption's word is the act's name, so its colour and shape are the act's. */
+.caption--act { --type: var(--type-act); }
+.caption--act::before { border-radius: 1px; }
+.hit-head { margin: 0 0 var(--space-1); font-size: var(--text-h3); line-height: 1.3; }
+.hit-head .ttl, .named h2 .ttl { font-weight: 400; color: var(--fg); }
+.hit-head .ttl::before, .named h2 .ttl::before
+  { content: "\00b7\00a0"; content: "\00b7\00a0" / ""; }
+/* The law's own words, in the face the site keeps for them. */
+.excerpt { max-width: var(--measure); margin: var(--space-1) 0 var(--space-2);
+           font: 400 var(--text-legal)/1.55 var(--serif); }
+/* The declarations of `.diff ins` and `.diff del`, repeated rather than shared: `evidence`
+   comes later in the cascade, and a row's redline must not wait on the evidence module. */
+.excerpt--redline ins, .excerpt--redline del
+  { padding: 0 .1em; border-radius: 2px; color: var(--fg); }
+.excerpt--redline ins { background: var(--ins); text-decoration: underline;
+                        text-underline-offset: .2em; text-decoration-thickness: 1px; }
+.excerpt--redline del { background: var(--del); text-decoration: line-through;
+                        text-decoration-thickness: 1px; }
+/* One line of facts and links, in reading order: nothing is pushed to the far edge. */
+.hit .meta { margin: 0; font-size: var(--text-meta); line-height: 1.55; color: var(--muted); }
+.hit .facts { margin: var(--space-1) 0 0; }
+/* A small cousin of the act page's rail: discs on a hairline, the newest drawn larger so the
+   strip ends where the history does. Scoped to `.hit` to undo the account pages' `.strip`. */
+.hit .strip {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: .35rem;
+  margin: 0 var(--space-2) 0 0;
+  padding: 0;
+  vertical-align: -.05em;
+  background: linear-gradient(var(--rule), var(--rule)) center / 100% 1px no-repeat;
+}
+.hit .strip > span { flex: none; width: .45rem; height: .45rem; border-radius: 50%;
+                     background: var(--type-version); }
+.hit .strip > span:last-child { width: .6rem; height: .6rem; }
+/* A match is said by its weight as well as its tint. */
+mark { background: var(--mark); color: var(--fg); font-weight: 600; }
+.twin, .also { max-width: var(--measure); margin: var(--space-2) 0 0; padding-left: var(--space-4);
+               border-left: 2px solid var(--rule); font-size: var(--text-meta); }
 /* An official title or heading, in the law's own words: the serif, one step down. */
 .official {
   margin: 0 0 var(--space-3);
@@ -1822,6 +1851,8 @@ ol.how strong { font-weight: 600; }
   /* Navigation, like the header's: a permalink, a pinned line and a way back to the top or to
      the index of a sheet of paper are all instructions a printed page cannot carry out. */
   .permalink, .backtop, .context, .to-index, .pager, .tags-help, .define { display: none; }
+  /* A search row's history strip is drawn from tints; its dates are written beside it. */
+  .hit .strip { display: none; }
   /* A row cannot be opened on paper either, so the gathered ones print whole, for the reason
      both indexes do. Named with the same two classes the screen rule uses, since a shorter
      selector would not outrank it. */
@@ -1856,7 +1887,7 @@ ol.how strong { font-weight: 600; }
    rail's nodes are drawn as rings the system palette keeps, the newest still filled. */
 @media (forced-colors: active) {
   .tag, .elided, .disclaimer, .touched, .sidebar, .diff, .verbatim, #search input,
-  form.searchbar input[type="search"], .named, .chip, .refine > summary, .hit
+  form.searchbar input[type="search"], .named, .chip, .hit
     { border-color: CanvasText; }
   .tag--differ-kind, .differ-kind .differ { border-width: 2px; }
   .differ-kind .differ { border-left-width: 3px; border-left-color: CanvasText; }
@@ -1865,8 +1896,8 @@ ol.how strong { font-weight: 600; }
   }
   .event:first-of-type::before, .chg.step:first-of-type::before
     { background: CanvasText; }
-  .diff ins { text-decoration: underline; }
-  .diff del { text-decoration: line-through; }
+  .diff ins, .excerpt--redline ins { text-decoration: underline; }
+  .diff del, .excerpt--redline del { text-decoration: line-through; }
   /* The caption's shape is a fill, so it is drawn as a ring the system palette keeps. */
   .caption::before, .context p::before
     { background: Canvas; border-color: CanvasText; forced-color-adjust: none; }
@@ -1886,6 +1917,10 @@ ol.how strong { font-weight: 600; }
   .scope button { border-bottom-color: Canvas; }
   .scope button[aria-pressed="true"] { border-bottom-color: CanvasText; }
   mark { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  /* A row's history strip as the rail draws its nodes: rings, the newest filled. */
+  .hit .strip > span
+    { background: Canvas; border: 1px solid CanvasText; forced-color-adjust: none; }
+  .hit .strip > span:last-child { background: CanvasText; }
   header.bar .account, .panel, .banner, .choice, .danger-zone, .state-on, .state-off, textarea
     { border-color: CanvasText; }
   /* An entry table's grid and its differing cells, and the marks inside them. */

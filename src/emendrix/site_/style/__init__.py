@@ -18,9 +18,11 @@ section), `tags` (the adjectives a version and a change carry, one look per kind
 renders into the account shell), `account` (the account service's pages: header identity, tabs,
 panels, the list switcher and banners), `account_pages` (their bodies: settings sections, cards,
 watched acts, rows and first steps), `search` (the search page a search service renders into the
-same shell: its box, scope, filters, answer card and result rows), `timeline` (the act, version
-and amending-act pages as documents: header lines, the two columns and the sidebar, the rail,
-the version card, the version masthead, the act's dates list and the pager), `change` (one
+same shell: its box, controls, filters, answer card and example searches), `search_rows` (that
+page's result rows: the act caption, the redline excerpt, the meta line and its history strip),
+`timeline` (the act, version and amending-act pages as documents: header lines, the two
+columns and the sidebar, the rail, the version card, the version masthead, the act's dates list
+and the pager), `change` (one
 change as a statement: its heading, facts line, the note where its sources differ, the model's
 register and the citations), `evidence` (the text it quotes: the touched index, the gathered
 rows with no text, the diff and verbatim blocks, tables), `entries` (a change's table entries,
@@ -83,6 +85,7 @@ from emendrix.site_.style.identity import IDENTITY
 from emendrix.site_.style.media import MEDIA
 from emendrix.site_.style.pages import PAGES
 from emendrix.site_.style.search import SEARCH
+from emendrix.site_.style.search_rows import SEARCH_ROWS
 from emendrix.site_.style.tags import TAGS
 from emendrix.site_.style.timeline import TIMELINE
 from emendrix.site_.style.tokens import TOKENS
@@ -100,6 +103,7 @@ STYLE: Final = (
     + ACCOUNT
     + ACCOUNT_PAGES
     + SEARCH
+    + SEARCH_ROWS
     + TIMELINE
     + CHANGE
     + EVIDENCE

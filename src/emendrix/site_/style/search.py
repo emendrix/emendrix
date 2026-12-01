@@ -1,11 +1,12 @@
-"""The search page: its box, its scope and filters, the answer card and the result rows.
+"""The search page: its box, its controls and filters, the answer card and the ways in.
 
-After `account_pages` in the cascade and relied on by nothing before it. A rule here may rely on
-`forms` (fields, `button`, `.secondary`, `form.stack`), `tags`, `identity` (`.masthead`,
-`.caption`) and `pages` (`.doors`). The page is rendered by a search service into the account
-shell, which links this sheet and nothing else, so every look that page has is defined here and
-the service carries no CSS of its own. Its pages run no script, so every interaction is a form
-submission, a `<details>` or a `:has()` selector, and nothing here waits on one.
+After `account_pages` in the cascade and relied on by nothing before it; the result rows follow
+it in `search_rows`. A rule here may rely on `forms` (fields, `button`, `.secondary`,
+`form.stack`), `tags`, `identity` (`.masthead`, `.caption`) and `pages` (`.doors`). The page is
+rendered by a search service into the account shell, which links this sheet and nothing else, so
+every look that page has is defined here and the service carries no CSS of its own. Its pages
+run no script, so every interaction is a form submission, a `<details>` or a `:has()` selector,
+and nothing here waits on one.
 
 The class names are a contract with the service's templates, listed by name in the style tests so
 a rename fails there first. The markup they are written against:
@@ -13,29 +14,27 @@ a rename fails there first. The markup they are written against:
 - **The box** is `form.searchbar` holding its label, the `input[type="search"]`, the submit
   button and a `.hint` paragraph, all as direct children: the field and the button share the
   first row, and anything else takes a row of its own.
-- **The scope** is `.scope` holding one `<button>` per scope, the current one
-  `aria-pressed="true"`; it is told by weight and an underline, never by colour alone.
-- **The filters** are `details.refine`, whose `summary` names the current filters, holding a
-  `.panel` with a `form.stack` whose buttons sit in an `.actions` row. Applied filters repeat as
+- **The controls** are one `.controls` row under one rule, holding a form whose `.scope` holds
+  one `<button>` per scope, the current one `aria-pressed="true"` and told by weight and an
+  underline, never by colour alone, then the filters.
+- **The filters** are `details.refine`, whose `summary` says "Filters" and names the current
+  ones in a `span`, holding a `.panel` with a `form.stack` whose buttons sit in an `.actions`
+  row. Closed, the summary is a quiet text control at the row's end; open, the details takes the
+  whole width under the tabs, so the panel never covers the results. Applied filters repeat as
   `.chips`, each `.chip` a submit button whose words say what it removes.
-- **The results** are `ol.hits` of `li.hit`, each a `.caption` (`.caption--provision` or
-  `.caption--change`, which pick the page type's colour and shape), an `h3.hit-head` whose link
-  holds the label and a `.ttl`, a serif `p.excerpt` of the law's own words with `<mark>` on the
-  matched terms, a `.facts` line and a `.links` line. A textually similar unit grouped under a
-  row is a `.twin` line.
 - **The answer card** is `.named` with a variant, `.named--provision`, `.named--act`,
-  `.named--substance` or `.named--missing`, holding the same caption, heading, excerpt and facts
+  `.named--substance` or `.named--missing`, holding a caption, a heading, an excerpt and facts
   and an `.actions` row.
-- **The ways in**, when there is no query, are `.doors.ways`, each door a one-line form.
+- **The example searches**, when there is no query, are `.doors.ways`, each door holding an
+  `.examples` row of one-line forms that wraps.
 
 The header's own box is hidden on this page by `:has()`, the one place the sheet hides
-`#search`, because a page that shows two search boxes asks a reader which one is the search. A
-`<mark>` keeps its meaning without its tint by its weight, and under forced colours it is drawn
-in the system's highlight pair. No colour is new: the masthead takes the index look and the
-captions take the page types' own tokens. The first heading after the search masthead sits close
-under the Refine control: the control keeps no margin, the masthead pads its foot by
-`--space-3` and that heading's top margin shrinks to `--space-3`, so the masthead's own
-`--space-4` margin decides the gap: 16px + 24px = 40px at every width.
+`#search`, because a page that shows two search boxes asks a reader which one is the search. No
+colour is new: the masthead takes the index look. The first heading after the search masthead
+sits close under the controls, at the size of a row's heading so the results are what the eye
+lands on: the controls keep no margin, the masthead pads its foot by `--space-3` and that
+heading's top margin shrinks to `--space-3`, so the masthead's own `--space-4` margin decides the
+gap: 16px + 24px = 40px at every width.
 
 This text is minted, not escaped, like every module of the package.
 """
@@ -83,13 +82,22 @@ form.searchbar .hint { font-size: var(--text-meta); color: var(--muted); }
   font-weight: 400;
 }
 .scope button[aria-pressed="true"] { font-weight: 600; border-bottom-color: var(--link); }
+/* The tabs and the filters share one row and its rule; an open panel wraps to the full width. */
+.controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0 var(--space-4);
+            max-width: 52rem; margin: 0 0 var(--space-3); border-bottom: 1px solid var(--rule); }
+.controls .scope { border-bottom: 0; margin: 0; }
+.controls form { margin: 0; }
 .refine { max-width: 52rem; margin: 0 0 var(--space-4); }
+.controls .refine { margin: 0 0 0 auto; }
+.controls .refine[open] { flex-basis: 100%; margin-left: 0; }
 /* The results sit close under the controls; other pages keep the shared rhythm. */
 .masthead--search { padding-bottom: var(--space-3); }
-.masthead--search .refine { margin-bottom: 0; }
-.masthead--search ~ h2 { margin-top: var(--space-3); }
-.refine > summary { min-height: 2.25rem; padding: .35rem .8rem; border: 1px solid var(--edge);
-                    border-radius: var(--radius); }
+.masthead--search .controls { margin-bottom: 0; }
+.masthead--search ~ h2 { margin-top: var(--space-3); font-size: var(--text-h3); }
+/* A quiet control set like the tabs beside it, so the two share a baseline. */
+.refine > summary { padding: .6rem 0; color: var(--link); cursor: pointer;
+                    font: 600 var(--text-meta)/1.4 var(--sans); }
+.refine > summary span { color: var(--muted); font-weight: 400; }
 .refine > .panel { padding: var(--space-3); }
 .refine form.stack { max-width: none; margin: 0; }
 .refine .actions { grid-column: 1 / -1; }
@@ -114,30 +122,6 @@ form.searchbar .hint { font-size: var(--text-meta); color: var(--muted); }
 .chip::after { content: "\\2715"; content: "\\2715" / ""; font-size: .8em; }
 .scope button:focus-visible, .chip:focus-visible, .refine > summary:focus-visible
   { outline: 3px solid var(--link); outline-offset: 2px; }
-.hits { list-style: none; padding: 0; margin: 0 0 var(--space-4); max-width: 52rem; }
-.hit { padding: var(--space-3) 0; border-top: 1px solid var(--rule); }
-.hit > :last-child { margin-bottom: 0; }
-.hit .caption { flex-wrap: wrap; margin-bottom: var(--space-1); }
-.hit .caption .tag { margin-left: auto; }
-.caption--provision { --type: var(--type-provision); }
-.caption--change { --type: var(--type-version); }
-.caption--provision::before, .named--provision .caption::before
-  { width: .45rem; height: .9rem; border-radius: 1px; }
-.caption--change::before { border-radius: 50%; }
-.hit-head { margin: 0 0 var(--space-1); font-size: var(--text-h3); line-height: 1.3; }
-.hit-head .ttl, .named h2 .ttl { font-weight: 400; color: var(--fg); }
-.hit-head .ttl::before, .named h2 .ttl::before
-  { content: "\\00b7\\00a0"; content: "\\00b7\\00a0" / ""; }
-/* The law's own words, in the face the site keeps for them. */
-.excerpt { max-width: var(--measure); margin: var(--space-1) 0 var(--space-2);
-           font: 400 var(--text-legal)/1.55 var(--serif); }
-.hit .facts { margin: 0 0 var(--space-1); }
-.hit .links { display: flex; flex-wrap: wrap; gap: 0 var(--space-4); margin: 0;
-              font-size: var(--text-meta); }
-/* A match is said by its weight as well as its tint. */
-mark { background: var(--mark); color: var(--fg); font-weight: 600; }
-.twin { max-width: var(--measure); margin: var(--space-2) 0 0; padding-left: var(--space-4);
-        border-left: 2px solid var(--rule); font-size: var(--text-meta); }
 .named {
   --type: var(--muted);
   max-width: 52rem;
@@ -155,13 +139,12 @@ mark { background: var(--mark); color: var(--fg); font-weight: 600; }
 .named--missing .caption::before { display: none; }
 .named h2 { margin: 0 0 var(--space-2); font-size: var(--text-h3); line-height: 1.3; }
 .named > :last-child { margin-bottom: 0; }
-.doors.ways li > form { display: flex; flex-wrap: wrap; gap: var(--space-2);
+.named--provision .caption::before { width: .45rem; height: .9rem; border-radius: 1px; }
+.doors.ways .examples { display: flex; flex-wrap: wrap; gap: var(--space-2);
                         margin: var(--space-2) 0 0; }
+.doors.ways .examples form { margin: 0; }
 @media (min-width: 40rem) {
   .refine form.stack { grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); }
-}
-@media (min-width: 60rem) {
-  .hit .links { justify-content: flex-end; }
 }
 /* A phone stacks the button under the field, and every control is a full finger high. */
 @media (max-width: 40rem) {

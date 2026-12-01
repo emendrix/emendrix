@@ -35,6 +35,7 @@ from emendrix.site_.style.account_pages import ACCOUNT_PAGES
 from emendrix.site_.style.base import BASE
 from emendrix.site_.style.pages import PAGES
 from emendrix.site_.style.search import SEARCH
+from emendrix.site_.style.search_rows import SEARCH_ROWS
 
 _DARK = "@media (prefers-color-scheme: dark)"
 """Where the light palette stops and the override begins. Both blocks name the same tokens."""
@@ -352,7 +353,8 @@ def test_the_modules_are_concatenated_in_cascade_order() -> None:
     assert STYLE.index("form.stack") < STYLE.index("header.bar .account {")
     assert STYLE.index("header.bar .account {") < STYLE.index(".act-group {")
     assert STYLE.index(".act-group {") < STYLE.index("form.searchbar {")
-    assert STYLE.index("form.searchbar {") < STYLE.index(".timeline")
+    assert STYLE.index("form.searchbar {") < STYLE.index(".hits {")
+    assert STYLE.index(".hits {") < STYLE.index(".timeline")
     assert STYLE.index(".timeline") < STYLE.index(".chg {")
     assert STYLE.index(".chg {") < STYLE.index("@media print")
     assert STYLE.index("@media print") < STYLE.index(_FORCED)
@@ -732,9 +734,13 @@ _ACCOUNT_CLASSES: tuple[str, ...] = (
     ".hits",
     ".hit",
     ".hit-head",
-    ".caption--provision",
-    ".caption--change",
+    ".caption--act",
     ".excerpt",
+    ".excerpt--redline",
+    ".meta",
+    ".also",
+    ".controls",
+    ".examples",
     ".named",
     ".named--provision",
     ".named--act",
@@ -750,7 +756,9 @@ _ACCOUNT_CLASSES: tuple[str, ...] = (
     'input[type="date"]',
 )
 """The classes an account or search service's templates are written against, by the names they
-use. The search page's joined on 2026-11-29, with the element rules its filters need."""
+use. The search page's joined on 2026-11-29, with the element rules its filters need, and its
+rows' act caption, redline, meta line and controls row on 2026-12-01. A row's history strip is
+`.strip`, already listed for the account pages, and is styled only under `.hit`."""
 
 _SELECTOR = re.compile(r"(?:^|[{};])\s*([^{};@]+?)\s*\{", re.MULTILINE)
 
@@ -874,9 +882,10 @@ def test_the_search_box_lifts_the_stacked_forms_cap_and_stacks_on_a_phone() -> N
     assert "form.searchbar button { width: 100%; }" in phone
 
 
-def test_the_first_heading_after_the_search_masthead_sits_close_under_the_refine_control() -> None:
-    """The control keeps no margin, the masthead pads its foot by `--space-3` and the heading's
-    top margin shrinks to `--space-3`, so the masthead's `--space-4` margin decides the gap.
+def test_the_first_heading_after_the_search_masthead_sits_close_under_the_controls() -> None:
+    """The controls keep no margin, the masthead pads its foot by `--space-3` and the heading's
+    top margin shrinks to `--space-3`, so the masthead's `--space-4` margin decides the gap. The
+    heading is set at a row heading's size, so the results, not their count, hold the eye.
 
     Every rule is scoped to the search masthead, so no other page's rhythm moves, and the
     padding rule comes after the phone's masthead padding in the cascade, so it holds at every
@@ -885,8 +894,10 @@ def test_the_first_heading_after_the_search_masthead_sits_close_under_the_refine
     rules = " ".join(STYLE.split())
     padding = ".masthead--search { padding-bottom: var(--space-3); }"
     assert padding in rules
-    assert ".masthead--search .refine { margin-bottom: 0; }" in rules
-    assert ".masthead--search ~ h2 { margin-top: var(--space-3); }" in rules
+    assert ".masthead--search .controls { margin-bottom: 0; }" in rules
+    assert (
+        ".masthead--search ~ h2 { margin-top: var(--space-3); font-size: var(--text-h3); }" in rules
+    )
     assert rules.index(".masthead { padding: var(--space-3) 0 var(--space-4); }") < rules.index(
         padding
     )
@@ -904,12 +915,70 @@ def test_forced_colours_keep_every_search_boundary_and_the_current_scope() -> No
         'form.searchbar input[type="search"]',
         ".named",
         ".chip",
-        ".refine > summary",
         ".hit",
     ):
         assert selector in boundaries, selector
     assert ".scope button { border-bottom-color: Canvas; }" in forced
     assert '.scope button[aria-pressed="true"] { border-bottom-color: CanvasText; }' in forced
+
+
+def test_a_redline_mark_in_a_search_row_says_which_it_is_without_its_tint() -> None:
+    """A row's `del` and `ins` are drawn as the diff's are: struck and underlined on screen,
+    which paper keeps, and again under forced colours, where the tints vanish."""
+    screen, printed = _print_block()
+    marks = dict(_rules(screen))
+    assert "text-decoration: underline" in marks[".excerpt--redline ins"]
+    assert "line-through" in marks[".excerpt--redline del"]
+    assert "background: var(--ins)" in marks[".excerpt--redline ins"]
+    assert "background: var(--del)" in marks[".excerpt--redline del"]
+    assert ".excerpt--redline" not in printed
+    _, _, forced = STYLE.partition(_FORCED)
+    assert ".diff ins, .excerpt--redline ins { text-decoration: underline; }" in forced
+    assert ".diff del, .excerpt--redline del { text-decoration: line-through; }" in forced
+
+
+def test_a_row_caption_is_the_acts_and_the_page_type_captions_are_gone() -> None:
+    """A row's caption names an act, so it takes the act's colour and square; the named card
+    keeps its provision bar."""
+    rules = dict(_rules(SEARCH_ROWS))
+    assert "--type: var(--type-act);" in rules[".caption--act"]
+    assert "border-radius: 1px;" in rules[".caption--act::before"]
+    assert ".caption--provision" not in STYLE and ".caption--change" not in STYLE
+    assert ".named--provision .caption::before" in SEARCH
+
+
+def test_a_rows_meta_line_reads_left_to_right() -> None:
+    """Facts then links, in reading order: no rule in either search module floats them."""
+    for selector, body in _rules(SEARCH + SEARCH_ROWS):
+        assert not ("justify-content: flex-end" in body and ".meta" in selector), selector
+    assert ".links" not in SEARCH + SEARCH_ROWS
+
+
+def test_the_history_strip_is_decorative_on_paper_and_a_ring_under_forced_colours() -> None:
+    """The dates are written beside the strip, so paper drops it; forced colours draw its discs
+    as the rail draws its nodes. Every rule is scoped to `.hit`, since the account pages' summary
+    row is also `.strip`."""
+    _, printed = _print_block()
+    assert ".hit .strip { display: none; }" in printed
+    _, _, forced = STYLE.partition(_FORCED)
+    disc = forced.split(".hit .strip > span\n")[1].split("}")[0]
+    assert "border: 1px solid CanvasText;" in disc and "forced-color-adjust: none;" in disc
+    assert ".hit .strip > span:last-child { background: CanvasText; }" in forced
+    for selector, _ in _rules(SEARCH_ROWS):
+        for part in selector.split(","):
+            if ".strip" in part:
+                assert part.strip().startswith(".hit .strip"), part
+
+
+def test_the_controls_share_one_rule_and_open_filters_take_the_full_width() -> None:
+    """One bottom rule under the tabs and the filters, the summary at the row's end, and an open
+    panel on its own full-width row, so it never covers the results."""
+    rules = dict(_rules(SEARCH))
+    assert "border-bottom: 1px solid var(--rule);" in rules[".controls"]
+    assert "border-bottom: 0;" in rules[".controls .scope"]
+    assert "margin: 0 0 0 auto;" in rules[".controls .refine"]
+    assert "flex-basis: 100%;" in rules[".controls .refine[open]"]
+    assert "border:" not in rules[".refine > summary"]
 
 
 # ------------------------------------------------------------------ connect your AI

@@ -1325,4 +1325,17 @@ section whose number extends its parent's, `4.5` under `4`, now stands for both,
 of the labels in its list of paired units, all on one line. **No `id=` moved or went**, no
 `<title>` or description moved, the stylesheet and the script did not move, `_LARGEST_PAGE`
 did not, and no measured figure moved. Every other file in the tree is byte-identical.
+
+Read again on 2026-12-01, a second time that day, when the search page's sheet took the rows
+the redesigned page renders: an act-coloured caption, a redline excerpt drawn as the site's
+diff draws one, one left-aligned meta line with a small history strip, the grouped `.also`
+line, the scope tabs and the filters on one row, a smaller results heading and the example
+searches' wrapping row. The result rows moved into their own module, `style/search_rows.py`,
+concatenated after `style/search.py`. No page in the tree renders the search page, so every one
+of the 95 HTML files moved by its stylesheet link and by nothing else, at no change of size,
+the fingerprint keeping its length. The stylesheet moved from `style.7bdfae58.css` to
+`style.8c6c10a1.css`, from 95 817 to 98 122 bytes. **No `id=` moved or went**, no `<title>` or
+description moved, the script did not move, `_LARGEST_PAGE` did not, and no measured figure
+moved. Every feed, every sitemap, `robots.txt`, both search files, `llms.txt`, the catalogue,
+the substance files, the schemas, the fonts, `icon.svg` and `og.png` are byte-identical.
 """

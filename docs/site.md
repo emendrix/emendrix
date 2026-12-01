@@ -1275,19 +1275,29 @@ hand a crawler a search URL. The stylesheet styles a search field inside a `form
 the not-found page's form and the service's search page share; the header's field keeps its own
 `#search` rules.
 
-The search page's own components live in the same sheet, in `style/search.py`, because a search
-service carries no CSS of its own and renders into the account shell, which links this sheet and
-nothing else: the box (`form.searchbar`), the scope buttons (`.scope`), the filters
-(`details.refine`) and their removable `.chips`, the answer card (`.named` and its variants), the
-result rows (`ol.hits` of `li.hit`, with a serif `.excerpt` and `<mark>` on the matched terms,
-set in the semibold so a match never rests on its tint), the `.twin` line and the empty-state
-`.doors.ways`. A page whose masthead is `.masthead--search` hides the header's box by `:has()`,
-the only screen rule that hides `#search`, so a page never shows two search boxes; every other
-page keeps it. The first heading after that masthead, a sibling of it, sits close under the
-filters: the Refine control keeps no bottom margin, the masthead pads its foot by `--space-3`
-and the heading's top margin is `--space-3`, so the gap is 40px at every width, and no other
-page's spacing moves. The class names are listed in `tests/site_/test_style.py`, so a rename
-fails there.
+The search page's own components live in the same sheet, in `style/search.py` and
+`style/search_rows.py`, because a search service carries no CSS of its own and renders into the
+account shell, which links this sheet and nothing else. `style/search.py` holds the box
+(`form.searchbar`), the `.controls` row where the scope buttons (`.scope`) and the filters
+(`details.refine`, a quiet "Filters" control at the row's end whose open panel takes the full
+width below the tabs) share one rule, the removable `.chips`, the answer card (`.named` and its
+variants) and the example searches (`.doors.ways`, each kind an `.examples` row of one-line
+forms). `style/search_rows.py` holds the result rows (`ol.hits` of `li.hit`), with a serif
+`.excerpt` and `<mark>` on the matched terms, set in the semibold so a match never rests on its
+tint. A row's caption is `.caption--act`, the act's name in the act's colour and square, as the
+home page's version cards draw it. A change row's excerpt is `.excerpt--redline`, whose `del` and
+`ins` are struck through and underlined on their tints exactly as the site's diff draws them,
+under forced colours too. A provision row's `.meta` line opens with a decorative `.strip`, one
+`--type-version` disc per version that changed the unit on a `--rule` hairline, the newest
+larger, dropped on paper and drawn as rings under forced colours, with the dates in words beside
+it. Each row's `.meta` line holds its facts and links left-aligned, and the `.also` and `.twin`
+lines sit under it. A page whose masthead is `.masthead--search` hides the header's box by
+`:has()`, the only screen rule that hides `#search`, so a page never shows two search boxes;
+every other page keeps it. The first heading after that masthead, a sibling of it, is set at a
+row heading's size and sits close under the controls: the controls keep no bottom margin, the
+masthead pads its foot by `--space-3` and the heading's top margin is `--space-3`, so the gap is
+40px at every width, and no other page's spacing moves. The class names are listed in
+`tests/site_/test_style.py`, so a rename fails there.
 
 ## `--comparison-cache`: the one flag that changes speed and not output
 

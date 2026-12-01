@@ -43,6 +43,8 @@ MEDIA: Final = """\
   /* Navigation, like the header's: a permalink, a pinned line and a way back to the top or to
      the index of a sheet of paper are all instructions a printed page cannot carry out. */
   .permalink, .backtop, .context, .to-index, .pager, .tags-help, .define { display: none; }
+  /* A search row's history strip is drawn from tints; its dates are written beside it. */
+  .hit .strip { display: none; }
   /* A row cannot be opened on paper either, so the gathered ones print whole, for the reason
      both indexes do. Named with the same two classes the screen rule uses, since a shorter
      selector would not outrank it. */
@@ -77,7 +79,7 @@ MEDIA: Final = """\
    rail's nodes are drawn as rings the system palette keeps, the newest still filled. */
 @media (forced-colors: active) {
   .tag, .elided, .disclaimer, .touched, .sidebar, .diff, .verbatim, #search input,
-  form.searchbar input[type="search"], .named, .chip, .refine > summary, .hit
+  form.searchbar input[type="search"], .named, .chip, .hit
     { border-color: CanvasText; }
   .tag--differ-kind, .differ-kind .differ { border-width: 2px; }
   .differ-kind .differ { border-left-width: 3px; border-left-color: CanvasText; }
@@ -86,8 +88,8 @@ MEDIA: Final = """\
   }
   .event:first-of-type::before, .chg.step:first-of-type::before
     { background: CanvasText; }
-  .diff ins { text-decoration: underline; }
-  .diff del { text-decoration: line-through; }
+  .diff ins, .excerpt--redline ins { text-decoration: underline; }
+  .diff del, .excerpt--redline del { text-decoration: line-through; }
   /* The caption's shape is a fill, so it is drawn as a ring the system palette keeps. */
   .caption::before, .context p::before
     { background: Canvas; border-color: CanvasText; forced-color-adjust: none; }
@@ -107,6 +109,10 @@ MEDIA: Final = """\
   .scope button { border-bottom-color: Canvas; }
   .scope button[aria-pressed="true"] { border-bottom-color: CanvasText; }
   mark { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  /* A row's history strip as the rail draws its nodes: rings, the newest filled. */
+  .hit .strip > span
+    { background: Canvas; border: 1px solid CanvasText; forced-color-adjust: none; }
+  .hit .strip > span:last-child { background: CanvasText; }
   header.bar .account, .panel, .banner, .choice, .danger-zone, .state-on, .state-off, textarea
     { border-color: CanvasText; }
   /* An entry table's grid and its differing cells, and the marks inside them. */
