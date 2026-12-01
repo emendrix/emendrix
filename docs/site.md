@@ -1067,8 +1067,10 @@ masthead holds to one 52rem column, so their right edges line up. The rules it i
   carries a 2px edge in the link colour and a drawn check, so its state is told by shape as well
   as colour, and the chosen panel becomes one bordered surface with a heavier top edge in the
   link colour, joined to the tiles above it. The box is keyed to the roles the script sets, so
-  without the script the six stacked panels stay unboxed. Every box whose value is the address
-  keeps its copy button at its right on a phone; a longer value puts the button above its text.
+  without the script the six stacked panels stay unboxed. On a phone the address line, and any
+  box of the address that does not sit under a numbered step, keeps its copy button at its
+  right; a longer value, or the address indented under a step where it would wrap beside the
+  button, puts the button above its text.
 
 The disclaimer is the footer's, as on every page; the scope section ends with one plain
 sentence saying an AI's answer is its own reading of machine-computed records and not legal

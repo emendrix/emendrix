@@ -171,6 +171,7 @@ ol.how > li::before {
 ol.how > li:not(:last-child)::after { content: ""; position: absolute; left: .85rem; top: 2rem;
                                       bottom: .3rem; border-left: 1px solid var(--rule); }
 ol.how strong { font-weight: 600; }
+ol.how > li > .install:last-child { margin-bottom: 0; }
 .checked, .scope-note { max-width: 52rem; }
 .checked { margin: 0; font-size: var(--text-label); color: var(--muted); }
 .button--big { display: inline-flex; align-items: center; gap: .5rem; padding: .7rem 1.25rem;
@@ -227,7 +228,9 @@ ol.how strong { font-weight: 600; }
   .picker a { min-height: 44px; }
   .asks, .scope2 { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
   .verify .ask-q { display: block; width: 100%; }
-  .cx-help summary { display: flex; align-items: center; min-height: 44px; }
+  /* A list item, not a flex box: only a list item keeps the disclosure triangle. */
+  .cx-help summary { display: list-item; box-sizing: border-box; min-height: 44px;
+                     padding-block: .7rem; }
   .install pre { padding-right: .9rem; padding-top: 3.4rem; }
   .install--line pre { padding-top: .7rem; padding-right: 6.5rem; }
   .copy { min-height: 44px; min-width: 44px; justify-content: center; }

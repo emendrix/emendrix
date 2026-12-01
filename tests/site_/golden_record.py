@@ -1376,4 +1376,18 @@ stylesheet link and by nothing else, at no change of size. **One `id=` is new, `
 `asks-changed`, `asks-one`, `receives` and every other id are unchanged and none went. No
 `<title>` or description moved, the script did not move, `_LARGEST_PAGE` did not, and no measured
 figure moved.
+
+Read again on 2026-12-01, a sixth time that day, when `/connect/` was read in a browser at desktop
+and phone widths and three things it showed were corrected. The endpoint boxes under the ChatGPT
+and Claude panels' numbered steps lost `install--line`, because at 360 and 390px the step's indent
+left the address too little room beside its button and it broke mid-word; the hero's line and the
+"Other" panel's unindented box keep it. The help summary's phone rule became a list item with the
+same 44px height, because the flex box it was drew no disclosure triangle and the label read as a
+link. A box that ends a step now leaves the step's own padding as the only space below it.
+`connect/index.html` moved from 14 514 to 14 486 bytes over those two lines and its stylesheet
+link. The stylesheet moved from `style.a46dd1ba.css` to `style.dc9b89fb.css`, from 99 950 to
+100 142 bytes. Every other one of the 95 HTML files moved by its stylesheet link and by nothing
+else, at no change of size.
+**No `id=` is new or gone**, no `<title>` or description moved, the script did not move,
+`_LARGEST_PAGE` did not, and no measured figure moved.
 """

@@ -101,7 +101,9 @@ def _step(step: Step, values: dict[ValueKey, str], *, item: bool) -> Html:
             f"{GLYPH}Add to Cursor</a>"
         )
         text = Html(f"{button}<br>{text}")
-    box = _install(values[step.value], line=step.value == "endpoint") if step.value else Html("")
+    # Indented under a numbered step, even the endpoint wraps beside a button on a phone.
+    line = step.value == "endpoint" and not item
+    box = _install(values[step.value], line=line) if step.value else Html("")
     return Html(f"<li>{text}{box}</li>" if item else f"<p>{text}</p>{box}")
 
 

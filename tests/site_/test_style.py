@@ -1100,7 +1100,18 @@ def test_the_help_summary_is_a_phone_touch_target_with_a_focus_ring() -> None:
         for b in _connect_rules(".cx-help summary:focus-visible")
     )
     phone = STYLE.split("@media (max-width: 40rem) {")
-    assert any(
-        ".cx-help summary { display: flex; align-items: center; min-height: 44px; }" in p
+    rules = [
+        " ".join(body.split())
         for p in phone[1:]
-    )
+        for sel, body in _rules(p.split("\n}")[0])
+        if sel == ".cx-help summary"
+    ]
+    assert any("min-height: 44px;" in r and "box-sizing: border-box;" in r for r in rules)
+    # A flex or grid summary drops the disclosure triangle, and the label then reads as a link.
+    assert all("display: list-item;" in r for r in rules), rules
+
+
+def test_a_box_ending_a_step_adds_no_space_of_its_own() -> None:
+    """The step's own padding already parts it from the next, as after a step of plain text."""
+    (body,) = _connect_rules("ol.how > li > .install:last-child")
+    assert "margin-bottom: 0;" in body

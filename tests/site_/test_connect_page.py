@@ -102,13 +102,20 @@ def test_the_address_line_copies_the_endpoint(page: str) -> None:
     assert '<span class="endpoint-note">Read-only. No account, no key.</span>' in line
 
 
-def test_every_endpoint_box_is_a_line_box_and_no_other_is(page: str) -> None:
-    boxes = re.findall(r'<div class="(install[^"]*)"><pre><code data-copy>(.*?)</code>', page, re.S)
-    assert len(boxes) > 4
-    for kind, value in boxes:
-        is_endpoint = html.unescape(value) == ENDPOINT
-        assert (kind == "install install--line") == is_endpoint, (kind, value)
-    assert sum(html.unescape(value) == ENDPOINT for _, value in boxes) == 4
+def test_only_an_endpoint_box_outside_a_numbered_step_is_a_line_box(page: str) -> None:
+    """Under a step the indent leaves a phone too little room for the address beside its button,
+    so there the button goes above it rather than the address breaking mid-word."""
+    box = re.compile(r'<div class="(install[^"]*)"><pre><code data-copy>(.*?)</code>', re.S)
+    kinds = []
+    for found in box.finditer(page):
+        before = page[: found.start()]
+        in_step = before.rfind("<li>") > before.rfind("</li>")
+        kinds.append((found[1], html.unescape(found[2]), in_step))
+    assert len(kinds) > 4
+    assert sum(value == ENDPOINT for _, value, _ in kinds) == 4
+    assert any(value == ENDPOINT and in_step for _, value, in_step in kinds)
+    for kind, value, in_step in kinds:
+        assert (kind == "install install--line") == (value == ENDPOINT and not in_step), kinds
 
 
 def test_the_claude_code_command_is_the_api_pages_own(page: str) -> None:
