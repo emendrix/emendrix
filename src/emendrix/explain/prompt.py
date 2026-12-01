@@ -135,13 +135,13 @@ def _dates(label: str, values: tuple[date, ...]) -> str:
 def _sub_provisions(locations: tuple[ProvisionLocation, ...]) -> str:
     """Human labels for the sub-coordinates that differ, de-duplicated, in document order.
 
-    The human form is deliberately lossy — `AR 4 PA 1` and `AR 4 ALN 1` both read `Art. 4(1)`,
+    The spelled form is deliberately lossy — `AR 4 PA 1` and `AR 4 ALN 1` both read `Art. 4(1)`,
     because a reader saying it aloud does not distinguish a numbered paragraph from the first
     unnumbered alinea that became one. The canonical codes survive on `Change.changed_within`
     and reach the JSON output intact; repeating an identical label here would tell the model
     nothing and read like a mistake.
     """
-    labels = dict.fromkeys(location.human for location in locations)
+    labels = dict.fromkeys(location.spelled for location in locations)
     return ", ".join(labels)
 
 
@@ -157,12 +157,12 @@ def header_block(change: Change) -> str:
     lines = [
         "CHANGE TYPE (established by a structural diff, not by you): "
         + _TYPE_STATEMENT[change.change_type],
-        f"PROVISION: {change.provision.human}",
+        f"PROVISION: {change.provision.spelled}",
     ]
     if change.heading:
         lines.append(f"HEADING: {change.heading}")
     if change.previous_location is not None:
-        lines.append(f"PREVIOUSLY NUMBERED: {change.previous_location.human}")
+        lines.append(f"PREVIOUSLY NUMBERED: {change.previous_location.spelled}")
     lines.append(f"IN FORCE: {change.in_force.isoformat() if change.in_force else 'not stated'}")
     lines.append(f"APPLIES FROM: {_applies_from(change)}")
     for line in (

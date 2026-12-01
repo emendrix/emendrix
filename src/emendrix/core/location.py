@@ -13,6 +13,7 @@ built from lives in `location_codes.py`; codes outside that vocabulary are carri
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from typing import Any, Final, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_serializer, model_validator
@@ -129,6 +130,32 @@ def _render_tail(segment: LocationSegment) -> str:
     return f" {label}" if segment.value is None else f" {label} {segment.value}"
 
 
+def _word(segment: LocationSegment) -> str | None:
+    code = segment.code
+    if isinstance(code, UnknownCode) or code in _PARENTHESISED or segment.value is None:
+        return None
+    return _HUMAN_LABELS.get(code)
+
+
+def _extends(segment: LocationSegment, following: LocationSegment) -> bool:
+    word = _word(segment)
+    return (
+        word is not None
+        and word == _word(following)
+        and following.value is not None
+        and following.value.startswith(f"{segment.value}.")
+    )
+
+
+def _extended(tail: Sequence[LocationSegment]) -> tuple[LocationSegment, ...]:
+    """`tail` without each segment the next one extends: the same word, its value plus `.`."""
+    return tuple(
+        segment
+        for index, segment in enumerate(tail)
+        if index + 1 == len(tail) or not _extends(segment, tail[index + 1])
+    )
+
+
 class ProvisionLocation(BaseModel):
     """A path of segments identifying a provision inside one act.
 
@@ -194,8 +221,21 @@ class ProvisionLocation(BaseModel):
     def human(self) -> str:
         """Display form: `Art. 5(1)(bb)`, `Annex III`, `Annex VI part C section 6.6.2`.
 
-        Lossless but not authoritative: every segment is rendered, including structural ones a
-        lawyer would leave implicit. The canonical string, not this, is the identity.
+        Not authoritative: the canonical string, not this, is the identity. It is `spelled` with
+        each tail segment dropped that the next one extends, the same word and the next value
+        starting with this one's plus `.`, because that number already names its parent:
+        `AN VII SECTION 4 SECTION 4.5 SECTION 4.5.5` reads `Annex VII section 4.5.5`. The head
+        is never dropped.
+        """
+        head, *tail = self.segments
+        return _render_head(head) + "".join(_render_tail(segment) for segment in _extended(tail))
+
+    @property
+    def spelled(self) -> str:
+        """Every segment rendered: `Annex VII section 4 section 4.5 section 4.5.5`.
+
+        The form every model and judge prompt and the human worksheet read, because a prompt's
+        bytes key its recording, and a shorter label would orphan every recording made with it.
 
         A head segment with no value reads as its word alone, `Annex` or `Title`, because a
         change keyed to a whole annex is a real form and its code is not a word a reader knows.

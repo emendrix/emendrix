@@ -1317,4 +1317,12 @@ scroll to the picker after load. **No `id=` moved or went**, no `<title>` or des
 moved, and no measured figure moved. Every feed, every sitemap, `robots.txt`, both search files,
 `llms.txt`, the catalogue, the substance files, the schemas, the fonts, `icon.svg` and `og.png`
 are byte-identical.
+
+Read again on 2026-12-01, when a nested provision label began naming each level once: a
+section whose number extends its parent's, `4.5` under `4`, now stands for both, so
+`Annex VII section 1 section 1.1` reads `Annex VII section 1.1`. One file moved,
+`twins/eu-32017R0745--eu-32017R0746/an-vii/index.html`, from 21 902 to 19 278 bytes, by 164
+of the labels in its list of paired units, all on one line. **No `id=` moved or went**, no
+`<title>` or description moved, the stylesheet and the script did not move, `_LARGEST_PAGE`
+did not, and no measured figure moved. Every other file in the tree is byte-identical.
 """

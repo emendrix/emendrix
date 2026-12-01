@@ -189,15 +189,44 @@ def _tail(code: str, value: str | None) -> str:
     return f" {label}" if value is None else f" {label} {value}"
 
 
+def _word(code: str, value: str | None) -> str | None:
+    if code in _PARENTHESISED or value is None:
+        return None
+    return _HUMAN_LABELS.get(code)
+
+
+def _extends(segment: tuple[str, str | None], following: tuple[str, str | None]) -> bool:
+    word = _word(*segment)
+    value, next_value = segment[1], following[1]
+    return (
+        word is not None
+        and word == _word(*following)
+        and next_value is not None
+        and next_value.startswith(f"{value}.")
+    )
+
+
+def _extended(tail: list[tuple[str, str | None]]) -> list[tuple[str, str | None]]:
+    """`tail` without each segment the next one extends: the same word, its value plus `.`."""
+    return [
+        segment
+        for index, segment in enumerate(tail)
+        if index + 1 == len(tail) or not _extends(segment, tail[index + 1])
+    ]
+
+
 def site_label(canonical: str) -> str:
     """The site's label for a canonical location, as every page of the site writes it.
 
     `AR 6 PA 1` is `Art. 6(1)`, `AN VI PRT C` is `Annex VI part C`, a bare `AN` is `Annex`, and a
-    code with no reading keeps its spelling (`CONSID 61`). Held equal to the pipeline's by
+    code with no reading keeps its spelling (`CONSID 61`). A tail segment the next one extends,
+    the same word and the next value starting with this one's plus `.`, is dropped, because that
+    number already names its parent: `AN VII SECTION 4 SECTION 4.5 SECTION 4.5.5` is
+    `Annex VII section 4.5.5`. Held equal to the pipeline's by
     `tests/output/test_record_contract.py`.
     """
     segments = _segments(canonical)
     if not segments:
         return canonical
     (code, value), *tail = segments
-    return _head(code, value) + "".join(_tail(*segment) for segment in tail)
+    return _head(code, value) + "".join(_tail(*segment) for segment in _extended(tail))

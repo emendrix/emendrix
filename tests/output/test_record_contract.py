@@ -363,9 +363,15 @@ EDGE_LOCATIONS = (
     "PA 1",
     "TIT",
     "AR",
+    "AN VII SECTION 4 SECTION 4.5 SECTION 4.5.5",
+    "AN IX SECTION 5 SECTION 5.1 PTA h",
+    "AN I SCT 10 SECTION 10.4 SECTION 10.4.1 PT b",
+    "AN II SECTION 1 SECTION 2",
+    "AN III PRT 1 SECTION 1.1",
 )
 """Forms no fixture need carry: a bare head, a valueless tail, a value with and without its
-parentheses, a stray token and a code outside the vocabulary, at the head and in the tail."""
+parentheses, a stray token and a code outside the vocabulary, at the head and in the tail, and
+nested numbers that do and do not extend their parent's."""
 
 
 def test_the_record_writes_every_location_the_way_the_site_does() -> None:

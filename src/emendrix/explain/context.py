@@ -76,7 +76,7 @@ class OfferedCitation(BaseModel):
         """The default key for a provision: canonical location, version tag, corpus-agnostic."""
         return cls(
             key=f"{ref.location.canonical}@{ref.version}",
-            label=f"{ref.location.human}, {ref.version}",
+            label=f"{ref.location.spelled}, {ref.version}",
             ref=ref,
         )
 

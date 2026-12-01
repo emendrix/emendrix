@@ -321,6 +321,14 @@ both through `pages/prose.py`) is read in this order:
   and a glyph or border style, then the `§` permalink. A screen reader names it `Art. 1 Subject
   matter, Modified`. A provision step's heading is the version's name, linked to the version's
   page, then the tag, then the characters on the newest step only.
+- **A coordinate names each level once.** Its label is `ProvisionLocation.human`, which the
+  record mirrors as `site_label` for the service and the MCP server: an article reads `Art. 5(1)`,
+  a paragraph or point in parentheses, every other level by its word, `Annex VI part C section
+  6.6.2`. A level whose number extends the one before it under the same word, `4.5` under `4`,
+  stands for both, so `AN VII SECTION 4 SECTION 4.5 SECTION 4.5.5` reads `Annex VII section
+  4.5.5`; `section 1 section 2` and `part 1 section 1.1` keep both levels. The rule holds since
+  2026-12-01. Every model and judge prompt reads `ProvisionLocation.spelled` instead, every
+  level spelled, so no prompt changed with it.
 - **The provision's title** is decided once, in `subject.py`, for all four places a coordinate
   is printed with its title: this heading, the provision page's H1, the version's in-page index
   and the act page's index. It is the stored heading where that says more than the coordinate

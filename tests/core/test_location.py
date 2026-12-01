@@ -4,6 +4,7 @@ from typing import Any
 
 import pytest
 
+from emendrix.core.identifiers import ActId, ProvisionRef, VersionId
 from emendrix.core.location import ProvisionLocation, normalize_location
 from emendrix.core.location_codes import LocationCode, LocationSegment, UnknownCode
 
@@ -205,6 +206,37 @@ def test_human_rendering() -> None:
     assert ProvisionLocation.parse("AN VI PRT C SCT 6.6.2").human == "Annex VI part C section 6.6.2"
     assert ProvisionLocation.parse("AR 65 TXT").human == "Art. 65 text"
     assert ProvisionLocation.parse("TIS IV").human == "TIS IV"
+
+
+NESTED = [
+    ("AN VII SECTION 4 SECTION 4.5 SECTION 4.5.5", "Annex VII section 4.5.5"),
+    ("AN IX SECTION 5 SECTION 5.1 PTA h", "Annex IX section 5.1(h)"),
+    ("AN I SCT 10 SECTION 10.4 SECTION 10.4.1 PT b", "Annex I section 10.4.1(b)"),
+    ("AN II SECTION 1 SECTION 2", "Annex II section 1 section 2"),
+    ("AN III PRT 1 SECTION 1.1", "Annex III part 1 section 1.1"),
+]
+
+
+@pytest.mark.parametrize(("canonical", "label"), NESTED)
+def test_a_nested_number_names_each_level_once(canonical: str, label: str) -> None:
+    assert ProvisionLocation.parse(canonical).human == label
+
+
+@pytest.mark.parametrize(
+    ("canonical", "spelled"),
+    [
+        (
+            "AN VII SECTION 4 SECTION 4.5 SECTION 4.5.5",
+            "Annex VII section 4 section 4.5 section 4.5.5",
+        ),
+        ("AN IX SECTION 5 SECTION 5.1 PTA h", "Annex IX section 5 section 5.1(h)"),
+    ],
+)
+def test_the_spelled_form_keeps_every_segment(canonical: str, spelled: str) -> None:
+    location = ProvisionLocation.parse(canonical)
+    assert location.spelled == spelled
+    ref = ProvisionRef(act=ActId(corpus="toy", key="x"), version=VersionId("v1"), location=location)
+    assert ref.spelled == spelled
 
 
 def test_a_head_with_no_number_reads_as_its_word() -> None:

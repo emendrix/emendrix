@@ -1655,3 +1655,13 @@ Named rather than discovered later; the eval report's disagreement list is the l
   page then says. A change joins only a change and a provision only a provision, and the bullet
   above that says every change result stays apart no longer holds. The scope switch's
   `role="group"` moved from its `<form>` onto an element inside it.
+- **A nested provision label names each level once, since 2026-12-01.** A level whose number
+  extends the one before it under the same word stands for both: `AN VII SECTION 4 SECTION 4.5
+  SECTION 4.5.5` reads `Annex VII section 4.5.5` where it read `Annex VII section 4 section 4.5
+  section 4.5.5`, on every page, feed, search answer, API and MCP answer, and in every changelog
+  written from that date. Levels under different words (`part 1 section 1.1`) or numbers that do
+  not extend (`section 1 section 2`) keep both. Changelogs already published keep the long form
+  and are corrected forward, not rewritten. The site's browser search matches typed text against
+  the label, so a reader who types the long form now finds fewer rows there. Every model prompt,
+  judge prompt and worksheet line keeps the spelled form (`ProvisionLocation.spelled`), so no
+  recording changed key, no cassette was re-recorded and no published model-layer figure moved.

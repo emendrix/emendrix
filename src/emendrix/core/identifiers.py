@@ -86,5 +86,10 @@ class ProvisionRef(BaseModel):
     def human(self) -> str:
         return self.location.human
 
+    @property
+    def spelled(self) -> str:
+        """The location with every segment rendered, the form a model prompt reads."""
+        return self.location.spelled
+
     def __str__(self) -> str:
         return f"{self.act}@{self.version} {self.location.canonical}"
