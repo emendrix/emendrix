@@ -20,9 +20,12 @@ markup any page uses to offer a question to copy, and it keeps one box with or w
 script, because its right padding is the slot the script's copy glyph lands in. An install box
 reserves the room for its copy button the same way, so enhancing a page moves nothing.
 
-The picker is six tiles that are in-page links without the script and tabs with it; the
-selected tile says so with a doubled edge as well as a tint, so colour never says it alone. The
-steps are a numbered rail. Every colour is a token, so both schemes come from the palette, and
+The address line is one row at desktop: a label, the endpoint's install box and a note, stacked
+on a phone, where a one-line box keeps its copy button at its right. The picker is six tiles that
+are in-page links without the script and tabs with it; the selected tile says so with a 2px edge
+and a drawn check as well as a tint, so colour never says it alone, and only then is the chosen
+panel one bordered surface under its tiles. Every block of the page holds to one 52rem column.
+The steps are a numbered rail. Every colour is a token, so both schemes come from the palette, and
 the forced-colours and print rules for these components live in `media` with the others.
 
 This text is minted, not escaped, like every module of the package.
@@ -100,14 +103,14 @@ header.bar .connect + .account { margin-left: calc(var(--space-2) - var(--space-
 .ask-note { grid-column: 1 / -1; max-width: none; margin: 0; font-size: var(--text-label);
             line-height: 1.45; color: var(--muted); }
 
-.cx-lede { font-size: var(--text-lede); line-height: 1.5; margin: 0 0 var(--space-4); }
+.cx-lede { max-width: 52rem; font-size: var(--text-lede); line-height: 1.5;
+           margin: 0 0 var(--space-4); }
 .endpoint { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3);
             max-width: 52rem; margin: 0 0 var(--space-5); }
-.endpoint-label { flex-basis: 100%; margin: 0; font: 600 var(--text-meta)/1.4 var(--sans);
-                  color: var(--muted); }
+.endpoint-label { font: 600 var(--text-meta)/1.4 var(--sans); color: var(--muted); }
 .endpoint-note { margin: 0; font-size: var(--text-meta); color: var(--muted); }
 .install { position: relative; max-width: 52rem; margin: var(--space-2) 0 var(--space-3); }
-.endpoint .install { flex: 1 1 24rem; margin: 0; }
+.endpoint .install { flex: 0 1 26rem; margin: 0; }
 .install pre {
   margin: 0; padding: .7rem 6.5rem .7rem .9rem;
   background: var(--panel); color: var(--fg); border: 1px solid var(--edge);
@@ -116,7 +119,6 @@ header.bar .connect + .account { margin-left: calc(var(--space-2) - var(--space-
 }
 .install code { font: inherit; background: none; padding: 0; -webkit-user-select: all;
                 user-select: all; }
-.install--big pre { font-size: 1rem; padding-block: .8rem; }
 .copy {
   position: absolute; top: .4rem; right: .4rem;
   display: inline-flex; align-items: center; gap: .35rem; min-height: 2rem;
@@ -127,26 +129,36 @@ header.bar .connect + .account { margin-left: calc(var(--space-2) - var(--space-
 .copy.is-copied { border-color: var(--link); color: var(--link); }
 
 .picker ul { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-2);
-             max-width: 62rem; margin: 0 0 var(--space-4); padding: 0; list-style: none; }
-.picker a { display: flex; flex-direction: column; gap: .15rem; height: 100%;
+             max-width: 52rem; margin: 0 0 var(--space-2); padding: 0; list-style: none; }
+.picker a { position: relative; display: flex; flex-direction: column; gap: .15rem; height: 100%;
             box-sizing: border-box; padding: .7rem .85rem .75rem; border: 1px solid var(--edge);
             border-radius: var(--radius); background: var(--panel); color: var(--fg);
             text-decoration: none; }
-.picker a b { font-weight: 600; font-size: var(--text-body); line-height: 1.3; }
+.picker a b { padding-right: 1.1rem; font-weight: 600; font-size: var(--text-body);
+              line-height: 1.3; }
 .picker a span { font-size: var(--text-label); line-height: 1.35; color: var(--muted); }
 .picker a:hover { border-color: var(--link); }
 .picker a:hover b { color: var(--link); }
 .picker a:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
-.picker a[aria-selected="true"] { border-color: var(--link); background: var(--mark);
-                                  box-shadow: inset 0 0 0 1px var(--link); }
+/* One pixel more edge, one pixel less padding: selecting a tile moves nothing. */
+.picker a[aria-selected="true"] { border: 2px solid var(--link); background: var(--mark);
+                                  padding: calc(.7rem - 1px) calc(.85rem - 1px)
+                                           calc(.75rem - 1px); }
+.picker a[aria-selected="true"]::after { content: ""; position: absolute; top: .7rem;
+  right: .8rem; width: .35rem; height: .65rem; border: solid var(--link);
+  border-width: 0 1.75px 1.75px 0; rotate: 45deg; }
 .picker a[aria-selected="true"] b { color: var(--fg); }
 
 .client { max-width: 52rem; margin: 0 0 var(--space-5); }
 .client[hidden] { display: none; }
 .client > h3 { font-size: var(--text-h3); margin: 0 0 var(--space-2); }
-.client-note { max-width: 52rem; margin: 0 0 var(--space-3); padding: .6rem .9rem;
-               background: var(--notice); border: 1px solid transparent;
-               border-radius: var(--radius); font-size: var(--text-meta); line-height: 1.5; }
+/* Boxed only once the script has made the tiles tabs: without it six panels stack unboxed. */
+.client[role="tabpanel"] { padding: var(--space-4); background: var(--panel);
+  border: 1px solid var(--edge); border-top: 3px solid var(--link); border-radius: var(--radius); }
+.client[role="tabpanel"] > :last-child { margin-bottom: 0; }
+.client[role="tabpanel"] .install pre { background: var(--bg); }
+.client-note { margin: 0 0 var(--space-3); font-size: var(--text-meta); line-height: 1.5; }
+.client-note strong { font-weight: 600; }
 ol.how { counter-reset: how; list-style: none; margin: 0 0 var(--space-3); padding: 0; }
 ol.how > li { counter-increment: how; position: relative; padding: 0 0 var(--space-3) 2.6rem; }
 ol.how > li::before {
@@ -164,7 +176,7 @@ ol.how strong { font-weight: 600; }
                font-size: var(--text-body); }
 
 .asks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4);
-        max-width: 62rem; margin: 0 0 var(--space-5); }
+        max-width: 52rem; margin: 0 0 var(--space-5); }
 .asks h3 { margin: 0 0 var(--space-2); font-size: var(--text-meta); color: var(--muted);
            letter-spacing: .01em; }
 .asks ul { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
@@ -190,8 +202,8 @@ ol.how strong { font-weight: 600; }
 .rx-what { font-weight: 600; font-size: var(--text-meta); }
 .rx-facts { grid-column: 1; font-size: var(--text-label); color: var(--muted); }
 .rx-rows .tag { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
-.rx-foot { margin: 0; padding: .6rem var(--space-3); border-top: 1px solid var(--rule);
-           font-size: var(--text-label); color: var(--muted); }
+.rx-foot { max-width: none; margin: 0; padding: .6rem var(--space-3);
+           border-top: 1px solid var(--rule); font-size: var(--text-label); color: var(--muted); }
 
 .scope2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4);
           max-width: 52rem; margin: 0 0 var(--space-4); }
@@ -204,7 +216,12 @@ ol.how strong { font-weight: 600; }
   .picker a { min-height: 44px; }
   .asks, .scope2 { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
   .install pre { padding-right: .9rem; padding-top: 3.4rem; }
+  .install--line pre { padding-top: .7rem; padding-right: 6.5rem; }
   .copy { min-height: 44px; min-width: 44px; justify-content: center; }
+  .install--line .copy { top: 50%; translate: 0 -50%; }
+  .endpoint-label { flex-basis: 100%; }
+  .endpoint .install { flex: 1 1 100%; }
+  .client[role="tabpanel"] { padding: var(--space-3); }
   .ask-q { min-height: 44px; }
   header.bar .connect { order: 2; min-height: 44px; box-sizing: border-box;
                         padding: 0 .9rem 0 .75rem; }

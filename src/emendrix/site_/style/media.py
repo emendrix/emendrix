@@ -119,12 +119,15 @@ MEDIA: Final = """\
   .entries th, .entries td, .entries td.differs { border-color: CanvasText; }
   .entries ins { text-decoration: underline; }
   .entries del { text-decoration: line-through; }
-  /* Connecting an AI client: every box keeps its edge, and the chosen tile a doubled one. */
-  .ask, .ask-q, .install pre, .copy, .picker a, .receives, .client-note, ol.how > li::before
-    { border-color: CanvasText; }
+  /* Connecting an AI client: every box keeps its edge, the chosen tile a doubled one and its
+     check, and the chosen panel its heavier top edge. */
+  .ask, .ask-q, .install pre, .copy, .picker a, .receives, .client[role="tabpanel"],
+  ol.how > li::before { border-color: CanvasText; }
   .ask { border-left-color: LinkText; }
   header.bar .connect { border-color: LinkText; }
   header.bar .connect[aria-current="page"] { border-width: 2px; }
   .picker a[aria-selected="true"] { border: 2px solid Highlight; box-shadow: none; }
+  .picker a[aria-selected="true"]::after { border-color: Highlight; }
+  .client[role="tabpanel"] { border-top-color: Highlight; }
 }
 """

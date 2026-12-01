@@ -86,10 +86,21 @@ def test_six_panels_in_order_each_reached_from_a_tile_with_a_second_line(page: s
         assert page.count(f'id="{anchor}"') == 1, anchor
 
 
-def test_the_hero_address_box_copies_the_endpoint(page: str) -> None:
-    hero = page.split('<div class="endpoint">', 1)[1].split('<h2 id="pick">', 1)[0]
-    assert _values(hero) == [ENDPOINT]
-    assert '<div class="install install--big">' in hero
+def test_the_address_line_copies_the_endpoint(page: str) -> None:
+    line = page.split('<div class="endpoint">', 1)[1].split('<h2 id="pick">', 1)[0]
+    assert _values(line) == [ENDPOINT]
+    assert line.count('<div class="install install--line">') == 1
+    assert '<span class="endpoint-label">Server address</span>' in line
+    assert '<span class="endpoint-note">Read-only. No account, no key.</span>' in line
+
+
+def test_every_endpoint_box_is_a_line_box_and_no_other_is(page: str) -> None:
+    boxes = re.findall(r'<div class="(install[^"]*)"><pre><code data-copy>(.*?)</code>', page, re.S)
+    assert len(boxes) > 4
+    for kind, value in boxes:
+        is_endpoint = html.unescape(value) == ENDPOINT
+        assert (kind == "install install--line") == is_endpoint, (kind, value)
+    assert sum(html.unescape(value) == ENDPOINT for _, value in boxes) == 4
 
 
 def test_the_claude_code_command_is_the_api_pages_own(page: str) -> None:
@@ -141,7 +152,10 @@ def test_the_vendor_steps_carry_the_day_they_were_read(page: str) -> None:
     checked = human_date(CHECKED_ON)
     dated = sum(1 for client in CLIENTS if client.dated)
     assert page.count(f"Steps checked on {checked}.") == dated == 5
-    assert page.count(f"On {checked} ChatGPT") == 1
+    assert page.count(f"as of {checked}.") == 1
+    notes = re.findall(r'<p class="client-note">(.*?)</p>', page)
+    assert len(notes) == 2
+    assert all(note.startswith("<strong>Plans:</strong> ") for note in notes)
 
 
 def test_every_question_names_emendrix_and_copies_what_it_shows(page: str) -> None:

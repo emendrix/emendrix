@@ -33,6 +33,7 @@ from emendrix.site_.style import STYLE
 from emendrix.site_.style.account import ACCOUNT
 from emendrix.site_.style.account_pages import ACCOUNT_PAGES
 from emendrix.site_.style.base import BASE
+from emendrix.site_.style.connect import CONNECT
 from emendrix.site_.style.pages import PAGES
 from emendrix.site_.style.search import SEARCH
 from emendrix.site_.style.search_rows import SEARCH_ROWS
@@ -455,9 +456,12 @@ def test_forced_colours_keep_the_edges_of_every_control_that_copies_or_picks() -
     colours block, and the chosen tile keeps a doubled edge so it is never told by colour alone.
     """
     _, _, forced = STYLE.partition(_FORCED)
-    for selector in (".ask-q", ".install pre", ".copy", ".picker a", ".receives", ".client-note"):
+    boxed = '.client[role="tabpanel"]'
+    for selector in (".ask-q", ".install pre", ".copy", ".picker a", ".receives", boxed):
         assert selector in forced, selector
     assert '.picker a[aria-selected="true"] { border: 2px solid Highlight;' in forced
+    assert '.picker a[aria-selected="true"]::after { border-color: Highlight; }' in forced
+    assert '.client[role="tabpanel"] { border-top-color: Highlight; }' in forced
 
 
 def test_the_copy_button_does_not_print() -> None:
@@ -1037,3 +1041,41 @@ def test_forced_colours_and_paper_keep_the_pill_and_the_card_honest() -> None:
     _, paper = _print_block()
     hidden = paper.split("{ display: none; }")[0]
     assert "header.bar .connect" in hidden and ".ask," in hidden
+
+
+def _connect_rules(selector: str) -> list[str]:
+    return [body for sel, body in _rules(CONNECT) if selector in sel.split(", ")]
+
+
+def test_the_connect_panel_is_boxed_only_once_the_script_has_made_tabs() -> None:
+    """Without the script the six panels stack, and six boxes would say six things are chosen."""
+    (boxed, *_) = _connect_rules('.client[role="tabpanel"]')
+    assert "border-top: 3px solid var(--link);" in boxed
+    for sel, body in _rules(CONNECT):
+        if ".client" in sel and "[role=" not in sel:
+            assert "border" not in body, sel
+
+
+def test_the_chosen_tile_draws_a_check_and_keeps_its_box() -> None:
+    """A 2px edge in place of a 1px one, so each side's padding is 1px less and nothing moves."""
+    assert _connect_rules('.picker a[aria-selected="true"]::after')
+    (tile,) = (body for sel, body in _rules(CONNECT) if sel == ".picker a" and "padding" in body)
+    (chosen,) = _connect_rules('.picker a[aria-selected="true"]')
+    pad = re.search(r"padding: ([^;]+);", tile)
+    assert pad is not None
+    compensated = " ".join(f"calc({side} - 1px)" for side in pad[1].split())
+    assert f"padding: {compensated};" in " ".join(chosen.split())
+    assert "border: 2px solid var(--link);" in chosen
+    assert "border: 1px solid var(--edge);" in tile
+
+
+@pytest.mark.parametrize(
+    "selector", [".cx-lede", ".endpoint", ".picker ul", ".client", ".asks", ".receives", ".scope2"]
+)
+def test_every_block_of_the_connect_page_holds_to_one_column(selector: str) -> None:
+    assert any("max-width: 52rem;" in body for body in _connect_rules(selector)), selector
+
+
+def test_the_receives_foot_rule_spans_its_figure() -> None:
+    """`p` is capped at the measure everywhere, which stopped the foot's top rule short."""
+    assert any("max-width: none;" in body for body in _connect_rules(".rx-foot"))

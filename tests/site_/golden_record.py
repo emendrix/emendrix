@@ -1346,4 +1346,18 @@ by the header bar's attribute, 19 bytes each, and `404.html` by the second one a
 lines in all. `_LARGEST_PAGE` moved by the same 19 bytes. **No `id=` moved or went**, no
 `<title>` or description moved, the stylesheet and the script did not move, and no measured
 figure moved.
+
+Read again on 2026-12-01, a fourth time that day, when `/connect/` turned its address box into
+a one-row line and its picker and chosen panel into one instrument. The hero's box became a
+line of a `Server address` label, an `install install--line` box and the note, and every box
+whose value is the endpoint, the hero and three panel steps, now carries `install--line`. The
+ChatGPT and Claude plan notes now open with a bold `Plans:` and state the same facts at the
+same date. `connect/index.html` moved from 13 546 to 13 578 bytes over those seven lines and
+its stylesheet link. The stylesheet moved from `style.8c6c10a1.css` to `style.c952041e.css`,
+from 98 122 to 99 226 bytes: the address line, the selected tile's 2px edge and drawn check,
+the chosen panel boxed only under the tablist roles, one 52rem column, the plain plan note, the
+one-line box's phone layout and the receives foot's full-width rule. Every other one of the 95
+HTML files moved by its stylesheet link and by nothing else, at no change of size. **No `id=`
+moved or went**, no `<title>` or description moved, the script did not move, `_LARGEST_PAGE`
+did not, and no measured figure moved.
 """

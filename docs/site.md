@@ -1015,10 +1015,12 @@ changes, is listed in [`./mcp-discovery.md`](./mcp-discovery.md).
 
 `/connect/` is the same route written for a person rather than a program: someone who already
 uses ChatGPT, Claude, Claude Code, Cursor or VS Code, and wants it to read the record. Its
-masthead is `prose`, captioned "Connect your AI". It leads with the one address a client needs,
-then six tiles, one per kind of client, each opening a panel of steps with the values to paste;
-then example questions, the rows an AI is handed, what it will and won't do, and one line for
-developers. The rules it is held to:
+masthead is `prose`, captioned "Connect your AI". Under the lede one row gives the server's
+address: a "Server address" label, the address in a box with its copy button, and a note that it
+is read-only and needs no account or key, stacked on a phone. Then six tiles, one per kind of
+client, each opening a panel of steps with the values to paste; then example questions, the rows
+an AI is handed, what it will and won't do, and one line for developers. Every block below the
+masthead holds to one 52rem column, so their right edges line up. The rules it is held to:
 
 - **Every install value comes from `canonical_url(site_url, "mcp")`**, the expression `/api/` and
   `llms.txt` fill their install lines with: the address itself, the `claude mcp add` command,
@@ -1047,7 +1049,12 @@ developers. The rules it is held to:
   JavaScript the tiles are in-page links over six stacked panels, every value is a selectable
   `<pre>` and every question a quotation one click selects whole. The script adds a copy button
   to each `[data-copy]` element and turns the tiles into tabs; the sheet has already reserved the
-  room each button takes, so enhancing moves nothing.
+  room each button takes, so enhancing moves nothing. Once the tiles are tabs, the selected one
+  carries a 2px edge in the link colour and a drawn check, so its state is told by shape as well
+  as colour, and the chosen panel becomes one bordered surface with a heavier top edge in the
+  link colour, joined to the tiles above it. The box is keyed to the roles the script sets, so
+  without the script the six stacked panels stay unboxed. Every box whose value is the address
+  keeps its copy button at its right on a phone; a longer value puts the button above its text.
 
 The disclaimer is the footer's, as on every page; the scope section ends with one plain
 sentence saying an AI's answer is its own reading of machine-computed records and not legal

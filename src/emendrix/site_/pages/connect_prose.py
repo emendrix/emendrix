@@ -59,7 +59,7 @@ LEDE: Final = (
 )
 """`{soon}` is " in about a minute" where the page can show the address, and empty where not."""
 
-ADDRESS_LABEL: Final = "The one address your AI needs"
+ADDRESS_LABEL: Final = "Server address"
 ADDRESS_NOTE: Final = "Read-only. No account, no key."
 CHECKED_LINE: Final = (
     "Steps checked on {checked}. Menus move: if yours differs, look for “custom MCP server” "
@@ -100,9 +100,8 @@ CLIENTS: Final = (
         name="ChatGPT",
         line="chatgpt.com",
         heading="Add Emendrix to ChatGPT",
-        note="On {checked} ChatGPT lets Business, Enterprise and Edu workspaces add a custom MCP "
-        "server, and Pro accounts add one that only reads. Other plans may not show this "
-        "option yet.",
+        note="**Plans:** Business, Enterprise and Edu workspaces, and Pro accounts read-only, "
+        "as of {checked}. Other plans may not show this option yet.",
         steps=(
             Step(
                 text="In ChatGPT on the web, open **Plugins**, select **+**, then "
@@ -124,7 +123,7 @@ CLIENTS: Final = (
         name="Claude",
         line="claude.ai and the desktop app",
         heading="Add Emendrix to Claude",
-        note="Works on every Claude plan. The free plan allows one custom connector; on Team "
+        note="**Plans:** every Claude plan. The free plan allows one custom connector; on Team "
         "and Enterprise an owner adds it for everyone.",
         steps=(
             Step(

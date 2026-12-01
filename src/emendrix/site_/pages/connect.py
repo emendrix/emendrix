@@ -1,6 +1,6 @@
 """`/connect/`: from "what is this?" to a connected AI client and a first question.
 
-The page leads with the one address a client needs, then six tiles, one per kind of client, each
+Under the lede, one line gives the server's address, then six tiles, one per kind of client, each
 opening a panel of dated steps with the values to paste; then example questions, the rows an AI
 is handed, what it will and won't do, and a line for developers. Every value to paste is built
 here from `canonical_url(site.site_url, "mcp")`, the address `/api/` and `llms.txt` name, so the
@@ -87,8 +87,8 @@ def _values(site_url: str) -> dict[ValueKey, str]:
     }
 
 
-def _install(value: str, *, big: bool = False) -> Html:
-    kind = "install install--big" if big else "install"
+def _install(value: str, *, line: bool = False) -> Html:
+    kind = "install install--line" if line else "install"
     return Html(f'<div class="{kind}"><pre><code data-copy>{escape(value)}</code></pre></div>')
 
 
@@ -100,7 +100,7 @@ def _step(step: Step, values: dict[ValueKey, str], *, item: bool) -> Html:
             f"{GLYPH}Add to Cursor</a>"
         )
         text = Html(f"{button}<br>{text}")
-    box = _install(values[step.value]) if step.value else Html("")
+    box = _install(values[step.value], line=step.value == "endpoint") if step.value else Html("")
     return Html(f"<li>{text}{box}</li>" if item else f"<p>{text}</p>{box}")
 
 
@@ -113,7 +113,7 @@ def _panel(client: Client, values: dict[ValueKey, str], checked: str) -> Html:
     ]
     if client.note:
         lines.append(
-            Html(f'<p class="client-note">{escape(client.note.format(checked=checked))}</p>')
+            Html(f'<p class="client-note">{inline(client.note.format(checked=checked))}</p>')
         )
     if client.steps:
         items = join((_step(step, values, item=True) for step in client.steps), "\n")
@@ -146,9 +146,9 @@ def _picker(values: dict[ValueKey, str]) -> list[Html]:
 
 def _address(values: dict[ValueKey, str]) -> Html:
     return Html(
-        f'<div class="endpoint"><p class="endpoint-label">{escape(ADDRESS_LABEL)}</p>'
-        f"{_install(values['endpoint'], big=True)}"
-        f'<p class="endpoint-note">{escape(ADDRESS_NOTE)}</p></div>'
+        f'<div class="endpoint"><span class="endpoint-label">{escape(ADDRESS_LABEL)}</span>'
+        f"{_install(values['endpoint'], line=True)}"
+        f'<span class="endpoint-note">{escape(ADDRESS_NOTE)}</span></div>'
     )
 
 
