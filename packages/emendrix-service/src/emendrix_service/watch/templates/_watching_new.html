@@ -4,7 +4,7 @@
 {{ csrf_field(request) }}
 <label for="new-name">List name
 <span class="hint">A new list starts with a weekly digest, which you can change under Delivery.</span>
-<input type="text" id="new-name" name="name" maxlength="{{ name_limit }}" required></label>
+<input type="text" id="new-name" name="name" maxlength="{{ name_limit }}" autocomplete="off" required></label>
 <p><button type="submit">Create the list</button></p>
 </form>
 </details>

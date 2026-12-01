@@ -108,7 +108,8 @@ def _search_form(root: str, flag: str) -> str:
         f'<form id="search" data-root="{root}"{flag} data-text-search role="search" '
         f'method="get" action="{root}search">'
         '<label class="visually-hidden" for="search-q">Search the text</label>'
-        '<input id="search-q" type="search" name="q" placeholder="Search the text…"></form>'
+        '<input id="search-q" type="search" name="q" autocomplete="off" '
+        'placeholder="Search the text…"></form>'
     )
 
 

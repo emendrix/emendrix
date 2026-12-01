@@ -1338,4 +1338,12 @@ the fingerprint keeping its length. The stylesheet moved from `style.7bdfae58.cs
 description moved, the script did not move, `_LARGEST_PAGE` did not, and no measured figure
 moved. Every feed, every sitemap, `robots.txt`, both search files, `llms.txt`, the catalogue,
 the substance files, the schemas, the fonts, `icon.svg` and `og.png` are byte-identical.
+
+Read again on 2026-12-01, a third time that day, when the search boxes stopped offering the
+browser's history of earlier entries. The header bar's input and the not-found page's input
+each gained `autocomplete="off"`, and nothing else changed. Every one of the 95 HTML files moved
+by the header bar's attribute, 19 bytes each, and `404.html` by the second one as well, 96
+lines in all. `_LARGEST_PAGE` moved by the same 19 bytes. **No `id=` moved or went**, no
+`<title>` or description moved, the stylesheet and the script did not move, and no measured
+figure moved.
 """

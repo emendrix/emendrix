@@ -29,7 +29,8 @@ _FORM = re.compile(
     r'<form id="search" data-root="([^"]*)"( data-substances)? data-text-search role="search" '
     r'method="get" action="([^"]*)">'
     r'<label class="visually-hidden" for="search-q">Search the text</label>'
-    r'<input id="search-q" type="search" name="q" placeholder="Search the text…"></form>'
+    r'<input id="search-q" type="search" name="q" autocomplete="off" '
+    r'placeholder="Search the text…"></form>'
 )
 _SEARCH_LINK = re.compile(r'(?:href|src)="[^"]*(?<![\w.-])search(?:\?[^"]*)?"')
 _SAID = ("404.html", "api/index.html", "llms.txt")

@@ -7,7 +7,7 @@
 <form class="searchbar" method="get" action="{{ page_path }}" role="search">
 {%- for name, value in carried %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
 <label class="visually-hidden" for="q">Search for</label>
-<input type="search" id="q" name="q" value="{{ query.q or '' }}" maxlength="200" aria-describedby="q-hint"{% if autofocus %} autofocus{% endif %}>
+<input type="search" id="q" name="q" value="{{ query.q or '' }}" maxlength="200" autocomplete="off" aria-describedby="q-hint"{% if autofocus %} autofocus{% endif %}>
 <button type="submit">Search</button>
 <p class="hint" id="q-hint">Words, a provision like “MDR 10(9)”, or a CAS or EC number.</p>
 </form>

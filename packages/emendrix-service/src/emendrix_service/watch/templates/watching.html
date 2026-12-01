@@ -16,7 +16,7 @@
 <form class="stack" method="post" action="/account/watchlists/{{ watchlist.id }}/name">
 {{ csrf_field(request) }}
 <label for="list-name">List name
-<input type="text" id="list-name" name="name" value="{{ watchlist.name }}" maxlength="{{ name_limit }}" required></label>
+<input type="text" id="list-name" name="name" value="{{ watchlist.name }}" maxlength="{{ name_limit }}" autocomplete="off" required></label>
 <p><button type="submit" class="secondary">Rename</button></p>
 </form>
 <p><a href="/account/watchlists/{{ watchlist.id }}/delete">Delete this list</a></p>

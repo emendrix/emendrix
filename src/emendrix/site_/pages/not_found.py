@@ -51,7 +51,7 @@ _SEARCH_FORM = (
     '<form class="stack" role="search" method="get" action="{root}search" '
     'aria-label="Search the text">\n'
     '<label for="not-found-q">Or search the text of the watched acts.</label>\n'
-    '<input id="not-found-q" type="search" name="q">\n'
+    '<input id="not-found-q" type="search" name="q" autocomplete="off">\n'
     '<button type="submit">Search</button>\n'
     "</form>"
 )

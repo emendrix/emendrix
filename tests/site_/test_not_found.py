@@ -173,7 +173,7 @@ def test_with_a_text_search_both_forms_start_from_the_site_urls_path(
         '<form class="stack" role="search" method="get" action="/sub/search" '
         'aria-label="Search the text">\n'
         '<label for="not-found-q">Or search the text of the watched acts.</label>\n'
-        '<input id="not-found-q" type="search" name="q">\n'
+        '<input id="not-found-q" type="search" name="q" autocomplete="off">\n'
     ) in text
     assert text.index("All watched acts") < text.index("Or search the text")
     assert "value=" not in text.split('<main id="content">', 1)[1]
