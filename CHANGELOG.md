@@ -1665,3 +1665,17 @@ Named rather than discovered later; the eval report's disagreement list is the l
   the label, so a reader who types the long form now finds fewer rows there. Every model prompt,
   judge prompt and worksheet line keeps the spelled form (`ProvisionLocation.spelled`), so no
   recording changed key, no cassette was re-recorded and no published model-layer figure moved.
+- **A change search result carries a redline fragment and its heading's marks, since 2026-12-01.**
+  Every `MODIFIED` change in a search answer (the API, the MCP tool `search_changes`) carries
+  `redline`: the first difference between the two versions of its first changed paragraph, as
+  `same`, `deleted` and `inserted` parts, at most 300 characters with `[…]` where cut, and
+  `redline_marks`, the query's words across it. Every change result carries `heading_marks`, the
+  query's words in its heading. The search service cuts the fragment at query time with
+  `difflib` over whitespace-split words of the stored comparison texts, the opening 2,000
+  characters of each, so it may segment a change differently from the change's page, which keeps
+  the record's full redline; it carries no count of characters or words, and none is computed.
+  A text cut at those 2,000 characters gives no fragment when the first difference lies in its
+  last 50 words, so a long provision whose change lies further in shows the excerpt alone. It is
+  never a model's sentence and decides nothing about whether the provision changed: the record
+  already says it did. A change the query named outright carries no marks of either kind.
+  Nothing is stored, no index is rebuilt and no measured figure moves.

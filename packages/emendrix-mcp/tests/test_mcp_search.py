@@ -185,6 +185,23 @@ def test_an_answer_validates_with_and_without_nothing_matched_and_unit() -> None
     assert (read.nothing_matched, read.results[0].unit) == (True, "AR 9")
 
 
+def test_an_answer_reads_a_redline_fragment_and_heading_marks() -> None:
+    older = SearchAnswer[ChangeHit].model_validate(_answer("changes", CHANGE_HIT))
+    assert (older.results[0].redline, older.results[0].heading_marks) == ((), ())
+    fragment = [
+        {"kind": "same", "text": "[…] "},
+        {"kind": "same", "text": "w004"},
+        {"kind": "deleted", "text": " w005."},
+        {"kind": "inserted", "text": " w006."},
+    ]
+    hit = {**CHANGE_HIT, "redline": fragment, "redline_marks": [[4, 8]], "heading_marks": [[0, 9]]}
+    read = SearchAnswer[ChangeHit].model_validate(_answer("changes", hit)).results[0]
+    assert [(part.kind, part.text) for part in read.redline] == [
+        (part["kind"], part["text"]) for part in fragment
+    ]
+    assert (read.redline_marks, read.heading_marks) == (((4, 8),), ((0, 9),))
+
+
 def test_no_configured_service_is_unavailable_with_the_disclaimer() -> None:
     async def main() -> None:
         provisions = await search_provisions(None, "quiet")

@@ -5,7 +5,9 @@ a model wrote.
 The fixture store is given the inserted `AR 4` at v2 and v3 and the deleted `AR 3` at v1, so
 those changes have words to show; the garden act's are left without, so theirs show none. `AR 4`
 at v2 opens with its number, heading and a paragraph number, the way a stored unit does, and at
-v3 it holds a second paragraph a change can name as changed.
+v3 it holds a second paragraph a change can name as changed. `AR 2` is given words at v1 that
+differ from v2's and v3's by one, so its modifications, both events running from v1, have a
+difference to cut.
 """
 
 from __future__ import annotations
@@ -39,6 +41,7 @@ PARCELS_V2 = "Parcels left in the hallway are moved to the shelf by whoever find
 PARCELS_V3 = "Parcels left in the hallway are moved to the shelf within a day."
 GUESTS_V1 = "Guests staying more than three nights are announced in the group chat."
 DOOR_V3 = "2. A parcel too large for the shelf waits by the door of the flat it is for."
+BINS_V1 = "The bins go out on Monday evening."
 
 
 def _add(store: Path, version: str, *added: ShelfNode) -> None:
@@ -53,7 +56,12 @@ async def ready(db: Db, settings: ServiceSettings, tmp_path: Path) -> Db:
     pointed = configured(settings, tmp_path)
     assert pointed.text_store is not None
     assert pointed.changelogs is not None and pointed.catalogue is not None
-    _add(pointed.text_store, "v1", node("AR 3", None, "Guests", GUESTS_V1))
+    _add(
+        pointed.text_store,
+        "v1",
+        node("AR 2", None, "Bins", BINS_V1),
+        node("AR 3", None, "Guests", GUESTS_V1),
+    )
     _add(
         pointed.text_store,
         "v2",
@@ -307,3 +315,44 @@ async def test_svc_search_a_change_hit_carries_its_unit_as_stored(ready: Db) -> 
     for hit in hits:
         assert hit.unit
         assert hit.unit == stored[(f"{hit.corpus}/{hit.act}@{hit.version}", hit.location)]
+
+
+async def test_svc_search_a_modified_change_carries_the_cut_around_its_first_difference(
+    ready: Db,
+) -> None:
+    hits = changes(await search(ready, "bins evening", limit=25))
+    shown = {(hit.act, hit.version, hit.location): hit for hit in hits}
+    bins = shown[("house-rules", "v2", "AR 2")]
+    assert bins.change_type == "MODIFIED"
+    assert [(part.kind, part.text) for part in bins.redline] == [
+        ("same", "The bins go out on"),
+        ("deleted", " Monday"),
+        ("inserted", " Tuesday"),
+        ("same", " evening."),
+    ]
+    joined = "".join(part.text for part in bins.redline)
+    assert [joined[start:end] for start, end in bins.redline_marks] == ["bins", "evening"]
+    assert bins.heading is not None
+    assert [bins.heading[start:end] for start, end in bins.heading_marks] == ["Bins"]
+    assert shown[("house-rules", "v3", "AR 2")].redline == bins.redline
+
+
+async def test_svc_search_only_a_modified_change_carries_a_redline(ready: Db) -> None:
+    hits = [
+        *changes(await search(ready, "parcels hallway")),
+        *changes(await search(ready, "guests announced")),
+    ]
+    assert {hit.change_type for hit in hits} == {"INSERTED", "DELETED"}
+    assert all(hit.redline == () and hit.redline_marks == () for hit in hits)
+    parcels = [hit for hit in hits if hit.heading == "Parcels"]
+    assert parcels and all(hit.heading_marks == ((0, 7),) for hit in parcels)
+
+
+async def test_svc_search_a_change_the_query_names_carries_no_redline_or_heading_marks(
+    ready: Db,
+) -> None:
+    named = changes(await search(ready, "house rules Article 2"))
+    exact = {hit.version: hit for hit in named if hit.match == "exact"}
+    assert set(exact) == {"v2", "v3"}
+    assert [part.kind for part in exact["v2"].redline] == ["same", "deleted", "inserted", "same"]
+    assert all(hit.redline_marks == () == hit.heading_marks for hit in exact.values())

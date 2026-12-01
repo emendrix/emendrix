@@ -405,10 +405,18 @@ the unit is marked disputed, as stored). A change result carries the act, locati
 changed sub-provision, else the unit's first body sentence; its words before, for a deletion;
 never the explanation, which a model wrote), `match`, the event's page,
 `text_args`, the unit's `heading` and the record's `change_type` (`INSERTED`, `MODIFIED`, `DELETED`,
-`RENUMBERED` or `DEFERRED`) as stored, `marks` as a provision's, and `unit`, the
-top-level unit (article or annex) the change belongs to. A `similar` match
-rests on related wording alone and carries `similarity_note` saying so: it is not a statement that
-the provision is about the query.
+`RENUMBERED` or `DEFERRED`) as stored, `marks` as a provision's, `unit`, the
+top-level unit (article or annex) the change belongs to, `redline`, `redline_marks` and
+`heading_marks`. `redline` is a list of `{kind, text}` parts (`kind` is `same`, `deleted` or
+`inserted`) whose joined text is the first difference between the change's two versions of its
+first changed paragraph, at most 300 characters with `[…]` where cut; it is empty unless the
+change is `MODIFIED` and a difference could be cut. The search service computes it over words
+at query time, so it is an excerpt that may segment the change differently from the change's
+page, which carries the record's full redline, and it carries no count. `redline_marks` are the
+query's words as offsets into the parts' joined text and `heading_marks` the query's words in
+`heading`, both counted as `marks` are and both empty for a change the query named.
+A `similar` match rests on related wording alone and carries `similarity_note` saying so: it is
+not a statement that the provision is about the query.
 
 **A text answer** is one provision per call and never more: the version asked for, else the one
 in force on `at`, else the current one, with `heading`, a `page` (`text`, `offset`,

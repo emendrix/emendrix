@@ -161,6 +161,25 @@ change result also carries the unit's `heading` and the record's `change_type` a
 `marks`, where the query's words sit in its excerpt, marked as a `similar` provision's are, and
 `unit`, the top-level unit (article or annex) the change belongs to.
 
+A `MODIFIED` change also carries `redline`, a fragment of the difference: the search service
+reads the first place above that the store holds at both the version the change produced and the
+one its event started from, splits both comparison texts into words at whitespace, and compares
+them with Python's `difflib` (`autojunk` off, so a frequent word is never treated as noise). The
+fragment is the first run that differs, with up to 8 unchanged words before it, then the runs
+after it while no more than 8 unchanged words follow the last one shown and the whole stays
+within 300 visible characters, each cut end marked by a `same` part `[…] ` or ` […]`. Its parts
+are `same`, `deleted` and `inserted`, in reading order, and joined they read as prose with single
+spaces. It is an excerpt made at query time, not the record's redline: the service's word
+segmentation may draw a change differently from the change's page, which carries the full
+redline, and it never carries a count of characters or words. A text read only to its first 2,000
+characters gives no fragment when its first difference falls in the last 50 words of either
+side, because the difference may be the cut's own. Equal openings, an inserted, deleted,
+renumbered or deferred change, and a change neither side of which is stored give none. It is
+never a model's sentence. `redline_marks` are the query's words in the fragment's joined text,
+and `heading_marks` are the query's words in `heading`, given only when the heading holds no run
+of whitespace to collapse, so the offsets always count into the heading as stored; a change the
+query named carries neither.
+
 **Provision text** (`/search/v1/text`, the MCP tool `provision_text`) returns one provision per
 call and never more: the version asked for, else the one in force on `at`, else the current one,
 paged behind the visible markers the MCP server's `get_change` uses, with the child locations in

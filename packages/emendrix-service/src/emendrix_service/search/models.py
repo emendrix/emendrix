@@ -21,6 +21,7 @@ __all__ = [
     "Match",
     "ProvisionHit",
     "ProvisionText",
+    "RedlinePart",
     "Resolved",
     "SearchAnswer",
     "TextArgs",
@@ -104,6 +105,21 @@ class ProvisionHit(BaseModel):
     )
 
 
+class RedlinePart(BaseModel):
+    """One run of a change result's redline fragment: words kept, removed or added."""
+
+    model_config = _FROZEN
+
+    kind: Literal["same", "deleted", "inserted"] = Field(
+        description="`same` for words both versions hold and for a `[…]` cut marker, "
+        "`deleted` for words only the version the change started from holds, `inserted` for "
+        "words only the version it produced holds."
+    )
+    text: str = Field(
+        description="The run's words, with the space before them when a word precedes them."
+    )
+
+
 class ChangeHit(BaseModel):
     """One recorded change found."""
 
@@ -141,6 +157,23 @@ class ChangeHit(BaseModel):
     marks: tuple[tuple[int, int], ...] = Field(default=(), description=MARKS)
     unit: str = Field(
         default="", description="The top-level unit (article or annex) it belongs to."
+    )
+    redline: tuple[RedlinePart, ...] = Field(
+        default=(),
+        description="The first difference between the change's two versions of its first "
+        "changed paragraph, cut to at most 300 characters with `[…]` where cut, as parts in "
+        "reading order; empty unless the change is MODIFIED and a difference could be cut. "
+        "Computed by the search service over words; the change's page carries the record's "
+        "full redline.",
+    )
+    redline_marks: tuple[tuple[int, int], ...] = Field(
+        default=(),
+        description="Where the query's words are, as code-point offsets into the parts' "
+        "joined text; empty for a change the query named.",
+    )
+    heading_marks: tuple[tuple[int, int], ...] = Field(
+        default=(),
+        description="Where the query's words are in `heading`; empty for a change the query named.",
     )
 
 

@@ -17,25 +17,40 @@ import pytest
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient, Headers
 
+from emendrix_record.record import Record
 from emendrix_service import DISCLAIMER
 from emendrix_service.app import create_search_app
 from emendrix_service.clock import FixedClock
 from emendrix_service.db import Db
+from emendrix_service.load.run import load
 from emendrix_service.search.fake import FakeEmbedder
+from emendrix_service.search.index import index_once
 from emendrix_service.search.models import ChangeHit, ProvisionHit, ProvisionText, SearchAnswer
 from emendrix_service.settings import ServiceSettings
 from emendrix_service.web.security import CONTENT_SECURITY_POLICY
-from tests.conftest import SITE_URL
-from tests.test_svc_search_query import indexed
+from tests.conftest import NOW, SITE_URL
+from tests.search_store import configured, node, write_version
 
 pytestmark = pytest.mark.anyio
 
 CLIENT_HEADER = "X-Emendrix-Client-IP"
 
 
+BINS_V1 = "The bins go out on Monday evening."
+
+
 @pytest.fixture
 async def ready(db: Db, settings: ServiceSettings, tmp_path: Path) -> Db:
-    return await indexed(db, settings, tmp_path)
+    """The indexed fixture, `AR 2` given words at v1 so its modifications have a difference."""
+    pointed = configured(settings, tmp_path)
+    assert pointed.text_store is not None
+    assert pointed.changelogs is not None and pointed.catalogue is not None
+    v1 = (node("AR 2", None, "Bins", BINS_V1),)
+    write_version(pointed.text_store, "toy", "house-rules", "v1", v1)
+    await load(db, Record(pointed.changelogs, pointed.catalogue), clock=FixedClock(NOW))
+    counts = await index_once(pointed, db, FixedClock(NOW), FakeEmbedder())
+    assert (counts.status, counts.left) == ("complete", 0)
+    return db
 
 
 @pytest.fixture
@@ -109,6 +124,16 @@ async def test_svc_search_routes_changes_answer_the_engine_model(http: AsyncClie
         "/search/v1/changes", params={"q": "parcels hallway", "since": "2999-01-01"}
     )
     assert SearchAnswer[ChangeHit].model_validate(later.json()).results == ()
+    bins = await http.get("/search/v1/changes", params={"q": "bins evening", "limit": "25"})
+    found = {(hit["version"], hit["location"]): hit for hit in bins.json()["results"]}
+    assert found[("v2", "AR 2")]["redline"] == [
+        {"kind": "same", "text": "The bins go out on"},
+        {"kind": "deleted", "text": " Monday"},
+        {"kind": "inserted", "text": " Tuesday"},
+        {"kind": "same", "text": " evening."},
+    ]
+    assert found[("v2", "AR 2")]["heading_marks"] == [[0, 4]]
+    assert SearchAnswer[ChangeHit].model_validate(bins.json()).results
 
 
 async def test_svc_search_routes_take_a_sector_and_answer_the_new_fields(
