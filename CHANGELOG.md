@@ -1734,3 +1734,17 @@ Named rather than discovered later; the eval report's disagreement list is the l
   the version the change produced, so a deleted unit, absent from that version, keeps every level
   too. Site pages, mails and account pages keep their labels; nothing is stored, no schema moves
   and no measured figure moves.
+- **`list_acts` answers a short row by default and lists every watched act, since 2026-12-03.**
+  Its answer carried each act's long title, aliases, feed and whole index row, 61,475 characters
+  for the hosted record's 72 acts as a client measures it (the structured copy, serialised
+  compactly), which Claude Code refused to show its model. Each row now carries corpus, key,
+  label, sector, page `url` (or why not), `recorded`, newest version, its in-force date,
+  `updated_on` and the change and disputed counts; `detail=true` adds the rest, and the
+  `emendrix://acts` resource keeps it on. The same measure over the hosted answer of 2026-12-03,
+  cut to the new row and with 14 watched acts added, is 24,377 characters, and a test holds a
+  synthetic 86-act roster with longer names under 30,000. The whole JSON-RPC result is about
+  twice that, because the SDK also sends an indented text copy. An act the site catalogue names
+  with no recorded change is listed as `recorded: false` with null versions and zero counts, so
+  the roster counts the watched acts the site counts; without a catalogue only the recorded acts
+  are listed, and `unavailable` says so. The server is `0.3.0`; the MCP Registry carries it only
+  once the operator publishes it.

@@ -20,8 +20,9 @@ from pydantic import BaseModel
 from emendrix_mcp import DISCLAIMER
 from emendrix_mcp.resources import methodology
 from emendrix_mcp.tools import ChangeRow
+from emendrix_mcp.tools_acts import NOT_GIVEN, list_acts
 from emendrix_mcp.tools_event import describe_act, get_event, list_disputed, provision_history
-from emendrix_mcp.tools_read import changes_since, find_provisions, list_acts
+from emendrix_mcp.tools_read import changes_since, find_provisions
 from emendrix_mcp.tools_text import (
     LEADING_MARKER,
     MAX_CHARS_LIMIT,
@@ -81,6 +82,7 @@ def _rows(result: BaseModel) -> list[ChangeRow]:
 def _every_result(record: Record) -> list[BaseModel]:
     return [
         list_acts(record),
+        list_acts(record, detail=True),
         find_provisions(record, HOUSE, ""),
         changes_since(record, EARLY),
         provision_history(record, HOUSE, "AR 2"),
@@ -172,11 +174,62 @@ def test_find_provisions_matches_names_and_headings_only(record: Record) -> None
 
 
 def test_list_acts_filters_by_name_and_by_the_catalogue_sector(record: Record) -> None:
-    assert [act.row.key for act in list_acts(record, query="garden").acts] == [GARDEN]
+    assert [act.key for act in list_acts(record, query="garden").acts] == [GARDEN]
     assert len(list_acts(record, domain="housing").acts) == 2
     assert list_acts(record, domain="energy").acts == ()
     blind = list_acts(Record(CHANGELOGS, None), domain="housing")
-    assert blind.acts == () and len(blind.unavailable) == 2
+    assert blind.acts == () and blind.unavailable[0] == NOT_GIVEN
+    assert len(blind.unavailable) == 3
+
+
+def _quiet_catalogue(tmp_path: Path) -> Path:
+    """The fixture's catalogue with one more watched act, which holds no recorded change."""
+    catalogue = _raw(CATALOGUE)
+    quiet = {
+        **_catalogue(HOUSE),
+        "key": "quiet-rules",
+        "label": "Quiet Rules of Flat 3B",
+        "aliases": ["quiet hours"],
+        "url": "https://example.org/acts/quiet-rules/",
+        "feed": None,
+        "provisions": {},
+        "events": {},
+        "waiting": [],
+    }
+    catalogue["acts"].append(quiet)
+    path = tmp_path / "catalogue.json"
+    path.write_text(json.dumps(catalogue), encoding="utf-8")
+    return path
+
+
+def test_list_acts_lists_a_watched_act_with_nothing_recorded(tmp_path: Path) -> None:
+    record = Record(CHANGELOGS, _quiet_catalogue(tmp_path))
+    result = list_acts(record)
+    assert [act.key for act in result.acts] == [GARDEN, HOUSE, "quiet-rules"]
+    quiet = result.acts[2]
+    assert quiet.recorded is False and quiet.url == "https://example.org/acts/quiet-rules/"
+    assert quiet.newest_version is None and quiet.updated_on is None
+    assert (quiet.changes, quiet.disputed) == (0, 0)
+    assert all(act.recorded for act in result.acts[:2])
+    assert result.unavailable == () and result.details == ()
+    assert [act.key for act in list_acts(record, query="quiet hours").acts] == ["quiet-rules"]
+
+
+def test_list_acts_detail_is_aligned_with_the_rows(tmp_path: Path) -> None:
+    record = Record(CHANGELOGS, _quiet_catalogue(tmp_path))
+    result = list_acts(record, detail=True)
+    assert [(d.corpus, d.key) for d in result.details] == [(a.corpus, a.key) for a in result.acts]
+    garden, _, quiet = result.details
+    assert garden.title == "Garden Rules of Flat 3B" and garden.row is not None
+    assert garden.row.key == GARDEN and garden.aliases == ("garden rules",)
+    assert quiet.title is None and quiet.row is None
+
+
+def test_list_acts_without_a_catalogue_lists_the_recorded_acts() -> None:
+    blind = list_acts(Record(CHANGELOGS, None))
+    assert [act.key for act in blind.acts] == [GARDEN, HOUSE]
+    assert blind.unavailable == (NOT_GIVEN,)
+    assert all(act.recorded and act.label is None for act in blind.acts)
 
 
 # --- get_change -----------------------------------------------------------------------------
@@ -318,7 +371,8 @@ def test_without_a_catalogue_every_permalink_is_unavailable() -> None:
         assert row.event.url_unavailable == PERMALINK_UNAVAILABLE
     act = list_acts(blind).acts[0]
     assert act.url is None and act.url_unavailable == PERMALINK_UNAVAILABLE
-    assert act.label is None and act.row.title == "Garden Rules of Flat 3B"
+    assert act.label is None and act.recorded
+    assert list_acts(blind, detail=True).details[0].title == "Garden Rules of Flat 3B"
     assert PERMALINK_UNAVAILABLE in methodology(blind)
 
 

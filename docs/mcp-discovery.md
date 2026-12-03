@@ -104,8 +104,9 @@ address in [`./api.md`](./api.md).
 **Releasing a new version.** `__version__` in `packages/emendrix-mcp/src/emendrix_mcp/__init__.py`,
 `version` in `packages/emendrix-mcp/pyproject.toml` and `version` in
 `packages/emendrix-mcp/server.json`, together; `uv lock` then moves the member's one line in
-`uv.lock`. The source version is `0.2.0`, since the four search tools were added; the registry
-entry for it follows only once an image built from that source serves the card with `0.2.0`.
+`uv.lock`. The source version is `0.3.0`, since `list_acts` answers a short row by default and
+lists every watched act; the registry entry for it follows only once an image built from that
+source serves the card with `0.3.0`, and is published by the operator.
 Then publish the registry entry again, which is a
 person's step, described next. A published version number is never reused, so publish only after
 the new image serves the card with the same version.

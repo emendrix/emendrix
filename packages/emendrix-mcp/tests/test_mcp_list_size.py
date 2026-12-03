@@ -1,0 +1,137 @@
+"""`list_acts` over HTTP stays small enough for a client with an output limit.
+
+The roster is built at the hosted record's shape: 86 watched acts, 72 of them with a recorded
+change, with labels, names and addresses at least as long as the real ones. Claude Code sizes
+a tool result by its `structuredContent` serialised compactly: the 61,475 characters it
+reported for the old answer on 2026-12-01 are exactly that serialisation of the hosted answer.
+That copy is held to 30,000 characters here. Measured on 2026-12-03 over this shape, it is
+24,785 characters by default and 89,974 with `detail` on; the whole JSON-RPC `result`, which
+also carries the SDK's indented text copy, is 65,436 by default. Every act's page address must
+be in the text content too, so that a client reading the text sees the links.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any
+
+import pytest
+from starlette.testclient import TestClient
+
+from emendrix_mcp import DISCLAIMER
+from emendrix_mcp.app import create_app
+from emendrix_record.record import Record
+
+HOST = "mcp.example.org"
+ACCEPT = {"accept": "application/json, text/event-stream"}
+WATCHED = 86
+RECORDED = 72
+LIMIT = 30_000
+
+
+def _key(n: int) -> str:
+    return f"3{2000 + n:04d}R{n:04d}"
+
+
+def _url(n: int) -> str:
+    return f"https://example.org/acts/{_key(n)}/"
+
+
+def _row(n: int) -> dict[str, Any]:
+    key = _key(n)
+    return {
+        "corpus": "eu",
+        "key": key,
+        "title": f"Regulation {n} of the European Parliament and of the Council on a subject "
+        f"named at length {'x' * 60}"[:120],
+        "index": f"eu/{key}/index.json",
+        "index_sha256": "0" * 64,
+        "events": 3,
+        "changes": 120,
+        "provisions": 80,
+        "disputed": 12,
+        "newest_version": "20261101",
+        "newest_in_force": "2026-11-01",
+        "first_detected_on": "2026-08-06",
+        "updated_on": "2026-11-20",
+    }
+
+
+def _listing(n: int) -> dict[str, Any]:
+    key = _key(n)
+    return {
+        "corpus": "eu",
+        "key": key,
+        "label": f"Medical Devices Regulation {n}",
+        "long_name": f"Regulation on medical devices and in vitro diagnostics, number {n:04d} "
+        f"{'y' * 40}"[:90],
+        "aliases": [f"MDR {n}", f"Medical Devices {n}", f"Regulation (EU) 2017/{n}"],
+        "domain": "Health",
+        "url": _url(n),
+        "feed": f"https://example.org/feeds/{key}.xml",
+        "eurlex_url": f"https://eur-lex.europa.eu/eli/reg/2017/{n}/oj",
+        "provisions": {f"AR {a}": f"{_url(n)}ar-{a}/" for a in range(1, 40)},
+        "events": {"20261101": f"{_url(n)}20261101/"},
+    }
+
+
+@pytest.fixture(scope="module")
+def client(tmp_path_factory: pytest.TempPathFactory) -> Iterator[TestClient]:
+    root = tmp_path_factory.mktemp("record")
+    changelogs = root / "changelogs"
+    changelogs.mkdir()
+    index = {
+        "index_schema": "1.0",
+        "disclaimer": DISCLAIMER,
+        "acts": [_row(n) for n in range(RECORDED)],
+    }
+    (changelogs / "index.json").write_text(json.dumps(index), encoding="utf-8")
+    catalogue = {
+        "catalogue_schema": "1.1",
+        "disclaimer": DISCLAIMER,
+        "provenance": "A test's roster.",
+        "acts": [_listing(n) for n in range(WATCHED)],
+    }
+    catalogue_path: Path = root / "catalogue.json"
+    catalogue_path.write_text(json.dumps(catalogue), encoding="utf-8")
+    app = create_app(Record(changelogs, catalogue_path), allowed_hosts=(HOST,))
+    with TestClient(app, base_url=f"http://{HOST}") as served:
+        yield served
+
+
+def _list_acts(client: TestClient, arguments: dict[str, Any]) -> dict[str, Any]:
+    body = {
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "tools/call",
+        "params": {"name": "list_acts", "arguments": arguments},
+    }
+    response = client.post("/mcp", json=body, headers=ACCEPT)
+    assert response.status_code == 200
+    result: dict[str, Any] = response.json()["result"]
+    assert not result.get("isError")
+    return result
+
+
+def _measured(result: dict[str, Any]) -> int:
+    """The size a client measures: the structured copy, compact, characters unescaped."""
+    return len(json.dumps(result["structuredContent"], separators=(",", ":"), ensure_ascii=False))
+
+
+def test_the_default_roster_fits_and_carries_every_link(client: TestClient) -> None:
+    result = _list_acts(client, {})
+    assert _measured(result) <= LIMIT
+    acts = result["structuredContent"]["acts"]
+    assert len(acts) == WATCHED
+    assert sum(act["recorded"] for act in acts) == RECORDED
+    text = "".join(part["text"] for part in result["content"] if part["type"] == "text")
+    assert all(_url(n) in text for n in range(WATCHED))
+
+
+def test_detail_is_real_and_larger(client: TestClient) -> None:
+    slim = _list_acts(client, {})
+    full = _list_acts(client, {"detail": True})
+    assert _measured(full) > _measured(slim)
+    assert len(full["structuredContent"]["details"]) == WATCHED

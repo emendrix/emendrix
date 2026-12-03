@@ -490,7 +490,7 @@ Twelve tools, every one read-only:
 
 | Tool | Answers |
 |---|---|
-| `list_acts` | the acts the record holds, with their labels, aliases, sector, newest version and counts |
+| `list_acts` | every watched act, one short row each: label, sector, page `url`, whether a change is recorded yet, newest version, `updated_on` and counts; `detail` adds the title, aliases, feed and stored index row |
 | `find_provisions` | the touched provisions of one act whose location or stored heading contains a string |
 | `changes_since` | recorded changes on or after a date, by `updated_on`, `detected_on` or `in_force` |
 | `provision_history` | every recorded change to one top-level provision, newest first |
@@ -523,8 +523,8 @@ about legal status. One call, as an MCP client sends it:
 ```
 
 Four resources, each the JSON of the tool result that answers the same question:
-`emendrix://acts`, `emendrix://acts/{act}`, `emendrix://changes/{act}/{version}/{location}` and
-`emendrix://methodology`.
+`emendrix://acts` (`list_acts` with `detail` on), `emendrix://acts/{act}`,
+`emendrix://changes/{act}/{version}/{location}` and `emendrix://methodology`.
 
 The first three search tools ask the search service and hand its answer over as it came. On a
 server not configured with one, or when it does not answer, each returns `unavailable` with the

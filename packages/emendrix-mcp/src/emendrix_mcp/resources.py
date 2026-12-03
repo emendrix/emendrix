@@ -13,8 +13,8 @@ from typing import Final
 from mcp.server import MCPServer
 
 from emendrix_mcp import DISCLAIMER
+from emendrix_mcp.tools_acts import list_acts
 from emendrix_mcp.tools_event import describe_act
-from emendrix_mcp.tools_read import list_acts
 from emendrix_mcp.tools_text import get_change
 from emendrix_record.reads import Unavailable
 from emendrix_record.record import Record
@@ -51,11 +51,12 @@ def register_resources(server: MCPServer, record: Record) -> None:
     @server.resource(
         ACTS,
         name="acts",
-        description="Every act the record holds, as `list_acts` returns them.",
+        description="Every watched act, as `list_acts` returns them with `detail` on: the "
+        "short rows and, beside them, each act's title, aliases, feed and stored index row.",
         mime_type=_JSON,
     )
     def acts() -> str:
-        return list_acts(record).model_dump_json(indent=2)
+        return list_acts(record, detail=True).model_dump_json(indent=2)
 
     @server.resource(
         ACT,

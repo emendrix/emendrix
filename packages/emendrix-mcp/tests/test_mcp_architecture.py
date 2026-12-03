@@ -84,6 +84,7 @@ def test_the_scan_sees_the_modules() -> None:
         "settings.py",
         "tools.py",
         "tools_event.py",
+        "tools_acts.py",
         "tools_read.py",
         "tools_search.py",
         "tools_substance.py",

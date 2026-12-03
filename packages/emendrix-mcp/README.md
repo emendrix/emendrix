@@ -54,6 +54,12 @@ Two locations it is given, both read-only, both read again on every call:
   reads. Without the catalogue every permalink is reported unavailable, and so is every substance
   lookup.
 
+`list_acts` lists every act the catalogue names, an act with no recorded change yet as
+`recorded: false` with null versions; without the catalogue it lists the acts the root index
+holds and says so in `unavailable`. Its default row is short, so that a client with an output
+limit still receives every act's `url`; `detail=true` adds each act's title, aliases, feed and
+stored index row.
+
 A payload whose bytes differ from the `sha256` its index row states is still returned, marked
 as a mismatch: it means the repository is being rewritten while it is read.
 
@@ -123,7 +129,8 @@ runs it behind the site's nginx, with both volumes read-only.
 |---|---|
 | `emendrix_mcp/__init__.py` | `DISCLAIMER`, re-exported from `emendrix_record` |
 | `emendrix_mcp/tools.py` | what every tool result shares: the sentences a caller is told, the row view |
-| `emendrix_mcp/tools_read.py` | `list_acts`, `find_provisions`, `changes_since` |
+| `emendrix_mcp/tools_acts.py` | `list_acts`: every watched act the catalogue names, a short row each, and the rest only with `detail` |
+| `emendrix_mcp/tools_read.py` | `find_provisions`, `changes_since` |
 | `emendrix_mcp/tools_event.py` | `provision_history`, `get_event`, `list_disputed` |
 | `emendrix_mcp/tools_text.py` | `get_change`, with each verbatim side paged behind a visible marker |
 | `emendrix_mcp/tools_substance.py` | `find_substance`, where a CAS or EC number appears and every change to those entries |

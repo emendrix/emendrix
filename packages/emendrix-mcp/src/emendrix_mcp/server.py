@@ -23,6 +23,7 @@ from emendrix_mcp import DISCLAIMER, __version__
 from emendrix_mcp.resources import register_resources
 from emendrix_mcp.search_client import SearchClient
 from emendrix_mcp.tools import describe
+from emendrix_mcp.tools_acts import ActsResult, list_acts
 from emendrix_mcp.tools_event import (
     DisputesResult,
     EventResult,
@@ -32,13 +33,11 @@ from emendrix_mcp.tools_event import (
     provision_history,
 )
 from emendrix_mcp.tools_read import (
-    ActsResult,
     Basis,
     ChangesResult,
     ProvisionsResult,
     changes_since,
     find_provisions,
-    list_acts,
 )
 from emendrix_mcp.tools_search import register_search
 from emendrix_mcp.tools_substance import FIND_SUBSTANCE, SubstanceAnswer, find_substance
@@ -111,17 +110,27 @@ def build_server(
         name="list_acts",
         annotations=_READ_ONLY,
         description=describe(
-            "List the acts the record holds, with each act's label, aliases and sector from the "
-            "site catalogue, its newest version, `updated_on` and the counts its index carries. "
-            "`query` matches names case-insensitively; `domain` matches the catalogue's sector. "
-            "An empty list means no held act matches."
+            "List every act Emendrix watches: its label, sector, page `url`, whether a change "
+            "is recorded yet (`recorded`), its newest version, `updated_on` and its change and "
+            "disputed counts. An act watched with no change recorded yet is listed with "
+            "`recorded` false and null versions. `query` matches keys, titles, labels and "
+            "aliases case-insensitively; `domain` matches the catalogue's sector. An empty list "
+            "means no watched act matches. Give each act's `url` when you list them."
         ),
     )
     def list_acts_tool(
         query: Annotated[str | None, Field(description="Part of a key, title or alias.")] = None,
         domain: Annotated[str | None, Field(description="A catalogue sector.")] = None,
+        detail: Annotated[
+            bool,
+            Field(
+                description="Also return each act's title, aliases, feed and stored index row. "
+                "Leave it off for a roster: the default answer stays small enough for every "
+                "client."
+            ),
+        ] = False,
     ) -> ActsResult:
-        return list_acts(record, query, domain)
+        return list_acts(record, query, domain, detail)
 
     @server.tool(
         name="find_provisions",
