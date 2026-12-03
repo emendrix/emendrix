@@ -5,10 +5,11 @@ outline, since a link to the page a reader is on asks nothing of them. The bar p
 width: the navigation's gaps and the search box narrow on every screen, the label shortens and
 the box narrows again below the shell width, and below 72rem the navigation takes the first row
 alone so the search box, the pill and the account link wrap together and the account link is
-never left on a row by itself. On a phone the pill follows the search box on the second row,
-both 44px tall, and the first row keeps the wordmark, the scrolling navigation and the account.
-The pill is never hidden at any width; only its long label is clipped where the short one shows,
-so its accessible name stays whole.
+never left on a row by itself. On a phone the first row keeps the wordmark and the scrolling
+navigation, and the second holds the search box, the pill and the account link, the first two
+44px tall; the box gives up its width to the other two, so the account link is never left on a
+third row. The pill is never hidden at any width; only its long label is clipped where the
+short one shows, so its accessible name stays whole.
 
 The ask card is a tinted panel with a rule in the link colour down its start edge: its heading
 row holds an outlined button, so the pill stays the one fill on screen, its questions follow on
@@ -85,11 +86,11 @@ header.bar .connect[aria-current="page"] { background: transparent; color: var(-
 header.bar .connect + .account { margin-left: calc(var(--space-2) - var(--space-4)); }
 .connect-short { display: none; }
 
-/* The top margin collapses into the block above, so the card moves what follows it by its
-   own height and the one gap under it. */
+/* The top margin collapses into the block above, and there is none below, so the card moves
+   what follows it by its own height. */
 .ask {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .6rem var(--space-4);
-  align-items: center; max-width: 62rem; margin: var(--space-3) 0;
+  align-items: center; max-width: 62rem; margin: var(--space-3) 0 0;
   padding: .8rem var(--space-3) .75rem; background: var(--panel);
   border: 1px solid var(--rule); border-left: 4px solid var(--link); border-radius: var(--radius);
 }
@@ -240,11 +241,12 @@ ol.how > li > .install:last-child { margin-bottom: 0; }
   .client[role="tabpanel"] { padding: var(--space-3); }
   .ask-q { min-height: 44px; }
   header.bar .connect { order: 2; min-height: 44px; box-sizing: border-box;
-                        padding: 0 .9rem 0 .75rem; }
+                        padding: 0 .9rem 0 .75rem; margin-left: auto; }
   header.bar .connect + .account { margin-left: 0; }
   #search input { min-height: 44px; }
-  #search, header.bar:has(> .account--in) #search { flex: 1 1 calc(100% - 9rem); min-width: 0;
-                                                    order: 1; }
+  /* A small basis the box grows from: wider than what the navigation's row leaves, so it never
+     joins that row, and narrow enough that the pill and the account link fit beside it. */
+  #search, header.bar:has(> .account--in) #search { flex: 1 1 4.5rem; min-width: 0; order: 1; }
   .ask { grid-template-columns: minmax(0, 1fr); gap: .6rem;
          padding: .8rem var(--space-3) var(--space-3); }
   .ask-h { align-items: flex-start; }

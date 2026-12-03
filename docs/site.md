@@ -595,12 +595,21 @@ amending-act pages and their roster mark `Amending acts`, and each page about th
 itself, `API` on `/api/` included. Home and the not-found page mark nothing. After the section
 links come the search box, the "Connect your AI" pill (see "The header link and the ask card"
 below) and, with `--accounts`, the account link. On a phone (up to 40rem) the wordmark heads
-the bar, the seven section links sit in one row beside it that scrolls sideways, faded over its
-last 1rem so the cut reads as more to come, with as much padding at its end so the last link
-scrolls clear of the fade, and search and the pill take the row under that. The row's gaps, the
-fade and the account link's side padding are narrow enough that "All acts" and "Amending acts"
-show whole at 360px. Once the row has been scrolled, its start fades too, over the first 1rem
-of scroll, so a reader sees there is more to the left as well as to the right; at rest it starts at full contrast. That is CSS alone, a registered
+the bar and the seven section links sit in one row beside it that scrolls sideways, faded over
+its last 1rem so the cut reads as more to come, with as much padding at its end so the last link
+scrolls clear of the fade. That first row holds nothing else: the navigation's flex basis leaves
+less room than any later item needs, so the row breaks after it whether or not the search box is
+shown, and the search page, which hides the header's box, gets the same row as every other page.
+The search box, the pill and the account link take the row under it, in that order; the box gives
+up its width to the other two, so the account link is never left on a third row, and where the
+box is hidden the pill and the link sit at the row's end. "All acts", "Amending acts" and "Dates
+ahead" show whole at 390px, and at least "All acts" and "Amending acts" at 360px. Measured on
+2026-12-03 in a phone viewport, the bar is 113px tall on every page, signed in or out; at 360px a
+signed-out reader's box is 117px wide, under the 9rem it was planned to keep, and that was taken
+over a third row, which would have stranded the account link and grown the bar by a row. Once the
+row has been scrolled, its start fades too, over the first 1rem of scroll, so a reader sees
+there is more to the left as well as to the right; at rest it starts at full contrast. That is
+CSS alone, a registered
 `--fade-start` length driven by a scroll timeline, behind `@supports (animation-timeline:
 scroll())`, so a browser without scroll timelines keeps the end fade and nothing else changes.
 Nothing is folded behind a menu: a menu would need a script to open, and it would hide the
@@ -1101,7 +1110,7 @@ drawn as an outline instead. Below the shell width its label shortens to "Connec
 long label clipped rather than hidden so the link's name stays whole; below 72rem the navigation
 takes the first row alone, so the search box, the pill and the account link wrap together and the
 account link is never left on a row by itself; on a phone the pill follows the search box on the
-second row. To make room, the navigation's gaps and the search box narrowed on every screen, and
+second row and the account link closes it. To make room, the navigation's gaps and the search box narrowed on every screen, and
 the script's placeholder became "Find an act or provision…", the box's label still naming
 everything it finds. The pill is never hidden at any width, and paper drops it.
 
@@ -1113,7 +1122,9 @@ to three questions as copyable chips in the markup `/connect/` uses, and one lin
 Claude or a coding agent reads Emendrix's record and links each fact to its page. Not legal
 advice." On act and amending-act pages it stands in the empty column beside the title block on a
 wide screen (`ask--aside`); on a version page it follows the list of what changed, so the
-changes lead a page whose masthead can run long.
+changes lead a page whose masthead can run long. An inline card has a top margin, which collapses
+into the block above, and no bottom margin, so it moves what follows it by its own height: 139px
+at 1280x800 on a version and a provision page, where its bottom margin had made it 155px.
 
 - **The questions are fixed templates over the page's own names** (`site_/ask_questions.py`): an
   act's label, a provision's coordinate in its human form, an instrument's short name, a

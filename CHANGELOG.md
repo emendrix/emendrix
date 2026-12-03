@@ -1762,3 +1762,16 @@ Named rather than discovered later; the eval report's disagreement list is the l
   changelogs store, `Citation.label` in each committed change, keep the form they were written
   with and are corrected forward, never rewritten; a page that prints one prints it as stored.
   Prompts keep every level, so no recording changes key, and no measured figure moves.
+- **A phone's first header row is the wordmark and the navigation alone, and the ask card adds
+  only its own height, since 2026-12-03.** The navigation's phone basis now leaves less room than
+  anything after it needs, so the row breaks after it whether or not the header's search box is
+  shown; the search page, which hides that box, had let the pill and the account link join the
+  row and squeezed the navigation to 68px at 390px. The account link moved to the second row,
+  after the search box and the pill, so "All acts", "Amending acts" and "Dates ahead" show whole,
+  clear of the end fade, at 390px, where "Dates ahead" had been cut; the bar stays 113px tall on
+  every page, and the search page's bar, one row before, is now that tall too. At 360px a
+  signed-out reader's search box is 117px wide rather than the 9rem a third row would have kept,
+  because a third row would have left the account link on it alone. The inline ask card lost its
+  bottom margin, so on a version and a provision page at 1280x800 it moves the next block 139px,
+  its own height, where it moved it 155px; on a provision page the first change now starts
+  directly under the card. Only the stylesheet changed; no page's markup moved.

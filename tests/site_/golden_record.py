@@ -1407,4 +1407,25 @@ page, and no row of `search-index.json`, carries a label of that shape at a vers
 list. **No `id=` moved or went**, no `<title>` or description moved, the
 stylesheet stayed `style.dc9b89fb.css`, the script did not move, `_LARGEST_PAGE` did not, and no
 measured figure moved.
+
+Read again on 2026-12-03, when a phone's first header row became the wordmark and the navigation
+alone and the ask card lost its bottom margin. Only the stylesheet changed: it moved from
+`style.dc9b89fb.css` to `style.9fde4bac.css`, from 100 142 to 100 324 bytes, and every one of
+the 95 HTML files moved by its stylesheet link and by nothing else, at no change of size. The
+phone navigation's basis became `calc(100% - 8rem)`, the account link took `order: 3` after
+the pill, the pill `margin-left: auto`, the search box a `4.5rem` basis it grows from, and the
+inline card `margin: var(--space-3) 0 0`. Measured on this tree in a 390x844 and a 360x800
+phone viewport, light and dark, over the provision page `acts/32017R0745/ar-1/`, the act page,
+home, `/connect/`, a version page and `account-shell.html`, each signed out and with the
+account link given `account--in`, each with and without a search masthead: the bar is 113.4px
+tall in all of them, where it was 113.4px on every page but the search page's 61.4px; the
+navigation is 295px wide at 390px and 265px at 360px, where it was 199px signed out, 234px
+signed in and 68px or 102px on the search page; "All acts", "Amending acts" and "Dates ahead"
+end at 148.5, 249.9 and 336.1px against a fade from 374px at 390px and 344px at 360px, so all
+three show whole at both widths, where "Dates ahead" was cut at 390px; the search box is 147px
+wide at 390px and 117px at 360px signed out, 182px and 152px signed in. At 1280x800 the inline
+card is 139.2px tall and moves the next block 139.2px on a version and a provision page, where
+it moved it 155.2px; a twin page's card moves it 143.2px, the next paragraph's own 4px margin.
+**No `id=` is new or gone**, no `<title>` or description moved, the script did not move,
+`_LARGEST_PAGE` did not, and no measured figure moved.
 """

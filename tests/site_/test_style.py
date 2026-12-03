@@ -530,20 +530,43 @@ def test_a_phone_nav_row_ends_at_full_contrast_and_keeps_room_for_a_focus_ring()
     assert "padding: 5px 1rem 5px 5px;" in nav
 
 
-def test_a_360px_phone_shows_the_first_two_section_links_whole_beside_the_account_link() -> None:
+def test_a_360px_phone_shows_the_first_two_section_links_whole() -> None:
     """With a 2.5rem fade, 16px gaps and the account link's full padding, "Amending acts" ran
-    14px past the row's edge at 360px and read "Amending a…" (2026-11-30). Measured on the
-    golden provision page with these rules, it ends at 250px, the fade starts at 249px and the
-    bar stays 113px tall with the pill 44px on the second row."""
+    14px past the row's edge at 360px and read "Amending a…" (2026-11-30). With the account
+    link moved to the second row (2026-12-03), the row is 265px wide at 360px and 295px at
+    390px, "Dates ahead" ends at 336px against a fade from 344px and 374px, and the bar stays
+    113px tall."""
     phone = BASE.split("@media (max-width: 40rem) {")[1]
     assert ".wordmark { flex: none; margin-right: 0; }" in phone
     nav = phone.split("header.bar nav {")[1].split("}")[0]
     assert "gap: 0 var(--space-2);" in nav
     account = ACCOUNT.split("@media (max-width: 40rem) {")[1]
     assert (
-        "header.bar .account { flex: none; position: relative; padding-inline: var(--space-2); }"
-        in account
+        "header.bar .account { flex: none; order: 3; position: relative; "
+        "padding-inline: var(--space-2); }" in account
     )
+
+
+def test_a_phone_nav_row_breaks_after_the_navigation_without_the_search_box() -> None:
+    """On the search page the header's box is hidden, and with a zero basis the navigation let
+    the pill and the account link join its row and shrank to 68px at 390px. Its basis now
+    leaves less room than any later item needs, so the break holds whether or not the box is
+    shown, and nothing ordered below the pill can sit on the first row."""
+    phone = BASE.split("@media (max-width: 40rem) {")[1]
+    nav = phone.split("header.bar nav {")[1].split("}")[0]
+    assert "flex: 1 1 calc(100% - 8rem);" in nav
+    assert "flex: 1 1 0;" not in nav
+    account = ACCOUNT.split("@media (max-width: 40rem) {")[1]
+    assert "header.bar:has(> .account) nav" not in account
+    orders = [
+        int(order)
+        for selector, body in _rules(account)
+        if "header.bar .account" in selector.split(", ")
+        for order in re.findall(r"order: (\d+);", body)
+    ]
+    assert orders == [3]
+    connect = CONNECT.split("header.bar .connect { order: 2;")[1].split("}")[0]
+    assert "margin-left: auto;" in connect
 
 
 def test_a_phone_nav_row_fades_at_its_start_only_once_scrolled_and_only_where_supported() -> None:
@@ -790,10 +813,10 @@ def test_a_phone_clips_the_account_address_and_never_hides_it() -> None:
     )
 
 
-def test_a_phone_keeps_the_account_link_on_the_navigation_row() -> None:
-    """Search drops to its own row by order, so the account link never waits on its width."""
+def test_a_phone_puts_the_account_link_on_the_second_row_after_the_pill() -> None:
+    """The first row is the wordmark and the navigation; the link closes the second row."""
     phone = ACCOUNT.split("@media (max-width: 40rem) {")[1]
-    assert "header.bar .account { flex: none;" in phone
+    assert "header.bar .account { flex: none; order: 3;" in phone
 
 
 def test_forced_colours_keep_every_account_state() -> None:
@@ -1007,7 +1030,8 @@ def test_the_connect_pill_is_never_hidden_at_any_width() -> None:
 def test_the_bar_makes_room_for_the_pill_and_never_strands_the_account_link() -> None:
     """Narrower gaps and search box pay for the pill on one row at the shell width; below it the
     label shortens, and below 72rem the navigation takes the first row alone. On a phone the
-    pill follows the search box on the second row, both 44px tall."""
+    pill follows the search box on the second row, both 44px tall, and the account link closes
+    that row, the box giving up its width so the link never wraps to a third."""
     assert "header.bar nav { display: flex; flex-wrap: wrap; gap: 0 var(--space-3);" in BASE
     assert "#search { position: relative; flex: 0 1 15rem;" in BASE
     assert (
@@ -1019,7 +1043,9 @@ def test_the_bar_makes_room_for_the_pill_and_never_strands_the_account_link() ->
     phone = STYLE.split("header.bar .connect { order: 2;")[1].split("}")[0]
     assert "min-height: 44px;" in phone
     assert "#search input { min-height: 44px; }" in STYLE
-    assert "#search, header.bar:has(> .account--in) #search { flex: 1 1 calc(100% - 9rem);" in STYLE
+    assert (
+        "#search, header.bar:has(> .account--in) #search { flex: 1 1 4.5rem; min-width: 0;" in STYLE
+    )
     assert STYLE.index("header.bar .connect { order: 2;") > STYLE.index(
         "#search, header.bar:has(> .account--in) #search { order: 1; flex-basis: 100%; }"
     )
@@ -1030,6 +1056,13 @@ def test_the_ask_card_keeps_one_chip_on_a_phone_and_takes_the_empty_column_on_a_
     wide = STYLE.split("@media (min-width: 64rem) {\n  .intro {")[1]
     assert "grid-template-columns: minmax(0, 1fr) 23rem;" in wide
     assert ".ask--aside .ask-qs { flex-direction: column; }" in wide
+
+
+def test_the_ask_card_moves_what_follows_it_by_its_own_height() -> None:
+    """Its bottom margin moved the next block 155px against a 140px budget at 1280x800 while
+    the card was 139px tall (2026-12-03); the top margin collapses into the block above."""
+    card = CONNECT.split("\n.ask {")[1].split("}")[0]
+    assert "margin: var(--space-3) 0 0;" in card
 
 
 def test_forced_colours_and_paper_keep_the_pill_and_the_card_honest() -> None:

@@ -10,9 +10,10 @@ and the first-visit steps, are in `account_pages`, which follows this module.
 **The header link** sits after the search mount, so a service can replace it with the reader's
 identity without touching the navigation. It is an outlined control in `--edge`, the colour a
 control's boundary is held to, and a signed-in reader's version seats a circled initial before
-the address. On a phone the search box takes the second row by `order`, so the wordmark, the
-navigation and the link share the first, and the address is clipped the way `.visually-hidden`
-clips, never removed: the link's accessible name is its `aria-label`, and the initial stays.
+the address. On a phone the wordmark and the navigation keep the first row to themselves, and
+the link closes the second by `order`, after the search box and the pill; the address is clipped
+the way `.visually-hidden` clips, never removed: the link's accessible name is its
+`aria-label`, and the initial stays.
 
 **State is never colour alone.** The current tab is the text colour, an underline and the
 weight, where the others are muted; the current list is ringed twice as thick as the others;
@@ -186,8 +187,7 @@ textarea:focus-visible { outline: 3px solid var(--link); outline-offset: 1px; }
 .back { display: inline-block; margin: 0 0 var(--space-3); font-size: var(--text-meta); }
 @media (max-width: 40rem) {
   #search, header.bar:has(> .account--in) #search { order: 1; flex-basis: 100%; }
-  header.bar .account { flex: none; position: relative; padding-inline: var(--space-2); }
-  header.bar:has(> .account) nav { margin-right: 0; }
+  header.bar .account { flex: none; order: 3; position: relative; padding-inline: var(--space-2); }
   header.bar .account--in { padding: .2rem; }
   .account-email {
     position: absolute;

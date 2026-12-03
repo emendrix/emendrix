@@ -202,20 +202,22 @@ header.bar nav a:hover { color: var(--link); border-bottom-color: currentColor; 
 /* How far in the phone nav row's start fade reaches: 0 at rest, grown by scrolling below.
    Registered as a length so the scroll timeline interpolates it rather than flipping it. */
 @property --fade-start { syntax: "<length>"; inherits: false; initial-value: 0px; }
-/* A phone gets two rows: the wordmark with the navigation beside it, then the search box
-   across the width rather than the sliver left beside the links. The header stays under a
-   sixth of the screen, and every link stays in the markup and on screen, never in a menu. */
+/* A phone gets two rows: the wordmark with the navigation beside it, then the search box, the
+   pill and the account link rather than a sliver of box beside the links. The header stays
+   under a sixth of the screen, and every link stays in the markup and on screen, never in a
+   menu. */
 @media (max-width: 40rem) {
   header.bar { gap: var(--space-2); padding-top: var(--space-1); padding-bottom: var(--space-2); }
   .wordmark { flex: none; margin-right: 0; }
   /* One row that scrolls sideways to the screen's edge, faded at its end so the cut reads as
      more to come. The fade is a fixed 1rem and the row's end padding as wide, so the last
-     link scrolls clear of it at full contrast; narrow gaps and fade keep "All acts" and
-     "Amending acts" whole beside the account link at 360px. A scroll box clips a focus ring,
-     so the row keeps 5px of room on the other three sides and gives it back in margin. */
+     link scrolls clear of it at full contrast. A scroll box clips a focus ring, so the row
+     keeps 5px of room on the other three sides and gives it back in margin. The basis leaves
+     less of the row than any later item needs, so the row breaks after the navigation whether
+     or not the search box is shown. */
   header.bar nav {
-    flex: 1 1 0; min-width: 0; flex-wrap: nowrap; overflow-x: auto; gap: 0 var(--space-2);
-    scrollbar-width: none; margin: -5px calc(-1 * var(--gutter)) -5px -5px;
+    flex: 1 1 calc(100% - 8rem); min-width: 0; flex-wrap: nowrap; overflow-x: auto;
+    gap: 0 var(--space-2); scrollbar-width: none; margin: -5px calc(-1 * var(--gutter)) -5px -5px;
     padding: 5px 1rem 5px 5px;
     mask-image: linear-gradient(to right, transparent 0, black var(--fade-start, 0px),
                                 black calc(100% - 1rem), transparent);
