@@ -1723,3 +1723,14 @@ Named rather than discovered later; the eval report's disagreement list is the l
   parameter yet, so every label published today is unchanged; given no set, both functions are
   byte for byte the old form. Prompts keep every level (`spelled`), so no recording changes
   key, and stored `Citation.label` values keep the old form and are corrected forward.
+- **Search labels leave out an alinea the act does not print, since 2026-12-03.** A provision or
+  change result's `label`, which the search page, the HTTP API and the MCP tools all carry, is
+  now built with the alinea set of the result's own version, read from its unit's indexed tree in
+  the search database's `trees` table, one query per page of results. Where no other alinea of
+  the same parent holds a point in that version, MDR `AR 2 ALN 1 PO 42` reads `Art. 2(42)`, not
+  `Art. 2(1)(42)`, while the AI Act's `AR 43 PA 1 ALN 2 PTA (a)`, under a paragraph whose two
+  alineas both hold points, keeps `Art. 43(1)(2)(a)`. A unit whose tree is not indexed for
+  that version keeps every level, as before, and nothing is guessed. A change's set is read from
+  the version the change produced, so a deleted unit, absent from that version, keeps every level
+  too. Site pages, mails and account pages keep their labels; nothing is stored, no schema moves
+  and no measured figure moves.

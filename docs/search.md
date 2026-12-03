@@ -121,15 +121,20 @@ that does not answer, `mode` is `keyword-only` and `notes` says so; on the page 
 "Similar-wording search is unavailable right now, so these results match your words only."
 
 **What a result shows.** A coordinate and its label, written the way every page of the site
-writes that location (`Art. 10(9)`, `Art. 3(1)(1)(41)`, `Annex VI part C`; account pages and mails
+writes that location (`Art. 10(9)`, `Art. 3(1)(41)`, `Annex VI part C`; account pages and mails
 keep their own `Article 10(9)`), the heading, an excerpt of at most 300 characters of comparison
 text (one sentence where one can be cut, `[…]` where cut), why it matched, the history the
 record holds (`changes` and `last_changed`, and `change_dates`, the dates of the stored versions
 a recorded change to the unit produced, oldest first, a version with no date left out), the
 version read and its date, and two links:
 the provision's page on the site, or the act's page for a provision no change has touched, and
-EUR-Lex at the unit. `text_args` are the exact arguments that fetch the provision's text. Every
-address is absolute and none is a search address. `disputed` is true when any stored change to
+EUR-Lex at the unit. A point's label leaves out an alinea the act does not print: when the
+result's own version, read from its unit's indexed tree, shows that no other alinea of the same
+parent holds a point, `AR 3 PA 1 ALN 1 PO 41` is `Art. 3(1)(41)`, while the AI Act's
+`AR 43 PA 1 ALN 2 PTA (a)`, under a paragraph whose two alineas both hold points, keeps
+`Art. 43(1)(2)(a)`. A unit whose tree is not indexed for that version prints every level. The
+trees are read in one query for the whole page of results. `text_args` are the exact arguments
+that fetch the provision's text. Every address is absolute and none is a search address. `disputed` is true when any stored change to
 the provision's unit is marked disputed, as the record stores it; the search decides nothing
 about it. `marks` says where the query's words sit in the excerpt, as half-open offsets
 counted in Unicode code points, so the page can mark the words without parsing the excerpt. A

@@ -13,7 +13,6 @@ from collections.abc import Sequence
 from datetime import date
 from typing import Final
 
-from emendrix_record.locations import site_label
 from emendrix_service import DISCLAIMER
 from emendrix_service.db import Db, Tx, search_marks
 from emendrix_service.db import search_read as read
@@ -26,6 +25,7 @@ from emendrix_service.search.models import (
     SearchAnswer,
     TextArgs,
 )
+from emendrix_service.search.query_labels import AlineaSets, label_of, labels_for
 from emendrix_service.search.query_rank import (
     Fused,
     Marks,
@@ -38,7 +38,13 @@ from emendrix_service.search.query_rank import (
     normalise,
     opening_excerpt,
 )
-from emendrix_service.search.query_rows import ActFilter, DocHit, Headline, NodeDetail
+from emendrix_service.search.query_rows import (
+    ActFilter,
+    DocHit,
+    Headline,
+    NodeDetail,
+    UnitVersionKey,
+)
 from emendrix_service.search.query_urls import absolute, act_filter, authority
 from emendrix_service.search.resolve import Resolution, matches_act, resolve, unread_note
 
@@ -127,6 +133,10 @@ async def _exact(
     )
 
 
+def _unit_version(hit: DocHit) -> UnitVersionKey:
+    return (hit.corpus, hit.act_key, hit.version, hit.unit)
+
+
 def _detail_key(detail: NodeDetail) -> tuple[str, str, str, str]:
     return (detail.corpus, detail.act_key, detail.location, detail.version)
 
@@ -149,6 +159,7 @@ def _hit(
     excerpt: str,
     marks: Marks,
     dates: tuple[date, ...],
+    sets: AlineaSets,
     site_url: str,
 ) -> ProvisionHit:
     hit = entry.hit
@@ -158,7 +169,7 @@ def _hit(
         act_label=detail.act_label or hit.act_key,
         location=hit.location,
         unit=hit.unit,
-        label=site_label(hit.location),
+        label=label_of(hit.location, _unit_version(hit), sets),
         heading=detail.heading or detail.unit_heading,
         excerpt=excerpt,
         match=entry.match,
@@ -253,6 +264,7 @@ async def search_provisions(
         unmarked = [excerpt if marks is None else None for excerpt, marks in excerpts]
         read_marks = await mark_excerpts(tx, searched, unmarked)
         dated = await change_dates(tx, [entry.hit.unit_key for entry, _, _ in shown])
+        sets = await labels_for(tx, [_unit_version(entry.hit) for entry, _, _ in shown])
     hits = tuple(
         _hit(
             entry,
@@ -260,6 +272,7 @@ async def search_provisions(
             excerpt,
             found if marks is None else marks,
             dated.get(entry.hit.unit_key, ()),
+            sets,
             site_url,
         )
         for (entry, detail, _), (excerpt, marks), found in zip(

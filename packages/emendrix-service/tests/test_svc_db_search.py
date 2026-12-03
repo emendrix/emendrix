@@ -12,11 +12,13 @@ from emendrix_service.db import Db
 from emendrix_service.db.content import truncate_content
 from emendrix_service.db.search_marks import marked_texts
 from emendrix_service.db.search_read_history import change_dates
+from emendrix_service.db.search_read_labels import unit_nodes
 from emendrix_service.db.search_read_ways import first_identifier
 from emendrix_service.db.tables import ChangeDoc, Embedding, TableHit, Version
 from emendrix_service.search.query_rows import MARK_START, MARK_STOP
 from emendrix_service.settings import ServiceSettings
 from tests.test_svc_db_cascade import EVENT_KEY, an_event
+from tests.test_svc_search_labels import LONE, LONE_NODES, TWO, TWO_NODES, UNINDEXED, seed_trees
 from tests.test_svc_search_query import indexed
 
 pytestmark = pytest.mark.anyio
@@ -317,6 +319,14 @@ async def test_svc_change_dates_lists_each_units_dated_versions_oldest_first(
         same_day = await change_dates(tx, [bins])
     assert undated == {bins: (date(2026, 3, 1),)}
     assert same_day == {bins: (date(2026, 3, 1),)}
+
+
+async def test_svc_unit_nodes_lists_each_indexed_units_location_and_parent(db: Db) -> None:
+    await seed_trees(db)
+    async with db.transaction() as tx:
+        assert await unit_nodes(tx, []) == {}
+        found = await unit_nodes(tx, [LONE, TWO, UNINDEXED, LONE])
+    assert found == {LONE: LONE_NODES, TWO: TWO_NODES}
 
 
 def table_hit(identifier: str, row_key: str) -> TableHit:

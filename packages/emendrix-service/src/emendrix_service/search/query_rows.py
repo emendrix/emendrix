@@ -22,6 +22,7 @@ __all__ = [
     "NodeText",
     "StoredVersion",
     "UnitKey",
+    "UnitVersionKey",
 ]
 
 _FROZEN = ConfigDict(frozen=True)
@@ -31,6 +32,9 @@ ActFilter = tuple[str | None, str]
 
 UnitKey = tuple[str, str, str]
 """A top-level unit of an act, in any version: corpus, act key, unit."""
+
+UnitVersionKey = tuple[str, str, str, str]
+"""A top-level unit of one version of an act: corpus, act key, version, unit."""
 
 ChangeKey = tuple[str, str, int]
 """A stored change: its event key, its location and that location's occurrence."""

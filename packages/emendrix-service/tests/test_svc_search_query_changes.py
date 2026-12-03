@@ -53,6 +53,11 @@ def _add(store: Path, version: str, *added: ShelfNode) -> None:
 
 @pytest.fixture
 async def ready(db: Db, settings: ServiceSettings, tmp_path: Path) -> Db:
+    return await prepared(db, settings, tmp_path)
+
+
+async def prepared(db: Db, settings: ServiceSettings, tmp_path: Path, *more_v3: ShelfNode) -> Db:
+    """The fixture store and record, loaded and indexed, with `more_v3` stored under v3."""
     pointed = configured(settings, tmp_path)
     assert pointed.text_store is not None
     assert pointed.changelogs is not None and pointed.catalogue is not None
@@ -72,6 +77,7 @@ async def ready(db: Db, settings: ServiceSettings, tmp_path: Path) -> Db:
         "v3",
         node("AR 4", None, "Parcels", f"{PARCELS_V3} {DOOR_V3}"),
         node("AR 4 PA 2", "AR 4", None, DOOR_V3),
+        *more_v3,
     )
     await load(db, Record(pointed.changelogs, pointed.catalogue), clock=FixedClock(NOW))
     counts = await index_once(pointed, db, FixedClock(NOW), FakeEmbedder())
@@ -400,3 +406,43 @@ async def test_svc_search_newest_still_lists_what_the_query_names_first(ready: D
     exact = [hit for hit in best if hit.match == "exact"]
     assert exact and newest[: len(exact)] == exact
     assert _newest_first(newest[len(exact) :])
+
+
+async def test_svc_search_a_change_to_a_point_under_a_lone_alinea_is_labelled_without_it(
+    db: Db, settings: ServiceSettings, tmp_path: Path
+) -> None:
+    lantern = "The lantern by the parcel shelf is lit at dusk."
+    ready = await prepared(
+        db,
+        settings,
+        tmp_path,
+        node("AR 4 ALN 1", "AR 4", None, lantern),
+        node("AR 4 ALN 1 PO 2", "AR 4 ALN 1", None, lantern),
+    )
+    location = "AR 4 ALN 1 PO 2"
+    async with ready.transaction() as tx:
+        stored = (
+            await tx.scalars(
+                select(Change).where(Change.event_key == V3, Change.location == "AR 4")
+            )
+        ).one()
+        doc = (
+            await tx.scalars(
+                select(ChangeDoc).where(ChangeDoc.event_key == V3, ChangeDoc.location == "AR 4")
+            )
+        ).one()
+        tx.add(Change(**{**_columns(stored, Change), "location": location}))
+        await tx.flush()
+        tx.add(ChangeDoc(**{**_columns(doc, ChangeDoc), "location": location, "doc": lantern}))
+    (hit,) = changes(await search(ready, "lantern dusk"))
+    assert (hit.location, hit.unit, hit.version) == (location, "AR 4", "v3")
+    assert hit.label == "Art. 4(2)"
+
+
+def _columns(found: object, table: type[Change] | type[ChangeDoc]) -> dict[str, object]:
+    """A stored row's column values, its generated ones left for the database to compute."""
+    return {
+        column.key: getattr(found, column.key)
+        for column in table.__table__.columns
+        if column.computed is None
+    }

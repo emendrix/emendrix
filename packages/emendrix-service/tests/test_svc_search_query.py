@@ -15,6 +15,7 @@ import pytest
 from sqlalchemy import select, update
 
 from emendrix_record.record import Record
+from emendrix_record.texts import ShelfFile, TextShelf
 from emendrix_service.clock import FixedClock
 from emendrix_service.db import Db
 from emendrix_service.db.tables import Act, Change, Event, SearchText
@@ -28,7 +29,7 @@ from emendrix_service.search.query_rank import fuse
 from emendrix_service.search.query_rows import MARK_START, MARK_STOP, DocHit
 from emendrix_service.settings import ServiceSettings
 from tests.conftest import NOW, SITE_URL
-from tests.search_store import configured
+from tests.search_store import configured, node, write_version
 
 pytestmark = pytest.mark.anyio
 
@@ -310,3 +311,31 @@ async def test_svc_search_a_provision_carries_the_dates_its_unit_changed(ready: 
     unchanged = [hit for hit in every.results if hit.changes == 0]
     assert unchanged and all(hit.change_dates == () for hit in unchanged)
     assert all(len(hit.change_dates) <= hit.changes for hit in every.results)
+
+
+LANTERN = "The lantern by the gate is lit at dusk and put out at dawn. " * 70
+DOORS = "The front door is locked at night and the back door at all times. " * 64
+"""About 4,200 characters each, so two points under one alinea outrun the budget and are ranked."""
+
+
+async def test_svc_search_a_point_under_a_lone_alinea_is_labelled_without_it(
+    db: Db, settings: ServiceSettings, tmp_path: Path
+) -> None:
+    pointed = configured(settings, tmp_path)
+    assert pointed.text_store is not None
+    assert pointed.changelogs is not None and pointed.catalogue is not None
+    points = (
+        node("AR 5 ALN 1 PO 41", "AR 5 ALN 1", None, "Doors. " + DOORS),
+        node("AR 5 ALN 1 PO 42", "AR 5 ALN 1", None, "Lanterns. " + LANTERN),
+    )
+    whole = "\n".join(point.text for point in points)
+    held = TextShelf(pointed.text_store).read("toy", "house-rules", "v3")
+    assert isinstance(held, ShelfFile)
+    added = (node("AR 5", None, "Lights", whole), node("AR 5 ALN 1", "AR 5", None, whole))
+    write_version(pointed.text_store, "toy", "house-rules", "v3", (*held.nodes, *added, *points))
+    await load(db, Record(pointed.changelogs, pointed.catalogue), clock=FixedClock(NOW))
+    await index_once(pointed, db, FixedClock(NOW), FakeEmbedder())
+    answer = await search(db, "lantern gate dusk")
+    (hit,) = answer.results
+    assert (hit.unit, hit.location, hit.version) == ("AR 5", "AR 5 ALN 1 PO 42", "v3")
+    assert hit.label == "Art. 5(42)"

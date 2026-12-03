@@ -15,7 +15,6 @@ from __future__ import annotations
 from collections.abc import Sequence
 from datetime import date
 
-from emendrix_record.locations import site_label
 from emendrix_service import DISCLAIMER
 from emendrix_service.db import Db, Tx
 from emendrix_service.db import search_read_changes as read
@@ -38,6 +37,7 @@ from emendrix_service.search.query import (
     next_cursor,
     page_bounds,
 )
+from emendrix_service.search.query_labels import AlineaSets, label_of, labels_for
 from emendrix_service.search.query_rank import Fused, Marks, Vector, embed_query, fuse, normalise
 from emendrix_service.search.query_redline import (
     RedlineCut,
@@ -46,7 +46,7 @@ from emendrix_service.search.query_redline import (
     change_redline,
     redline_places,
 )
-from emendrix_service.search.query_rows import ActFilter, ChangeDetail, ChangeDocHit
+from emendrix_service.search.query_rows import ActFilter, ChangeDetail, ChangeDocHit, UnitVersionKey
 from emendrix_service.search.query_urls import absolute, act_filter, authority, join_fragment
 from emendrix_service.search.resolve import Resolution, matches_act, resolve, unread_note
 
@@ -101,12 +101,18 @@ async def _exact(
     )
 
 
+def _unit_version(hit: ChangeDocHit, detail: ChangeDetail) -> UnitVersionKey:
+    """The unit as the version the change produced holds it, where its label is read."""
+    return (hit.corpus, hit.act_key, detail.version, hit.unit)
+
+
 def _hit(
     entry: Fused[ChangeDocHit],
     detail: ChangeDetail,
     excerpt: str,
     cut: RedlineCut,
     marks: tuple[Marks, Marks, Marks],
+    sets: AlineaSets,
     site_url: str,
 ) -> ChangeHit:
     hit = entry.hit
@@ -119,7 +125,7 @@ def _hit(
         act=hit.act_key,
         act_label=detail.act_label or hit.act_key,
         location=hit.location,
-        label=site_label(hit.location),
+        label=label_of(hit.location, _unit_version(hit, detail), sets),
         version=detail.version,
         in_force=detail.in_force,
         disputed=detail.disputed,
@@ -234,8 +240,9 @@ async def search_changes(
         ]
         cuts = [change_redline(*sides, texts) for sides in zip(places, befores, strict=True)]
         marks = await _marks(tx, searched, shown, excerpts, cuts)
+        sets = await labels_for(tx, [_unit_version(entry.hit, detail) for entry, detail in shown])
     hits = tuple(
-        _hit(entry, detail, excerpt, cut, marked, site_url)
+        _hit(entry, detail, excerpt, cut, marked, sets, site_url)
         for (entry, detail), excerpt, cut, marked in zip(shown, excerpts, cuts, marks, strict=True)
     )
     nothing = not any(entry.keyword for entry in fused) and not exact and resolution is None
