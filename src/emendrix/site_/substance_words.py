@@ -78,6 +78,7 @@ def place(act: ActSite, unit: str) -> str:
 
 
 def _places(substance: Substance) -> list[tuple[ActSite, str]]:
+    # A table's unit is a top-level article or annex, which no alinea rule ever shortens.
     sources = [(h.act, h.entry.unit.human) for h in substance.holdings] or [
         (m.act, m.side.unit.human) for m in substance.history
     ]
@@ -103,9 +104,10 @@ def entry_words(holding: Holding | Moved) -> str:
     name is its key. The table's own container and, past the first, its ordinal: one key can be
     printed by two tables of one annex, and the two entries must not read as one."""
     if isinstance(holding, Holding):
-        entry, table, act = holding.entry, holding.table, holding.act
+        entry, table, act, version = holding.entry, holding.table, holding.act, holding.version
     else:
         entry, table, act = holding.side, holding.table, holding.act
+        version = holding.event.to_version
     label = table.key_label if table is not None else None
     if entry.key is None:
         key = "a row with no key"
@@ -114,7 +116,7 @@ def entry_words(holding: Holding | Moved) -> str:
     else:
         key = f"the entry for {cut_name(entry.name or entry.key, 60)}"
     table_no = f", table {entry.table}" if entry.table > 1 else ""
-    return f"{place(act, entry.container.human)}{table_no}, {key}"
+    return f"{place(act, act.label_of(entry.container, version))}{table_no}, {key}"
 
 
 def changed_by(site: SiteInputs, moved: Moved) -> str:

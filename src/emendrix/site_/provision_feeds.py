@@ -67,7 +67,7 @@ def opml_path(act: ActSite) -> str:
 
 def provision_feed_title(act: ActSite, history: ProvisionHistory) -> str:
     """The act feed's title followed by the coordinate as the provision page names it."""
-    return f"{feed_title(act)} {history.location.human}"
+    return f"{feed_title(act)} {act.label_of(history.location, history.version)}"
 
 
 def _stamp(value: date) -> str:
@@ -120,7 +120,8 @@ def _entry_xml(
     url = escape(_change_url(site, act, step))
     words = step.change.change_type.value.capitalize()
     dated = event_date(step.entry).human
-    title = escape(f"{act.label} {history.location.human}: {words}, version {dated}")
+    named = act.label_of(history.location, history.version)
+    title = escape(f"{act.label} {named}: {words}, version {dated}")
     return join(
         (
             Html("<entry>"),

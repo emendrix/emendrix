@@ -52,7 +52,10 @@ INDEX_ID = "changes-index"
 
 
 def touched(
-    entry: ChangelogEntry, anchors: tuple[str, ...], texts: tuple[RenderedText, ...]
+    entry: ChangelogEntry,
+    anchors: tuple[str, ...],
+    texts: tuple[RenderedText, ...],
+    kept: frozenset[str] | None = None,
 ) -> list[Html]:
     """The in-page index: one link per change block, in the order the page carries them.
 
@@ -77,6 +80,9 @@ def touched(
     The characters follow the count, summed over the same blocks, so the label says how much
     text this event moved as well as in how many places. It is the sum of exactly what the
     page below prints, never a second measurement of anything.
+
+    `kept` is the version's alinea set, which each coordinate is labelled with; `None` where
+    it is unknown prints every level.
     """
     inserted = sum(text.inserted for text in texts)
     deleted = sum(text.deleted for text in texts)
@@ -94,8 +100,9 @@ def touched(
         lines.append(
             Html(
                 f'<li class="{escape(weight_class(text))}">'
-                f'<a href="#{escape(anchor)}"><span class="loc">{escape(change.location.human)}'
-                f"</span>{title}</a> {kind_tag(change.change_type)} {magnitude_html(text)}</li>"
+                f'<a href="#{escape(anchor)}"><span class="loc">'
+                f"{escape(change.location.labelled(kept))}</span>{title}</a> "
+                f"{kind_tag(change.change_type)} {magnitude_html(text)}</li>"
             )
         )
     lines.extend((Html("</ol>"), Html("</nav>")))

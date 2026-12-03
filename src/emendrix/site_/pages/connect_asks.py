@@ -96,7 +96,7 @@ def _provision(site: SiteInputs) -> list[Html]:
         return []
     act, entry = found
     change = entry.changes[0].change
-    unit = f"{act.label} {change.location.human}"
+    unit = f"{act.label} {act.label_of(change.location, entry.to_version)}"
     chips = [_chip(f"Show me the history of {unit} on Emendrix.")]
     if change.after is not None:
         chips.append(_chip(f"Show me the current text of {unit} on Emendrix."))
@@ -178,7 +178,8 @@ def _row(site: SiteInputs, root: str, found: tuple[ActSite, ChangelogEntry, int,
     )
     return Html(
         f'<li><a class="rx-what" href="{href}">{escape(act.label)} · '
-        f'{escape(change.location.human)}</a><span class="rx-facts">{escape(facts)}</span>'
+        f"{escape(act.label_of(change.location, entry.to_version))}</a>"
+        f'<span class="rx-facts">{escape(facts)}</span>'
         f"{kind_tag(change.change_type)}</li>"
     )
 

@@ -1748,3 +1748,17 @@ Named rather than discovered later; the eval report's disagreement list is the l
   the roster counts the watched acts the site counts; without a catalogue only the recorded acts
   are listed, and `unavailable` says so. The server is `0.3.0`; the MCP Registry carries it only
   once the operator publishes it.
+- **Site labels leave out an alinea the act does not print, since 2026-12-03.** Every label the
+  static site prints for a coordinate at a known version, on pages, feeds, `search-index.json`,
+  JSON-LD, twin pages, table captions and ask-card questions, is built with the alinea rule and
+  the set of that version, read from the act's `labels/<corpus>-<key>.json` that
+  `emendrix texts labels` commits. A change's label is read at the version the change produced,
+  a provision history's at its newest step's, and each side of a twin pair at the version the
+  twin map names for it. Where no other alinea of the same parent holds a point, MDR
+  `AR 13 PA 2 ALN 1 PTA (a)` reads `Art. 13(2)(a)`, not `Art. 13(2)(1)(a)`. An act with no
+  file, a version the file does not list and a file that does not validate (named by the build,
+  never raised) all print every level, as before, so the hosted pages keep today's form until
+  the record holds the files. Feed entry ids and every address are untouched. Labels the
+  changelogs store, `Citation.label` in each committed change, keep the form they were written
+  with and are corrected forward, never rewritten; a page that prints one prints it as stored.
+  Prompts keep every level, so no recording changes key, and no measured figure moves.

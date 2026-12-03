@@ -107,6 +107,7 @@ def provision_title(change: Change) -> str | None:
     only, the subject `annex_subject` reads from the newest stored text; else `None`.
     """
     heading = change.heading
+    # Compared with the heading, never printed: no heading spells a point's alinea either way.
     named = change.location.human
     if heading and not _same(heading, named):
         return heading

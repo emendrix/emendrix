@@ -38,7 +38,7 @@ import re
 from pathlib import Path
 
 import pytest
-from helpers import REPO, _tree, build, text_of, twinned
+from helpers import REPO, _tree, build, labelled, text_of, twinned
 
 from emendrix import DISCLAIMER
 from emendrix.site_.markup import escape
@@ -68,11 +68,13 @@ def site(tmp_path_factory: pytest.TempPathFactory, changelog_repo: Path) -> Path
     watch links, the header's `Account` link, the sentence on About and the account shell. A
     build without it differs only by those, which `test_accounts.py` holds.
 
-    Built over a copy of the repository holding the MDR/IVDR twin map, so the review covers
-    the twin notes and the provision lines; the other suites build over the repository alone.
+    Built over a copy of the repository holding the MDR/IVDR twin map and both acts' `labels/`
+    files, so the review covers the twin notes, the provision lines and the labels the alinea
+    rule shortens; the other suites build over the repository alone, where every level prints.
     """
     root = tmp_path_factory.mktemp("golden")
-    return build(root / "site", twinned(changelog_repo, root), "--accounts", "--search")
+    held = labelled(twinned(changelog_repo, root), root)
+    return build(root / "site", held, "--accounts", "--search")
 
 
 def _pages(site: Path) -> list[Path]:

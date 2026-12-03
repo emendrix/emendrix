@@ -115,6 +115,11 @@ class ProvisionHistory(BaseModel):
         min_length=1, description="Newest first, the act's entry order; never empty."
     )
 
+    @property
+    def version(self) -> str:
+        """The newest version that changed it, the one its label is read at."""
+        return self.steps[0].entry.to_version
+
 
 def histories(act: ActSite) -> tuple[ProvisionHistory, ...]:
     """Every provision this act's events touched, sorted by `ProvisionLocation.sort_key`.

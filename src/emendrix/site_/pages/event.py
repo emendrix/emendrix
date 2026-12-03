@@ -89,6 +89,7 @@ def render_event_page(
                 site.changelogs_url,
                 site.substances.links(up(_DEPTH)),
                 tuple(tuple(twin_note(site, act, entry, e, up(_DEPTH))) for e in entry.changes),
+                act.kept(entry.to_version),
             ),
             # After the changes, so they lead the page under a masthead that can run long.
             ask_card(up(_DEPTH), *version_ask(act, entry)),

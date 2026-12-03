@@ -28,7 +28,8 @@ from emendrix.graph.report import EmittedSentence
 from emendrix.output import ChangelogEntry, diff_only_entry
 from emendrix.site_.clocks import event_dated, sort_date
 from emendrix.site_.entries import corpus_counts, share
-from emendrix.site_.inputs import ActSite, collect_site
+from emendrix.site_.inputs import ActSite, SiteInputs, collect_site
+from emendrix.texts.labels import LabelFile, labels_path, read_label_files, render
 from emendrix.watch.config import Watchlist
 from toy_corpus import HOUSE_RULES, V1, V2, ToyCorpusAdapter
 
@@ -436,3 +437,42 @@ def test_a_change_with_no_text_is_never_counted_against_explanation_coverage() -
     assert counts.textless == 1
     assert counts.explained == counts.explained_with_text == counts.with_text
     assert counts.explained < counts.changes
+
+
+def _labelled_site(repo: Path) -> SiteInputs:
+    return collect_site(
+        generated_on=OBSERVED,
+        run=_run(),
+        report=Path("r.json"),
+        entries=(_entry(date(2024, 6, 1)),),
+        label_files=read_label_files(repo),
+    )
+
+
+def test_a_label_file_fills_each_version_s_alinea_set(tmp_path: Path) -> None:
+    document = LabelFile(
+        corpus=HOUSE_RULES.corpus, key=HOUSE_RULES.key, versions={V1: (), V2: ("AR 1 PA 2",)}
+    )
+    target = tmp_path / labels_path(HOUSE_RULES)
+    target.parent.mkdir()
+    target.write_text(render(document), encoding="utf-8")
+    site = _labelled_site(tmp_path)
+    (act,) = site.acts
+    assert act.label_sets == {V1: frozenset(), V2: frozenset({"AR 1 PA 2"})}
+    assert act.kept(V2) == frozenset({"AR 1 PA 2"})
+    assert act.kept("v9") is None and act.kept(None) is None
+    assert site.unreadable_labels == ()
+
+
+def test_a_malformed_label_file_is_named_and_never_raised(tmp_path: Path) -> None:
+    (tmp_path / "labels").mkdir()
+    (tmp_path / "labels" / "toy-house-rules.json").write_text("{not json", encoding="utf-8")
+    site = _labelled_site(tmp_path)
+    assert site.unreadable_labels == ("labels/toy-house-rules.json",)
+    assert site.acts[0].label_sets == {}
+
+
+def test_no_label_file_leaves_every_act_without_a_set(tmp_path: Path) -> None:
+    site = _labelled_site(tmp_path)
+    assert site.acts[0].label_sets == {}
+    assert site.unreadable_labels == ()

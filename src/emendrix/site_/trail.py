@@ -107,11 +107,15 @@ def version_trail(act: ActSite, entry: ChangelogEntry) -> tuple[Rung, ...]:
     )
 
 
-def provision_trail(act: ActSite, location: ProvisionLocation) -> tuple[Rung, ...]:
-    """The act's trail, then the provision in its human form."""
+def provision_trail(
+    act: ActSite, location: ProvisionLocation, version: str | None
+) -> tuple[Rung, ...]:
+    """The act's trail, then the provision labelled as its page heads it, at `version`."""
     return (
         *act_trail(act),
-        Rung(name=location.human, path=provision_href(act.slug, location.canonical)),
+        Rung(
+            name=act.label_of(location, version), path=provision_href(act.slug, location.canonical)
+        ),
     )
 
 

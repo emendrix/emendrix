@@ -97,7 +97,7 @@ def _applies_block(site: SiteInputs, found: DateCoverage, root: str) -> list[Htm
         Html(
             f'<li><span class="on">{escape(applies.isoformat())}</span> · '
             f'<a href="{escape(root + provision_href(act.slug, step.change.location.canonical))}">'
-            f"{escape(step.change.location.human)}</a> of "
+            f"{escape(act.label_of(step.change.location, step.entry.to_version))}</a> of "
             f'<a href="{escape(root + act_href(act.slug))}">{escape(act.label)}</a> '
             f"applies from this date · "
             f"{event_link(step.entry, step.anchor, act, root)}</li>"

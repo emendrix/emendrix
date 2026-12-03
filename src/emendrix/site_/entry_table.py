@@ -42,6 +42,7 @@ _TYPOGRAPHY: Final = "spacing, dash forms or accents"
 Changes = Sequence[EntryChange]
 Tables = Sequence[EntryTable]
 Line = tuple[str, str | None]
+Kept = frozenset[str] | None
 """One line naming an entry: its words, and the page they link to where there is one."""
 
 
@@ -149,7 +150,9 @@ def _table_of(change: EntryChange, tables: Tables) -> EntryTable | None:
     return next((table for table in tables if (table.container, table.table) == place), None)
 
 
-def _table(kind: EntryKind, changes: Changes, tables: Tables, links: SubstanceLinks) -> Html:
+def _table(
+    kind: EntryKind, changes: Changes, tables: Tables, links: SubstanceLinks, kept: Kept
+) -> Html:
     """One `<table>` for one kind's entries of one table, under that table's header rows."""
     first = changes[0]
     table = _table_of(first, tables)
@@ -162,7 +165,8 @@ def _table(kind: EntryKind, changes: Changes, tables: Tables, links: SubstanceLi
     if kind == "amended":
         lead.append(Html(f'<th scope="col"{spans(1, depth)}>Version</th>'))
     head = head_rows(header, width, lead)
-    caption = f"{kind.capitalize()} entries, {first.container.human}, table {first.table}"
+    place = first.container.labelled(kept)
+    caption = f"{kind.capitalize()} entries, {place}, table {first.table}"
     body = join(_body(change, table, width, links) for change in changes)
     return Html(
         f'<div class="entries-scroll"><table><caption>{escape(caption)}</caption>'
@@ -170,21 +174,29 @@ def _table(kind: EntryKind, changes: Changes, tables: Tables, links: SubstanceLi
     )
 
 
-def _tables(kind: EntryKind, changes: Changes, tables: Tables, links: SubstanceLinks) -> list[Html]:
+def _tables(
+    kind: EntryKind, changes: Changes, tables: Tables, links: SubstanceLinks, kept: Kept
+) -> list[Html]:
     grouped = groupby(changes, key=lambda change: (change.container.canonical, change.table))
-    return [_table(kind, list(group), tables, links) for _, group in grouped]
+    return [_table(kind, list(group), tables, links, kept) for _, group in grouped]
 
 
 def _tiers(
-    kind: EntryKind, changes: Changes, tables: Tables, href: str, open_: int, links: SubstanceLinks
+    kind: EntryKind,
+    changes: Changes,
+    tables: Tables,
+    href: str,
+    open_: int,
+    links: SubstanceLinks,
+    kept: Kept,
 ) -> list[Html]:
     """The first `open_` as tables, the rest to `LISTED` behind one count, then keys alone."""
-    lines = _tables(kind, changes[:open_], tables, links)
+    lines = _tables(kind, changes[:open_], tables, links, kept)
     middle = changes[open_:LISTED]
     if middle:
         summary = f"{len(middle)} more {kind} {'entry' if len(middle) == 1 else 'entries'}"
         lines.append(Html(f"<details><summary>{escape(summary)}</summary>"))
-        lines += _tables(kind, middle, tables, links)
+        lines += _tables(kind, middle, tables, links, kept)
         lines.append(Html("</details>"))
     rest = changes[LISTED:]
     if rest:
@@ -205,20 +217,24 @@ def _tiers(
     return lines
 
 
-def change_table(change: EntryChange, tables: Tables, links: SubstanceLinks) -> Html:
+def change_table(
+    change: EntryChange, tables: Tables, links: SubstanceLinks, kept: Kept = None
+) -> Html:
     """One entry change alone, before and after under its table's header, as a substance page
-    lists it in a history."""
-    return Html(f'<div class="entries">{_table(change.kind, [change], tables, links)}</div>')
+    lists it in a history. `kept` is the version's alinea set, as in `entry_table`."""
+    return Html(f'<div class="entries">{_table(change.kind, [change], tables, links, kept)}</div>')
 
 
 def entry_table(
-    delta: EntryDelta | None, rows_href: str, links: SubstanceLinks = NO_LINKS
+    delta: EntryDelta | None, rows_href: str, links: SubstanceLinks = NO_LINKS, kept: Kept = None
 ) -> list[Html]:
     """The entry table of one change, or nothing where the change carries no delta.
 
     `rows_href` is the address of the change's own file in the API, where the rows of an entry
     listed by key alone are; the caller builds it from the layout the record is served under.
     `links` names the substance pages the build wrote, under the page's own climb to the root.
+    `kept` is the alinea set of the change's version, which a caption's coordinate is labelled
+    with; `None` prints every level.
     """
     if delta is None:
         return []
@@ -235,14 +251,14 @@ def entry_table(
             continue
         lines.append(Html(f"<h4>{escape(_n(len(changes), 'entry', 'entries'))} {kind}</h4>"))
         plain = [change for change in changes if not change.typography_only]
-        lines += _tiers(kind, plain, delta.tables, rows_href, OPEN, links)
+        lines += _tiers(kind, plain, delta.tables, rows_href, OPEN, links, kept)
         typography = [change for change in changes if change.typography_only]
         if typography:
             summary = (
                 f"{_n(len(typography), 'entry differs', 'entries differ')} only in {_TYPOGRAPHY}"
             )
             lines.append(Html(f'<details class="typography"><summary>{escape(summary)}</summary>'))
-            lines += _tiers(kind, typography, delta.tables, rows_href, LISTED, links)
+            lines += _tiers(kind, typography, delta.tables, rows_href, LISTED, links, kept)
             lines.append(Html("</details>"))
     lines.append(Html("</section>"))
     return lines

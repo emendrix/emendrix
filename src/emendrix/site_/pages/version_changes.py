@@ -22,18 +22,20 @@ from emendrix.site_.pages.prose import title_span
 __all__ = ["changes_line"]
 
 
-def changes_line(entry: ChangelogEntry, anchors: tuple[str, ...]) -> list[Html]:
+def changes_line(
+    entry: ChangelogEntry, anchors: tuple[str, ...], kept: frozenset[str] | None = None
+) -> list[Html]:
     """`Changes: Annex II · …`, one link per change, where the page has no index.
 
     Items keep the entry's own order, the order the blocks below carry them, and a repeated
     coordinate is listed once per block on that block's own anchor. A change with no title
-    prints its coordinate alone.
+    prints its coordinate alone. `kept` is the version's alinea set, `None` where unknown.
     """
     if not 0 < len(entry.changes) < INDEX_ABOVE:
         return []
     items = [
         Html(
-            f'<a href="#{escape(anchor)}">{escape(emitted.change.location.human)}</a>'
+            f'<a href="#{escape(anchor)}">{escape(emitted.change.location.labelled(kept))}</a>'
             f"{title_span(emitted.change)}"
         )
         for emitted, anchor in zip(entry.changes, anchors, strict=True)

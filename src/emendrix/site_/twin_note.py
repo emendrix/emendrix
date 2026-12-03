@@ -113,7 +113,7 @@ def _paired(twins: TwinIndex, unit: TwinUnit) -> str:
 def _lead(twins: TwinIndex, unit: TwinUnit, spot: TwinSpot, root: str) -> Html:
     """`Twin in IVDR: Art. 10(9), textually similar (0.973), paired on ...`, no full stop."""
     sister = unit.sister
-    named = ProvisionLocation.parse(spot.location).human
+    named = sister.label_of(ProvisionLocation.parse(spot.location), unit.there)
     if unit.page:
         href = escape(root + provision_href(sister.slug, unit.twin.location))
         where = Html(f'<a href="{href}">{escape(named)}</a>')

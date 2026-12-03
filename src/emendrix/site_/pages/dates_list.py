@@ -58,6 +58,7 @@ def row(one: CrossActMention, root: str) -> Html:
     act = one.act
     mention = one.mention
     provision = root + provision_href(act.slug, mention.location.canonical)
+    named = act.label_of(mention.location, mention.entry.to_version)
     superseded = Html("")
     if one.superseded_by is not None:
         later = event_link(one.superseded_by.entry, one.superseded_by.anchor, act, root)
@@ -68,7 +69,7 @@ def row(one: CrossActMention, root: str) -> Html:
     return Html(
         f'<li><span class="on">{escape(mention.on.isoformat())}</span> '
         f"{escape(MOVED[mention.added])} "
-        f'<a href="{escape(provision)}">{escape(mention.location.human)}</a> of '
+        f'<a href="{escape(provision)}">{escape(named)}</a> of '
         f'<a href="{escape(root + act_href(act.slug))}">{escape(act.label)}</a>, by the '
         f"amendment {event_link(mention.entry, mention.anchor, act, root)}{superseded}</li>"
     )

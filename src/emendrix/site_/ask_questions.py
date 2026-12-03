@@ -107,9 +107,10 @@ def act_ask(act: ActSite) -> Ask:
     three signals disagree), asked only of an act holding such a change, since elsewhere the
     honest answer is "nowhere". Shown beside the title, so all three are kept."""
     questions = [_changed(act)]
-    first = next((entry.changes[0].change for entry in act.entries if entry.changes), None)
+    first = next((entry for entry in act.entries if entry.changes), None)
     if first is not None:
-        questions.append(_history(f"{act.label} {first.location.human}"))
+        named = act.label_of(first.changes[0].change.location, first.to_version)
+        questions.append(_history(f"{act.label} {named}"))
     if any(emitted.change.disputed for entry in act.entries for emitted in entry.changes):
         questions.append(
             Question(
@@ -136,7 +137,7 @@ def version_ask(act: ActSite, entry: ChangelogEntry) -> Ask:
         None,
     )
     if sided is not None:
-        named = f"{act.label} {sided.location.human}"
+        named = f"{act.label} {act.label_of(sided.location, entry.to_version)}"
         questions.append(
             Question(text=f"Show {named} before and after {on} on Emendrix.", tool="get_change")
         )
@@ -148,7 +149,7 @@ def provision_ask(act: ActSite, history: ProvisionHistory, *, twinned: bool) -> 
     returns one provision's verbatim text from the store), unless the newest version deleted
     it, and its textually similar unit in a sister act (`provision_twins`), where the twin map
     names one."""
-    named = f"{act.label} {history.location.human}"
+    named = f"{act.label} {act.label_of(history.location, history.version)}"
     questions = [_history(named)]
     if history.steps[0].change.change_type is not ChangeType.DELETED:
         questions.append(_text(named))

@@ -329,6 +329,22 @@ both through `pages/prose.py`) is read in this order:
   4.5.5`; `section 1 section 2` and `part 1 section 1.1` keep both levels. The rule holds since
   2026-12-01. Every model and judge prompt reads `ProvisionLocation.spelled` instead, every
   level spelled, so no prompt changed with it.
+- **A point names its alinea only where the act does.** A point is keyed under its alinea,
+  `AR 2 ALN 1 PO 42`, though the act reads "point (42) of Article 2". Since 2026-12-03 every
+  label of a coordinate at a known version goes through `ActSite.label_of`, which calls
+  `ProvisionLocation.labelled` with that version's alinea set: an `ALN` directly before a point is
+  left out unless two or more alineas of the same parent hold points in that version, so MDR
+  `AR 2 ALN 1 PO 42` reads `Art. 2(42)` and the AI Act's `AR 43 PA 1 ALN 2 PTA (a)` keeps
+  `Art. 43(1)(2)(a)`. The sets come from `labels/<corpus>-<key>.json` at the changelog
+  repository's root, which `emendrix texts labels` derives from the text store, coordinates only.
+  A change is labelled at the version it produced, a provision's history at its newest step's
+  version, a twin pair's sides at the versions the twin map names, and a register's table at the
+  version it was read from. An act with no file, a version the file does not list, or a file
+  that does not validate prints every level, exactly `human`; the build names an unreadable file
+  and goes on. A top-level unit has no alinea to drop, so the few call sites that only ever label
+  one keep `human`. Labels the changelogs store, `Citation.label` in each committed change, keep
+  the form they were written with: a page that prints a stored citation label prints it as
+  stored, and those are corrected forward, never rewritten.
 - **The provision's title** is decided once, in `subject.py`, for all four places a coordinate
   is printed with its title: this heading, the provision page's H1, the version's in-page index
   and the act page's index. It is the stored heading where that says more than the coordinate

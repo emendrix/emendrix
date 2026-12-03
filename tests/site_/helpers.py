@@ -21,9 +21,11 @@ from typer.testing import CliRunner
 from emendrix.cli import app
 from emendrix.core import ActId, ProvisionTree, VersionId
 from emendrix.session import adapter_for
+from emendrix.texts.labels import build_label_file, write_label_file
+from emendrix.texts.store import TextStore
 from emendrix.twins.build import twin_map
 from emendrix.twins.write import open_repository, write_twin_map
-from eu_pins import FIXTURE_DIR, IVDR, IVDR_TWIN, MDR, MDR_TWIN, OBSERVED_ON
+from eu_pins import FIXTURE_DIR, IVDR, IVDR_TWIN, MDR, MDR_TWIN, MDR_V1, MDR_V2, OBSERVED_ON
 
 runner = CliRunner()
 
@@ -76,6 +78,35 @@ def twinned(repo: Path, into: Path) -> Path:
     written = write_twin_map(open_repository(copy), twin_map(*trees))
     assert written.revision, written
     return copy
+
+
+LABELLED: tuple[tuple[str, tuple[str, ...]], ...] = (
+    (MDR, (MDR_V1, MDR_V2, MDR_TWIN)),
+    (IVDR, (IVDR_TWIN,)),
+)
+"""Every version the golden build labels a coordinate at: the transition's two and the twins'."""
+
+
+def labelled(repo: Path, into: Path) -> Path:
+    """`repo` with the `labels/` files `texts labels` commits, built from the pinned fixtures.
+
+    The trees go into a text store under `into` and the shipped `build_label_file` reads the
+    alinea sets back off it, so the files are the ones the command would write. `repo` is
+    changed in place: pass a copy, as `twinned` returns, never a repository another suite reads.
+    """
+    store = TextStore.create_or_open(into / "texts")
+    with adapter_for(FIXTURE_DIR, OBSERVED_ON) as adapter:
+        for key, versions in LABELLED:
+            act = ActId(corpus="eu", key=key)
+            for version in versions:
+                fetched = adapter.fetch_version(act, VersionId(version))
+                assert isinstance(fetched, ProvisionTree), fetched
+                store.write(fetched, version=version)
+            document, unreadable = build_label_file(store, act)
+            assert unreadable == 0 and set(document.versions) == set(versions), document
+            _, revision, _ = write_label_file(open_repository(repo), document)
+            assert revision, document
+    return repo
 
 
 _TAG = re.compile(r"<[^>]+>")

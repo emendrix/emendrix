@@ -84,7 +84,7 @@ def dates_section(act: ActSite, mentions: tuple[DateMention, ...], root: str) ->
             f'<li><span class="on">{escape(one.on.isoformat())}</span> '
             f"{escape(MOVED[one.added])} "
             f'<a href="{escape(root + provision_href(act.slug, one.location.canonical))}">'
-            f"{escape(one.location.human)}</a> · "
+            f"{escape(act.label_of(one.location, one.entry.to_version))}</a> · "
             f'<a href="{escape(root + event_href(act.slug, one.entry.key))}'
             f'#{escape(one.anchor)}">{escape(event_date(one.entry).words)}</a></li>'
         )

@@ -51,7 +51,8 @@ _EXCERPTS: Final = (
 
 
 def named(side: TwinSideView) -> str:
-    """`Medical Devices Regulation Art. 10`: the act's label and the unit in its human form."""
+    """`Medical Devices Regulation Art. 10`: the act's label and the unit in its human form, which
+    is the rule's label too, since a twin map pairs top-level units only."""
     return f"{side.act.label} {ProvisionLocation.parse(side.unit).human}"
 
 
@@ -109,10 +110,12 @@ def _passages(view: TwinPageView) -> list[Html]:
 def _children(view: TwinPageView) -> list[Html]:
     if not view.pair.children:
         return []
+    a, b = view.a, view.b
     items = [
         Html(
-            f"<li>{escape(ProvisionLocation.parse(child.a).human)} and "
-            f"{escape(ProvisionLocation.parse(child.b).human)} · {child.ratio:.3f}</li>"
+            f"<li>{escape(a.act.label_of(ProvisionLocation.parse(child.a), a.version))} and "
+            f"{escape(b.act.label_of(ProvisionLocation.parse(child.b), b.version))} · "
+            f"{child.ratio:.3f}</li>"
         )
         for child in view.pair.children
     ]
@@ -137,7 +140,7 @@ def _changes(view: TwinPageView, root: str) -> list[Html]:
     for change in view.changes:
         step = change.step
         href = escape(f"{root}{event_href(change.act.slug, step.entry.key)}#{step.anchor}")
-        unit = ProvisionLocation.parse(step.change.location.canonical).human
+        unit = change.act.label_of(step.change.location, step.entry.to_version)
         items.append(
             Html(
                 f"<li>{escape(change.act.label)} {escape(unit)} · "
@@ -205,7 +208,7 @@ def render_twin_page(site: SiteInputs, pair: TwinPairView, view: TwinPageView) -
     else:
         shown = f"{count(len(passages), 'passage')} where they differ, side by side"
     description = f"{both} are {SIMILAR} ({ratio}). Here: {shown}."
-    units = tuple(
+    units = tuple(  # top-level units, which the alinea rule never shortens
         (side.act, (ProvisionLocation.parse(side.unit).human,)) for side in (view.a, view.b)
     )
     return page(

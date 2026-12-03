@@ -103,6 +103,7 @@ def _now(site: SiteInputs, substance: Substance, root: str, links: SubstanceLink
         )
     touched = site.substances.touched
     for holding in substance.holdings:
+        # A table's unit is top-level, so `human` is already the rule's label.
         act, unit = holding.act, holding.entry.unit
         facts = [_last(site, substance, holding, root)]
         if unit.canonical in touched.get(act.slug, frozenset()):
@@ -114,7 +115,7 @@ def _now(site: SiteInputs, substance: Substance, root: str, links: SubstanceLink
             Html('<section class="holding">'),
             Html(f"<h3>{escape(entry_words(holding))}</h3>"),
             Html(f'<p class="facts">{join(facts, " · ")}</p>'),
-            printed(holding.entry, holding.table),
+            printed(holding.entry, holding.table, holding.act.kept(holding.version)),
             Html("</section>"),
         ]
     return lines
@@ -186,7 +187,8 @@ def _drawn(
 ) -> Html:
     key = (moved.act.slug, moved.event.key, moved.index, moved.position)
     if key not in drawn:
-        drawn[key] = change_table(moved.change, tables, links)
+        kept = moved.act.kept(moved.event.to_version)
+        drawn[key] = change_table(moved.change, tables, links, kept)
     return drawn[key]
 
 
@@ -222,6 +224,7 @@ def render_substance(site: SiteInputs, substance: Substance, drawn: Drawn | None
     title = substance_title(substance)
     description = substance_description(site, substance)
     parts: dict[str, tuple[ActSite, list[str]]] = {}
+    # A table's unit is a top-level article or annex, which no alinea rule ever shortens.
     sides = [(h.act, h.entry.unit.human) for h in substance.holdings] or [
         (m.act, m.side.unit.human) for m in substance.history
     ]

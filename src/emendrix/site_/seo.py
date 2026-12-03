@@ -235,6 +235,7 @@ def provision_json_ld(
     site: SiteInputs,
     act: ActSite,
     location: ProvisionLocation,
+    version: str | None,
     *,
     title: str,
     description: str,
@@ -252,9 +253,9 @@ def provision_json_ld(
     """
     here = canonical_url(site.site_url, provision_href(act.slug, location.canonical))
     about = _legislation(act)
-    about["hasPart"] = {"@type": "Legislation", "name": location.human}
+    about["hasPart"] = {"@type": "Legislation", "name": act.label_of(location, version)}
     payload: list[dict[str, object]] = [
-        _breadcrumb(site.site_url, provision_trail(act, location)),
+        _breadcrumb(site.site_url, provision_trail(act, location, version)),
         _webpage(here, title=title, description=description, about=about),
     ]
     return _ld_block(payload)

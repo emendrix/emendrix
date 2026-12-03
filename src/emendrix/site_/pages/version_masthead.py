@@ -204,7 +204,7 @@ def version_masthead(
     """
     lines = [
         Html(f'<div class="version-masthead" id="{escape(entry.key)}">'),
-        *changes_line(entry, anchors),
+        *changes_line(entry, anchors, act.kept(entry.to_version)),
     ]
     if acts:
         lines.extend((*made_by(acts, up(_DEPTH), verb="Made by"), *official_titles(acts)))

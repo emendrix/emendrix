@@ -114,7 +114,7 @@ def _provisions(act: ActSite) -> list[IndexEntry]:
             seen.add(location.canonical)
             entries.append(
                 IndexEntry(
-                    label=f"{location.human} — {act.label}",
+                    label=f"{act.label_of(location, entry.to_version)} — {act.label}",
                     kind="provision",
                     url=provision_href(act.slug, location.canonical),
                     title=provision_title(emitted.change) or "",

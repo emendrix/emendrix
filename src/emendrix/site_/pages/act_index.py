@@ -59,11 +59,13 @@ def _provisions(act: ActSite) -> list[Html]:
     markup carries it whole.
     """
     newest: dict[str, Change] = {}
+    versions: dict[str, str] = {}
     kinds: dict[str, list[ChangeType]] = {}
     for entry in act.entries:
         for emitted in entry.changes:
             key = emitted.change.location.canonical
             newest.setdefault(key, emitted.change)
+            versions.setdefault(key, entry.to_version)
             seen = kinds.setdefault(key, [])
             if emitted.change.change_type not in seen:
                 seen.append(emitted.change.change_type)
@@ -72,11 +74,9 @@ def _provisions(act: ActSite) -> list[Html]:
         key = change.location.canonical
         tags = join((kind_tag(kind) for kind in kinds[key]), " ")
         href = escape(up(ACT_DEPTH) + provision_href(act.slug, key))
+        named = act.label_of(change.location, versions[key])
         lines.append(
-            Html(
-                f'<li><a href="{href}">{escape(change.location.human)}</a> {tags}'
-                f"{title_span(change)}</li>"
-            )
+            Html(f'<li><a href="{href}">{escape(named)}</a> {tags}{title_span(change)}</li>')
         )
     lines.append(Html("</ul>"))
     return lines

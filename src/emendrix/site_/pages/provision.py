@@ -97,14 +97,14 @@ def _header(act: ActSite, history: ProvisionHistory) -> list[Html]:
     ]
     if act.eurlex_url:
         facts.append(external(act.eurlex_url, "on EUR-Lex"))
-    named = history.location.human
+    named = act.label_of(history.location, history.version)
     title = provision_title(history.steps[0].change)
     subject = escape(named)
     if title is not None:
         caps = " ttl--caps" if is_capitals(title) else ""
         subject = Html(f'{subject} · <span class="ttl{caps}">{escape(title)}</span>')
     caption = Html(f'Provision history · <a href="../">{escape(act.label)}</a>')
-    trail = provision_trail(act, history.location)
+    trail = provision_trail(act, history.location, history.version)
     return [
         *masthead("provision", trail, _DEPTH, caption, subject),
         Html(f'<p class="facts">{join(facts, " · ")}</p>'),
@@ -226,7 +226,7 @@ def render_provision_page(
     twins = twin_line(site, act, history.location.canonical, up(_DEPTH))
     card = ask_card(up(_DEPTH), *provision_ask(act, history, twinned=bool(twins)))
     body = join((*_header(act, history), *twins, *_follow(site, act, history), card, *steps), "\n")
-    named = history.location.human
+    named = act.label_of(history.location, history.version)
     events = len({step.entry.key for step in history.steps})
     title = f"{act.label} {named}: every consolidated version and what changed{SUFFIX}"
     description = (
@@ -252,7 +252,9 @@ def render_provision_page(
             (feed_path(None), feed_title(None)),
         ),
         structured=(
-            provision_json_ld(site, act, history.location, title=title, description=description)
+            provision_json_ld(
+                site, act, history.location, history.version, title=title, description=description
+            )
             if site.site_url
             else None
         ),

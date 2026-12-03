@@ -128,11 +128,14 @@ def head_rows(header: Grid, width: int, lead: list[Html]) -> list[Html]:
     return head
 
 
-def printed(entry: TableEntry, table: EntryTable | None) -> Html:
-    """One entry's rows as the act prints them, under its table's header rows."""
+def printed(
+    entry: TableEntry, table: EntryTable | None, kept: frozenset[str] | None = None
+) -> Html:
+    """One entry's rows as the act prints them, under its table's header rows, the caption's
+    coordinate labelled with `kept`, the alinea set of the version the register was read from."""
     header = table.header if table is not None else ()
     width = max((len(row) for grid in (header, entry.rows) for row in grid), default=0)
-    caption = f"{entry.container.human}, table {entry.table}"
+    caption = f"{entry.container.labelled(kept)}, table {entry.table}"
     return Html(
         f'<div class="entries"><div class="entries-scroll"><table>'
         f"<caption>{escape(caption)}</caption>"

@@ -57,7 +57,7 @@ from emendrix.core import ActId
 from emendrix.eval_.report import DEFAULT_REPORT_DIR
 from emendrix.eval_.runner import EvalRun
 from emendrix.output import ChangelogEntry, Register
-from emendrix.site_.act_site import ActSite
+from emendrix.site_.act_site import NO_LABEL_FILES, ActSite, label_sets
 from emendrix.site_.amending import AmendingAct, collect_amending
 from emendrix.site_.chrome import PageChrome
 from emendrix.site_.clocks import VersionDates, sort_date
@@ -66,6 +66,7 @@ from emendrix.site_.polled import PolledState
 from emendrix.site_.substance_inputs import SubstanceInputs, collect_substances
 from emendrix.site_.twin_inputs import NO_TWIN_MAPS, TwinIndex, TwinMaps, twin_index
 from emendrix.site_.urls import shared_path
+from emendrix.texts.labels import LabelFiles
 from emendrix.watch.config import Watchlist
 
 __all__ = [
@@ -134,6 +135,10 @@ class SiteInputs(BaseModel):
     twins: TwinIndex = Field(
         default_factory=TwinIndex, description="Every committed twin map, by act and unit."
     )
+    unreadable_labels: tuple[str, ...] = Field(
+        default=(),
+        description="`labels/` files that did not validate; their acts print every level.",
+    )
 
     @model_validator(mode="after")
     def _services_need_a_site_url(self) -> SiteInputs:
@@ -199,6 +204,7 @@ def collect_site(
     version_dates: VersionDates | None = None,
     registers: tuple[Register, ...] = (),
     twin_maps: TwinMaps = NO_TWIN_MAPS,
+    label_files: LabelFiles = NO_LABEL_FILES,
 ) -> SiteInputs:
     """Group the committed entries under their acts. Pure and total.
 
@@ -266,6 +272,7 @@ def collect_site(
             update={
                 "eurlex_url": urls.get(item.slug, ""),
                 "published_url": published.get(item.slug, ""),
+                "label_sets": label_sets(label_files, item.act),
             }
         )
         for item in acts
@@ -306,4 +313,5 @@ def collect_site(
         version_dates=dates,
         substances=collect_substances(resolved, registers),
         twins=twin_index(twin_maps, resolved),
+        unreadable_labels=label_files.unreadable,
     )

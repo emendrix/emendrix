@@ -51,6 +51,7 @@ from emendrix.eval_.report import DEFAULT_REPORT_DIR
 from emendrix.eval_.runner import EvalRun
 from emendrix.output import resolve_repo_path
 from emendrix.site_ import boundary
+from emendrix.site_.act_site import NO_LABEL_FILES
 from emendrix.site_.build import write_site
 from emendrix.site_.comparison_store import StoreUnwritable, read_stored, write_stored
 from emendrix.site_.comparisons import NO_COMPARISONS, Comparisons, comparison_key, pairs, resolve
@@ -61,6 +62,7 @@ from emendrix.site_.polled import read_polled
 from emendrix.site_.prune import PRUNE, PRUNE_DRY_RUN, prune, say_pruned
 from emendrix.site_.substance_inputs import read_registers
 from emendrix.site_.twin_inputs import NO_TWIN_MAPS, read_twin_maps
+from emendrix.texts.labels import read_label_files
 from emendrix.watch.config import Watchlist, load_watchlist
 
 __all__ = ["app", "build"]
@@ -292,6 +294,7 @@ def build(
         search=search,
         registers=registers,
         twin_maps=boundary.twin_maps(read_twin_maps(held) if held is not None else NO_TWIN_MAPS),
+        label_files=read_label_files(held) if held is not None else NO_LABEL_FILES,
     )
     comparisons, reuse = NO_COMPARISONS, ""
     if comparison_cache is not None:
@@ -313,6 +316,8 @@ def build(
         typer.echo(reuse)
     if prune_stale or prune_dry_run:
         say_pruned(prune(out, written, dry_run=prune_dry_run), dry_run=prune_dry_run)
+    for path in site.unreadable_labels:
+        typer.echo(f"label file {path} did not validate; its act prints every level", err=True)
     for path in site.twins.unreadable:
         typer.echo(f"twin map {path} did not validate; its notes are left out", err=True)
     for pair in site.twins.ignored:

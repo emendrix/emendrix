@@ -94,6 +94,7 @@ def _unpaired(act: ActSite, other: ActSite, rows: tuple[Unpaired, ...]) -> list[
         return []
     said = []
     for row in rows:
+        # A twin map pairs top-level units, which the alinea rule never shortens.
         unit = ProvisionLocation.parse(row.unit).human
         if row.best is not None and row.ratio is not None:
             best = ProvisionLocation.parse(row.best).human
@@ -132,6 +133,7 @@ def render_twin_pair(site: SiteInputs, view: TwinPairView) -> Html:
     for pair in document.pairs:
         shown = view.page_of(pair)
         if shown is None:
+            # Top-level units, as above: `human` is the rule's label.
             words = (
                 f"{view.a.label} {ProvisionLocation.parse(pair.a).human} and "
                 f"{view.b.label} {ProvisionLocation.parse(pair.b).human}"

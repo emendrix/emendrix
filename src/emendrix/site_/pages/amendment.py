@@ -104,9 +104,11 @@ def _provisions(instrument: AmendingAct, act: ActSite, entry: ChangelogEntry) ->
         entry.key, [emitted.change.location.canonical for emitted in entry.changes]
     )
     href = up(_DEPTH) + event_href(act.slug, entry.key)
+    kept = act.kept(entry.to_version)
     links = [
         Html(
-            f'<a href="{escape(href)}#{escape(anchor)}">{escape(emitted.change.location.human)}</a>'
+            f'<a href="{escape(href)}#{escape(anchor)}">'
+            f"{escape(emitted.change.location.labelled(kept))}</a>"
         )
         for emitted, anchor in zip(entry.changes, anchors, strict=True)
         if any(named.key == instrument.key for named in emitted.change.amending_acts)

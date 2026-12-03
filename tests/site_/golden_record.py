@@ -1390,4 +1390,21 @@ link. The stylesheet moved from `style.a46dd1ba.css` to `style.dc9b89fb.css`, fr
 else, at no change of size.
 **No `id=` is new or gone**, no `<title>` or description moved, the script did not move,
 `_LARGEST_PAGE` did not, and no measured figure moved.
+
+Read again on 2026-12-03, when a point's label stopped printing an alinea the act does not print.
+The golden build now commits both acts' `labels/` files, built from the pinned fixture trees by
+the shipped `build_label_file`, and every site label of a coordinate at a version the file lists
+follows the alinea rule: an `ALN` directly before a point is left out unless another alinea of
+the same parent also holds points. 28 files moved, all of them twin pages under
+`twins/eu-32017R0745--eu-32017R0746/`, each on its one "Aligned sub-provisions" line: 304 labels
+lost one parenthesised number and nothing else, 912 bytes in all, `(1)` 260 times, `(3)` 24 times
+and `(2)` 20 times. In `ar-13`, `Art. 13(2)(1)(a) and Art. 13(2)(1)(a)` now reads `Art. 13(2)(a)
+and Art. 13(2)(a)`; in `ar-11`, `Art. 11(3)(2)(h)` reads `Art. 11(3)(h)`, because the second
+alinea is the only one of that paragraph that holds points; in `ar-10`, `Art. 10(9)(3)(a) and
+Art. 10(8)(3)(a)` reads `Art. 10(9)(a) and Art. 10(8)(a)`. An alinea that holds no point, such
+as `Art. 13(1)(1)`, keeps its number. No other page moved: no act, version, provision or feed
+page, and no row of `search-index.json`, carries a label of that shape at a version the files
+list. **No `id=` moved or went**, no `<title>` or description moved, the
+stylesheet stayed `style.dc9b89fb.css`, the script did not move, `_LARGEST_PAGE` did not, and no
+measured figure moved.
 """

@@ -120,6 +120,7 @@ def _change_block(
     links: SubstanceLinks = NO_LINKS,
     door: bool = False,
     twins: tuple[Html, ...] = (),
+    kept: frozenset[str] | None = None,
 ) -> list[Html]:
     """One change: what it is, where its sources differ, what was said, and the text itself.
 
@@ -172,7 +173,7 @@ def _change_block(
         Html(f'<div class="chg{graded}" id="{escape(anchor)}">'),
         Html(
             f'<h3><a class="loc" href="../{escape(location_slug(change.location.canonical))}/">'
-            f"{escape(change.location.human)}</a>{title}{SPOKEN_COMMA} "
+            f"{escape(change.location.labelled(kept))}</a>{title}{SPOKEN_COMMA} "
             f"{kind_tag(change.change_type)}{named}{permalink(anchor)}</h3>"
         ),
         applies_line(change, up(_DEPTH), None if change.textless else magnitude_html(text)),
@@ -187,7 +188,7 @@ def _change_block(
     rows = f"{up(_DEPTH)}{API_ROOT}{payload_for(entry.act, entry.to_version)}"
     if door:
         lines.append(Html(f'<p class="lookup">{escape(EVENT_DOOR)}</p>'))
-    lines.extend(entry_table(change.table_entries, rows, links))
+    lines.extend(entry_table(change.table_entries, rows, links, kept))
     lines.extend(
         (
             Html(
@@ -229,6 +230,7 @@ def render_event(
     changelogs_url: str = "",
     links: SubstanceLinks = NO_LINKS,
     twins: tuple[tuple[Html, ...], ...] = (),
+    kept: frozenset[str] | None = None,
 ) -> list[Html]:
     """One event's full body. `anchors` is one fragment per change, in the entry's own order.
 
@@ -238,6 +240,8 @@ def render_event(
     same reason. `texts` is positional too, one
     block per change, and is built once per entry however many pages show one of its changes.
     `twins` is positional in the same way, each change's twin lines, or empty for none.
+    `kept` is the version's alinea set, every coordinate's label is read with it, and `None`
+    prints every level.
 
     The changes with no text to show are moved to the foot of the list, which is the one place
     this page reorders anything. Anchors, permalinks and the index above them are untouched by
@@ -265,6 +269,7 @@ def render_event(
             links=links,
             door=at == first,
             twins=twins[at] if twins else (),
+            kept=kept,
         )
         if emitted.change.textless:
             quiet += 1
@@ -274,7 +279,7 @@ def render_event(
     blocks = shown + (_quiet(hushed, quiet) if quiet else [])
     if long:
         lines.append(Html('<div class="layout event-layout">'))
-        lines.extend(touched(entry, anchors, texts))
+        lines.extend(touched(entry, anchors, texts, kept))
         lines.append(Html('<section class="changes">'))
         lines.extend(blocks)
         lines.append(

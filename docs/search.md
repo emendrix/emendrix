@@ -121,7 +121,7 @@ that does not answer, `mode` is `keyword-only` and `notes` says so; on the page 
 "Similar-wording search is unavailable right now, so these results match your words only."
 
 **What a result shows.** A coordinate and its label, written the way every page of the site
-writes that location (`Art. 10(9)`, `Art. 3(1)(41)`, `Annex VI part C`; account pages and mails
+writes that location, by the same alinea rule (`Art. 10(9)`, `Art. 3(1)(41)`, `Annex VI part C`; account pages and mails
 keep their own `Article 10(9)`), the heading, an excerpt of at most 300 characters of comparison
 text (one sentence where one can be cut, `[…]` where cut), why it matched, the history the
 record holds (`changes` and `last_changed`, and `change_dates`, the dates of the stored versions
