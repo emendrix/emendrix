@@ -9,6 +9,7 @@ of the project back. If a corpus-specific name ever appears in here, the seam is
 """
 
 from emendrix.core.adapter import AmendingActDoc, CorpusAdapter, QuotedProvision
+from emendrix.core.alineas import alinea_set
 from emendrix.core.changes import (
     Applicability,
     ApplicabilityUnchanged,
@@ -42,7 +43,7 @@ from emendrix.core.entries import (
     entry_order,
 )
 from emendrix.core.identifiers import ActId, ProvisionRef, VersionDescriptor, VersionId
-from emendrix.core.location import ProvisionLocation, normalize_location
+from emendrix.core.location import POINT_CODES, ProvisionLocation, normalize_location
 from emendrix.core.location_codes import (
     LocationCode,
     LocationSegment,
@@ -67,6 +68,7 @@ from emendrix.core.states import (
 
 __all__ = [
     "COMPARABLE_KIND",
+    "POINT_CODES",
     "ActId",
     "AmendingActDoc",
     "Applicability",
@@ -113,6 +115,7 @@ __all__ = [
     "UnknownCode",
     "VersionDescriptor",
     "VersionId",
+    "alinea_set",
     "comparable_kind",
     "entry_order",
     "natural_key",

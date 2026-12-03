@@ -27,7 +27,7 @@ from emendrix.core.location_codes import (
 )
 from emendrix.core.ordering import SortKey
 
-__all__ = ["ProvisionLocation", "normalize_location"]
+__all__ = ["POINT_CODES", "ProvisionLocation", "normalize_location"]
 
 # The raw corpus value spells each code as a `{CODE|authority-uri}` template, one per segment:
 # the committed notice fixtures carry
@@ -83,6 +83,11 @@ _PARENTHESISED: Final = frozenset(
         LocationCode.FR,
     }
 )
+POINT_CODES: Final = frozenset(
+    {LocationCode.PO, LocationCode.PTA, LocationCode.PTI, LocationCode.TIRE}
+)
+"""Codes of a point: an `ALN` directly before one of these is what the label rule can leave out."""
+
 _HUMAN_LABELS: Final[dict[LocationCode, str]] = {
     LocationCode.TIT: "title",
     LocationCode.PRT: "part",
@@ -147,12 +152,32 @@ def _extends(segment: LocationSegment, following: LocationSegment) -> bool:
     )
 
 
-def _extended(tail: Sequence[LocationSegment]) -> tuple[LocationSegment, ...]:
-    """`tail` without each segment the next one extends: the same word, its value plus `.`."""
+def _extended_at(tail: Sequence[LocationSegment]) -> tuple[int, ...]:
+    """Positions in `tail` of each segment the next one does not extend."""
     return tuple(
-        segment
+        index
         for index, segment in enumerate(tail)
         if index + 1 == len(tail) or not _extends(segment, tail[index + 1])
+    )
+
+
+def _extended(tail: Sequence[LocationSegment]) -> tuple[LocationSegment, ...]:
+    """`tail` without each segment the next one extends: the same word, its value plus `.`."""
+    return tuple(tail[index] for index in _extended_at(tail))
+
+
+def _dropped_alineas(segments: Sequence[LocationSegment], kept: frozenset[str]) -> frozenset[int]:
+    """Tail positions of each `ALN` directly before a point whose parent prefix is not `kept`.
+
+    The prefix is the canonical string of every segment before the `ALN`, the head included,
+    built from the segments so that a value such as `(bb)` or an unknown code stays whole.
+    """
+    return frozenset(
+        index - 1
+        for index in range(1, len(segments) - 1)
+        if segments[index].code is LocationCode.ALN
+        and segments[index + 1].code in POINT_CODES
+        and " ".join(str(segment) for segment in segments[:index]) not in kept
     )
 
 
@@ -225,10 +250,28 @@ class ProvisionLocation(BaseModel):
         each tail segment dropped that the next one extends, the same word and the next value
         starting with this one's plus `.`, because that number already names its parent:
         `AN VII SECTION 4 SECTION 4.5 SECTION 4.5.5` reads `Annex VII section 4.5.5`. The head
-        is never dropped.
+        is never dropped. It is `labelled(None)`: every alinea printed.
         """
         head, *tail = self.segments
         return _render_head(head) + "".join(_render_tail(segment) for segment in _extended(tail))
+
+    def labelled(self, kept: frozenset[str] | None) -> str:
+        """`human`, leaving out each alinea the act does not print before a point.
+
+        `kept` is the version's alinea set (`emendrix.core.alineas.alinea_set`): the parents
+        where two or more alineas hold points. An `ALN` segment directly followed by a point
+        code is left out unless the canonical prefix before it is in `kept`, so MDR
+        `AR 2 ALN 1 PO 42` reads `Art. 2(42)` while AI Act `AR 43 PA 1 ALN 2 PTA (a)` keeps its
+        `(2)`. `None` means the set is unknown and prints every level, exactly `human`. The
+        extended-number drop runs first and the alinea drop second; they never meet, because an
+        `ALN` and a point are both parenthesised. `spelled` stays the prompts' form.
+        """
+        if kept is None:
+            return self.human
+        head, *tail = self.segments
+        dropped = _dropped_alineas(self.segments, kept)
+        shown = (tail[index] for index in _extended_at(tail) if index not in dropped)
+        return _render_head(head) + "".join(_render_tail(segment) for segment in shown)
 
     @property
     def spelled(self) -> str:

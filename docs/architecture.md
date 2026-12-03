@@ -169,7 +169,9 @@ and neither calls a model.
   form of every node of every stored version, one byte-stable gzipped file per version, into a
   directory beside the changelog repository that nothing publishes, and `TextStore` reads it back
   as provision trees, reporting a damaged file as the state `unreadable` rather than raising.
-  [`./text-store.md`](./text-store.md) is the layout.
+  [`./text-store.md`](./text-store.md) is the layout. Like `twins/`, it also commits into the
+  changelog repository: `texts labels` writes each act's alinea sets, coordinates only, as
+  `labels/<corpus>-<key>.json` ([`./output-format.md`](./output-format.md) §"The label file").
 - **`emendrix.twins`** is the twin map: `twins build` reads two acts' newest stored versions,
   pairs their units by word ratio at a floor read off the corpus, aligns the children below each
   pair, excerpts where the texts differ under fixed caps, and commits one JSON document into the

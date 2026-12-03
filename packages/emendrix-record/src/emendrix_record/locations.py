@@ -20,7 +20,7 @@ from __future__ import annotations
 import re
 from typing import Final
 
-__all__ = ["ANNEX_LIMIT", "human", "parse_location", "site_label", "within"]
+__all__ = ["ANNEX_LIMIT", "POINT_CODES", "human", "parse_location", "site_label", "within"]
 
 ANNEX_LIMIT: Final = 39
 """The largest annex number read in Arabic or Roman; a larger one is refused, not guessed at."""
@@ -138,6 +138,9 @@ _KNOWN_CODES: Final = frozenset(
 _PARENTHESISED: Final = frozenset({"PA", "ALN", "PTA", "PO", "PT", "PTI", "TIRE", "FR"})
 """Codes whose value is written in parentheses, `Art. 5(1)(bb)`; every other code is spelled."""
 
+POINT_CODES: Final = frozenset({"PO", "PTA", "PTI", "TIRE"})
+"""Codes of a point: an `ALN` directly before one of these is what the label rule can leave out."""
+
 _HUMAN_LABELS: Final[dict[str, str]] = {
     "TIT": "title",
     "PRT": "part",
@@ -206,27 +209,49 @@ def _extends(segment: tuple[str, str | None], following: tuple[str, str | None])
     )
 
 
-def _extended(tail: list[tuple[str, str | None]]) -> list[tuple[str, str | None]]:
-    """`tail` without each segment the next one extends: the same word, its value plus `.`."""
+def _extended_at(tail: list[tuple[str, str | None]]) -> list[int]:
+    """Positions in `tail` of each segment the next one does not extend."""
     return [
-        segment
+        index
         for index, segment in enumerate(tail)
         if index + 1 == len(tail) or not _extends(segment, tail[index + 1])
     ]
 
 
-def site_label(canonical: str) -> str:
+def _canonical(segments: list[tuple[str, str | None]]) -> str:
+    return " ".join(code if value is None else f"{code} {value}" for code, value in segments)
+
+
+def _dropped_alineas(segments: list[tuple[str, str | None]], kept: frozenset[str]) -> set[int]:
+    """Tail positions of each `ALN` directly before a point whose parent prefix is not `kept`."""
+    return {
+        index - 1
+        for index in range(1, len(segments) - 1)
+        if segments[index][0] == "ALN"
+        and segments[index + 1][0] in POINT_CODES
+        and _canonical(segments[:index]) not in kept
+    }
+
+
+def site_label(canonical: str, kept: frozenset[str] | None = None) -> str:
     """The site's label for a canonical location, as every page of the site writes it.
 
     `AR 6 PA 1` is `Art. 6(1)`, `AN VI PRT C` is `Annex VI part C`, a bare `AN` is `Annex`, and a
     code with no reading keeps its spelling (`CONSID 61`). A tail segment the next one extends,
     the same word and the next value starting with this one's plus `.`, is dropped, because that
     number already names its parent: `AN VII SECTION 4 SECTION 4.5 SECTION 4.5.5` is
-    `Annex VII section 4.5.5`. Held equal to the pipeline's by
-    `tests/output/test_record_contract.py`.
+    `Annex VII section 4.5.5`.
+
+    `kept` is the version's alinea set (`emendrix_record.alineas.alinea_set`). Given one, an
+    `ALN` segment directly followed by a point code (`POINT_CODES`) is left out unless the
+    canonical prefix before it is in `kept`, so `AR 2 ALN 1 PO 42` is `Art. 2(42)` where the
+    act prints no alinea. `None`, an unknown set, prints every level. Held equal to the
+    pipeline's `ProvisionLocation.labelled` by `tests/output/test_record_contract.py`.
     """
     segments = _segments(canonical)
     if not segments:
         return canonical
     (code, value), *tail = segments
-    return _head(code, value) + "".join(_tail(*segment) for segment in _extended(tail))
+    dropped = _dropped_alineas(segments, kept) if kept is not None else set()
+    shown = (tail[index] for index in _extended_at(tail) if index not in dropped)
+    return _head(code, value) + "".join(_tail(*segment) for segment in shown)

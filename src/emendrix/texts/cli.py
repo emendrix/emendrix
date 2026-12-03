@@ -1,4 +1,4 @@
-"""`emendrix texts build|show`: the text store, filled from the corpus and read by an operator.
+"""`emendrix texts build|show|labels`: the text store, filled, read, and its alinea sets published.
 
 The composition root of `texts/`, and the one module in it allowed to name the corpus: it reads
 the watchlist, builds the adapter through `emendrix.session.adapter_for`, and takes the one
@@ -7,7 +7,8 @@ core types only and would fill a store from the toy corpus unchanged.
 
 `build` writes nothing outside the store, commits nothing and calls no model. `show` reads one
 stored version and prints its unit list, or one node's text verbatim; it is an operator's
-inspection tool and no published surface reads it.
+inspection tool and no published surface reads it. `labels` alone writes outside the store: it
+commits each act's alinea sets, coordinates only, into the changelog repository as `labels/`.
 """
 
 from __future__ import annotations
@@ -24,14 +25,17 @@ from emendrix.core import ActId, ProvisionLocation
 from emendrix.eu.http import POLITE_DELAY_ENV, POLITE_DELAY_S, today_utc
 from emendrix.eu.identifiers import Celex, act_id
 from emendrix.graph.cli import SummaryFormat
+from emendrix.output.config import OUTPUT_REPO_ENV, resolve_repo_path
+from emendrix.output.git import GitError
 from emendrix.session import adapter_for
 from emendrix.texts.build import ActBuild, BuildSummary, build_store
 from emendrix.texts.config import TEXT_STORE_ENV, resolve_store_path
+from emendrix.texts.labels import LabelsSummary, NotARepository, label_acts, open_repository
 from emendrix.texts.model import StoredVersionFile, UnreadableVersion
 from emendrix.texts.store import StoreRefusal, TextStore
 from emendrix.watch.config import Watchlist, load_watchlist
 
-__all__ = ["app", "build", "show"]
+__all__ = ["app", "build", "labels", "show"]
 
 app = typer.Typer(
     name="texts",
@@ -49,7 +53,7 @@ _LIST = typer.Option("--watchlist", help="The acts to store, and \\[output] text
 
 @app.callback()
 def main() -> None:
-    """Keep `emendrix texts` a group, so `build` and `show` are spelled out."""
+    """Keep `emendrix texts` a group, so each command is spelled out."""
 
 
 def _refuse(message: str) -> typer.Exit:
@@ -232,3 +236,57 @@ def _print_node(stored: StoredVersionFile, coordinate: str) -> None:
             typer.echo(node.text)
             return
     raise _refuse(f"{stored.header.version} holds no node at {canonical}.")
+
+
+@app.command("labels")
+def labels(
+    watchlist_path: Annotated[Path, _LIST] = Path("watchlist.toml"),
+    text_store: Annotated[Path | None, _STORE] = None,
+    output_repo: Annotated[
+        Path | None,
+        typer.Option("--output-repo", help=f"The changelog repository. Else {OUTPUT_REPO_ENV}."),
+    ] = None,
+    act: Annotated[
+        list[str] | None, typer.Option("--act", help="Only this CELEX; repeatable.")
+    ] = None,
+    dry_run: Annotated[
+        bool, typer.Option("--dry-run", help="Say what would change; write nothing.")
+    ] = False,
+    summary: Annotated[
+        SummaryFormat, typer.Option("--summary", help="The stderr summary: `text` or `json`.")
+    ] = SummaryFormat.TEXT,
+) -> None:
+    """Commit each watched act's alinea sets, read off every stored version, when they move."""
+    watchlist = _watchlist(watchlist_path)
+    store_path = resolve_store_path(text_store, watchlist.output.text_store_path)
+    repo_path = resolve_repo_path(output_repo, watchlist.output.repo_path)
+    if store_path is None:
+        raise _refuse(_NO_STORE)
+    if repo_path is None:
+        raise _refuse(
+            f"no changelog repository is configured: give --output-repo, set {OUTPUT_REPO_ENV} "
+            "or set [output] repo_path in the watchlist."
+        )
+    acts = _acts(watchlist, act)
+    try:
+        store = TextStore.open(store_path)
+        repo = open_repository(repo_path)
+    except (StoreRefusal, NotARepository, GitError) as error:
+        raise _refuse(str(error)) from error
+    _report_labels(label_acts(store, repo, acts, dry_run=dry_run), summary)
+
+
+def _report_labels(result: LabelsSummary, summary: SummaryFormat) -> None:
+    if summary is SummaryFormat.JSON:
+        typer.echo(result.model_dump_json(), err=True)
+        return
+    for each in result.acts:
+        commit = f" · commit {each.revision[:12]}" if each.revision else ""
+        typer.echo(
+            f"{each.act}: {each.outcome.replace('_', ' ')} {each.path} · {each.versions} versions "
+            f"read · {each.unreadable} unreadable · {each.with_alineas} with alinea sets{commit}",
+            err=True,
+        )
+    if result.dry_run:
+        typer.echo("dry run: nothing written.", err=True)
+    typer.echo(DISCLAIMER, err=True)

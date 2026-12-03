@@ -508,4 +508,51 @@ them withheld. A map written before the field existed omits it, and it reads `fa
 Twin means textually similar by this measure. It says nothing about what either provision
 requires, or whether one should change because the other did.
 
+## The label file
+
+A point's location keys it under its alinea, `AR 2 ALN 1 PO 42`, even where the act prints no
+alinea there and reads "point (42) of Article 2". A label that printed every segment would show
+`Art. 2(1)(42)`, a `(1)` the act never prints. The rule that leaves it out needs to know, per
+version, where an act does print the alinea, and only the whole tree can say that, so each act's
+answer is committed beside the twin maps, outside every act directory:
+
+```
+<repo>/labels/eu-32024R1689.json   the corpus and key, slugged as the twin maps are
+```
+
+```json
+{
+  "corpus": "eu",
+  "key": "32024R1689",
+  "schema": "1.0",
+  "versions": {
+    "02024R1689-20260727": ["AR 43 PA 1"]
+  }
+}
+```
+
+**The alinea set** of a version is every canonical parent prefix `P` such that two or more
+distinct alineas `P ALN j` and `P ALN k` each have a direct child that is a point (`PO`, `PTA`,
+`PTI` or `TIRE`). It is computed from the version's `(location, parent)` pairs and nothing else.
+In the AI Act consolidation of 2026-07-27 it is `AR 43 PA 1` alone, where both alineas of
+paragraph 1 hold points (a) and (b); in the newest MDR, IVDR and REACH consolidations the
+fixtures pin it is empty (measured 2026-12-03).
+
+**The rule it feeds**: an `ALN` segment directly followed by a point code is left out of a label
+unless the prefix before it is in the version's set, so `AR 2 ALN 1 PO 42` reads `Art. 2(42)` and
+`AR 43 PA 1 ALN 2 PTA (a)` keeps its `(2)`. The AI Act's Article 5(1)(h) reads `Art. 5(1)(h)`,
+although the act calls that alinea the first subparagraph, because the rule reads the structure
+and not the words. A version listed with `[]` is known and empty, and every lone alinea before
+a point goes; a version not listed, or an act with no file, is unknown and its labels keep every
+level, exactly as before. The rule changes labels only: the canonical string is still the
+identity, and every model and judge prompt still spells every segment.
+
+The file holds **coordinates only, never a word of provision text**. It is derived from the text
+store ([`./text-store.md`](./text-store.md)) by `emendrix texts labels`, which reads every
+stored version of every watched act (or each `--act`), leaves a version that will not read out of
+the file and counts it, and commits the file only when its bytes change, under the subject
+`labels: <corpus>/<key> alinea sets for <n> versions`. It can be deleted and rebuilt at any time.
+Like the twin map, the command never creates the changelog repository. The keys are sorted and
+each set is a sorted list, so a rebuild over the same store is the same bytes.
+
 A rendering of these artifacts as a browsable site is in [`./site.md`](./site.md).

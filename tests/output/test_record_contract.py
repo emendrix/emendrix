@@ -3,12 +3,12 @@
 Every reader beside the pipeline (the MCP server among them) reads through that member, which
 cannot import `emendrix`, so it carries its own models of the index, the catalogue, the
 substance files and one payload, its own copy of the disclaimer, of the dispute-reason
-sentences, of the anchor rule, of the site's location labels and of the check-digit rules a
-typed number is read by. This
-module and `test_record_fixture.py` are the only places that import both, and this one holds
-every copy to its original, and the tools `docs/api.md` and the `/api/` page list to the ones
-the MCP server registers. The MCP server's mirrors of the search service's answers are held to
-the service's models here too, since the two members cannot import each other.
+sentences, of the anchor rule, of the site's location labels with the alinea sets they read
+and the `labels/` file that carries them, and of the check-digit rules a typed number is read
+by. This module and `test_record_fixture.py` are the only places that import both, and this
+one holds every copy to its original, and the tools `docs/api.md` and the `/api/` page list to
+the ones the MCP server registers. The MCP server's mirrors of the search service's answers are
+held to the service's models here too, since the two members cannot import each other.
 
 The models are compared through their JSON Schemas, walked recursively: `emendrix`'s in
 serialisation mode, which is what it writes, against the member's in validation mode, which is
@@ -34,22 +34,28 @@ from test_register import toy_snapshot
 
 import emendrix
 import emendrix_record
+from emendrix.core import POINT_CODES, ProvisionNode, ProvisionTree, VersionId
 from emendrix.core import location as pipeline_location
+from emendrix.core.alineas import alinea_set as pipeline_alinea_set
 from emendrix.core.location import ProvisionLocation
 from emendrix.core.location_codes import LocationCode
+from emendrix.eu.identifiers import Celex, act_id
 from emendrix.eu.modmeta import parse_branch_modifications
 from emendrix.eu.substances import read_identifier
 from emendrix.graph.report import EmittedChange
 from emendrix.output import ChangelogEntry, Register, register_for, render_register
 from emendrix.output import index_model as written
+from emendrix.session import adapter_for
 from emendrix.site_ import api_files, substance_api
 from emendrix.site_.dispute import REASON_SENTENCES
 from emendrix.site_.pages.api_prose import MCP
 from emendrix.site_.urls import change_anchor, entry_anchors
+from emendrix.texts.labels import LabelFile
+from emendrix.texts.labels import render as render_labels
 from emendrix_mcp import search_models as mcp_search
 from emendrix_mcp import tools_text
 from emendrix_mcp.server import build_server
-from emendrix_record import links, locations
+from emendrix_record import alineas, links, locations
 from emendrix_record import models as read
 from emendrix_record import payload as payload_models
 from emendrix_record import substances as substance_models
@@ -58,6 +64,8 @@ from emendrix_record.reasons import REASON_SENTENCES as RECORD_REASON_SENTENCES
 from emendrix_record.record import Record
 from emendrix_service.search import models as service_search
 from emendrix_service.search import text as service_text
+from eu_pins import FIXTURE_DIR as FIXTURE_DIR_EU
+from eu_pins import OBSERVED_ON
 
 REPO = Path(__file__).resolve().parents[2]
 FIXTURES = REPO / "packages" / "emendrix-record" / "tests" / "fixtures"
@@ -396,6 +404,49 @@ def test_the_record_writes_every_location_the_way_the_site_does() -> None:
         assert locations.site_label(canonical) == ProvisionLocation.parse(canonical).human, (
             canonical
         )
+
+
+LABELLED_VERSIONS = (
+    ("32024R1689", "02024R1689-20260727"),
+    ("32017R0745", "02017R0745-20260101"),
+    ("32017R0746", "02017R0746-20250110"),
+    ("32006R1907", "02006R1907-20260511"),
+)
+"""The newest pinned consolidation of each act the fixtures carry whole."""
+
+
+def _version_pairs(celex: str, version: str) -> list[tuple[str, str | None]]:
+    """Every node of one pinned version as `(location, parent)`, the pairs the store keeps."""
+    with adapter_for(FIXTURE_DIR_EU, OBSERVED_ON) as adapter:
+        tree = adapter.fetch_version(act_id(Celex.parse(celex)), VersionId(version))
+    assert isinstance(tree, ProvisionTree), (celex, version)
+    pairs: list[tuple[str, str | None]] = []
+    stack: list[tuple[ProvisionNode, str | None]] = [(root, None) for root in tree.roots]
+    while stack:
+        node, parent = stack.pop()
+        pairs.append((node.location.canonical, parent))
+        stack.extend((child, node.location.canonical) for child in node.children)
+    return pairs
+
+
+@pytest.mark.parametrize(("celex", "version"), LABELLED_VERSIONS)
+def test_the_record_drops_the_alineas_the_pipeline_drops(celex: str, version: str) -> None:
+    """Per version: one alinea set on both sides, and one label for every location under it.
+
+    The set is checked as computed and also empty, so every lone alinea of the version is
+    exercised whichever way the version's own set falls.
+    """
+    assert {code.value for code in POINT_CODES} == locations.POINT_CODES
+    pairs = _version_pairs(celex, version)
+    kept = alineas.alinea_set(pairs)
+    assert pipeline_alinea_set(pairs) == kept
+    for canonical in sorted({location for location, _ in pairs} | set(EDGE_LOCATIONS)):
+        ours = ProvisionLocation.parse(canonical)
+        for chosen in (kept, frozenset[str]()):
+            assert locations.site_label(canonical, chosen) == ours.labelled(chosen), canonical
+    document = LabelFile(corpus="eu", key=celex, versions={version: tuple(sorted(kept))})
+    read = alineas.LabelFile.model_validate_json(render_labels(document))
+    assert alineas.kept_for(read, version) == kept
 
 
 def _registered() -> list[str]:

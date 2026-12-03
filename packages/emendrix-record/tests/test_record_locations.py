@@ -138,3 +138,26 @@ def test_the_site_label_is_the_sites_form(canonical: str, label: str) -> None:
 @pytest.mark.parametrize("canonical", ["AR 6", "AR 6a", "AR 6 PA 1", "AN IV"])
 def test_the_site_label_reads_back_as_the_same_location(canonical: str) -> None:
     assert parse_location(site_label(canonical)) == canonical
+
+
+@pytest.mark.parametrize(
+    ("canonical", "kept", "label"),
+    [
+        ("AR 2 ALN 1 PO 42", frozenset[str](), "Art. 2(42)"),
+        ("AR 3 PA 1 ALN 1 PO 41", frozenset[str](), "Art. 3(1)(41)"),
+        ("AR 43 PA 1 ALN 2 PTA (a)", frozenset({"AR 43 PA 1"}), "Art. 43(1)(2)(a)"),
+        ("AR 43 PA 1 ALN 2 PTA (a)", frozenset({"AR 43 PA 2"}), "Art. 43(1)(a)"),
+        ("AR 5 PA 1 ALN 1", frozenset[str](), "Art. 5(1)(1)"),
+        ("AR 5 PA 1 ALN 1 PTA (bb) PTI (i)", frozenset[str](), "Art. 5(1)(bb)(i)"),
+        ("AR 7 ALN 2 TIRE 3", frozenset[str](), "Art. 7(3)"),
+        ("AR 7 ALN 2 PT b", frozenset[str](), "Art. 7(2)(b)"),
+        ("AN VII SECTION 4 SECTION 4.5 ALN 1 PO 2", frozenset[str](), "Annex VII section 4.5(2)"),
+        ("AN IX ALN", frozenset[str](), "Annex IX ALN"),
+        ("ALN 1 PO 2", frozenset[str](), "ALN 1(2)"),
+    ],
+)
+def test_a_known_alinea_set_leaves_out_an_alinea_the_act_does_not_print(
+    canonical: str, kept: frozenset[str], label: str
+) -> None:
+    assert site_label(canonical, kept) == label
+    assert site_label(canonical, None) == site_label(canonical)

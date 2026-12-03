@@ -1709,3 +1709,17 @@ Named rather than discovered later; the eval report's disagreement list is the l
   provisions, two sets of words and the smallest CAS number the record's tables hold, all read
   off the record. The similarity sentence is said only when a row is marked similar, and the
   paragraph is absent when no row needs it. Nothing is stored and no measured figure moves.
+- **A point's label can leave out an alinea the act does not print, since 2026-12-03.** A point
+  is keyed under its alinea (`AR 2 ALN 1 PO 42`), and every label so far printed that alinea,
+  `Art. 2(1)(42)`, where the act reads "point (42) of Article 2". The rule now exists as a
+  function with a parameter on both sides of the record contract,
+  `ProvisionLocation.labelled(kept)` and `site_label(canonical, kept)`: an `ALN` directly before
+  a point (`PO`, `PTA`, `PTI`, `TIRE`) is left out unless two or more alineas of the same parent
+  hold points in that version, which in the pinned AI Act consolidation of 2026-07-27 is
+  `AR 43 PA 1` alone. Its Article 5(1)(h) will read `Art. 5(1)(h)` although the act calls that
+  alinea the first subparagraph, because the rule reads the structure, not the words. Each
+  version's sets are derived from the text store by `emendrix texts labels` and committed as
+  `labels/<corpus>-<key>.json`, coordinates only. No page, feed or search answer calls the new
+  parameter yet, so every label published today is unchanged; given no set, both functions are
+  byte for byte the old form. Prompts keep every level (`spelled`), so no recording changes
+  key, and stored `Citation.label` values keep the old form and are corrected forward.

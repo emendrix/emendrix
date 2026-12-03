@@ -281,3 +281,52 @@ def test_a_segment_value_cannot_smuggle_in_another_segment() -> None:
     """A value with a space would re-parse into a different path, breaking round-trip."""
     with pytest.raises(ValueError, match="pattern"):
         LocationSegment(code=LocationCode.AR, value="5 PA 1")
+
+
+LABELLED = [
+    ("AR 2 ALN 1 PO 42", frozenset[str](), "Art. 2(42)"),
+    ("AR 3 PA 1 ALN 1 PO 41", frozenset[str](), "Art. 3(1)(41)"),
+    ("AR 43 PA 1 ALN 2 PTA (a)", frozenset({"AR 43 PA 1"}), "Art. 43(1)(2)(a)"),
+    ("AR 43 PA 1 ALN 2 PTA (a)", frozenset({"AR 43 PA 2"}), "Art. 43(1)(a)"),
+    ("AR 5 PA 1 ALN 1", frozenset[str](), "Art. 5(1)(1)"),
+    ("AR 5 PA 1 ALN 1 PTA (bb) PTI (i)", frozenset[str](), "Art. 5(1)(bb)(i)"),
+    ("AR 7 ALN 2 TIRE 3", frozenset[str](), "Art. 7(3)"),
+    ("AR 7 ALN 2 PT b", frozenset[str](), "Art. 7(2)(b)"),
+    ("AN VII SECTION 4 SECTION 4.5 ALN 1 PO 2", frozenset[str](), "Annex VII section 4.5(2)"),
+    ("AN IX ALN", frozenset[str](), "Annex IX ALN"),
+    ("ALN 1 PO 2", frozenset[str](), "ALN 1(2)"),
+]
+"""`labelled` with a known set: a lone alinea before a point (`PO`, `PTA`, `PTI`, `TIRE`) goes,
+one whose parent is kept stays, and an alinea before anything else, `PT` included, stays."""
+
+
+@pytest.mark.parametrize(("canonical", "kept", "label"), LABELLED)
+def test_labelled_leaves_out_an_alinea_the_act_does_not_print(
+    canonical: str, kept: frozenset[str], label: str
+) -> None:
+    location = ProvisionLocation.parse(canonical)
+    assert location.labelled(kept) == label
+    assert location.labelled(None) == location.human
+
+
+@pytest.mark.parametrize(
+    "canonical",
+    [
+        "AR 5 PA 1 PTA (bb)",
+        "AN III",
+        "AN VI PRT C SCT 6.6.2",
+        "AR 65 TXT",
+        "TIS IV",
+        "AR 3 PA 1 ALN 1 PO 41",
+        *(canonical for canonical, _ in NESTED),
+    ],
+)
+def test_labelled_with_no_set_is_human(canonical: str) -> None:
+    location = ProvisionLocation.parse(canonical)
+    assert location.labelled(None) == location.human
+
+
+def test_the_spelled_form_keeps_every_alinea() -> None:
+    """Every prompt reads `spelled`, and its bytes key a recording, so the rule never reaches it."""
+    assert ProvisionLocation.parse("AR 2 ALN 1 PO 42").spelled == "Art. 2(1)(42)"
+    assert ProvisionLocation.parse("AR 3 PA 1 ALN 1 PO 41").spelled == "Art. 3(1)(1)(41)"
