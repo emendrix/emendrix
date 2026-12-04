@@ -486,17 +486,22 @@ endpoint itself answers `405` with a body pointing at the card and `/llms.txt`. 
 server is described to a program, and what must change with a tool, is in
 [`./mcp-discovery.md`](./mcp-discovery.md).
 
-Twelve tools, every one read-only:
+Twelve tools, every one read-only. Each carries a short human `title` and the hints
+`readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true` and
+`openWorldHint: false`; its description says only its own purpose. What every answer's fields
+mean (the watch window, `disputed`, `applies_from: unknown`, the units only one signal names, the
+`events` map, paging, freshness), the request budget and the disclaimer are said once, in the
+server's `instructions`, which a client reads on `initialize`:
 
 | Tool | Answers |
 |---|---|
-| `list_acts` | every watched act, one short row each: label, sector, page `url`, whether a change is recorded yet, newest version, `updated_on` and counts; `detail` adds the title, aliases, feed and stored index row |
+| `list_acts` | every watched act, one short row each: label, sector, page `url`, whether a change is recorded yet and, if not, why (`unrecorded_reason`), newest version, `updated_on` and counts; beside them `checked_through`, `waiting` and `freshness`; `detail` adds the title, aliases, feed and stored index row |
 | `find_provisions` | the touched provisions of one act whose location or stored heading contains a string |
-| `changes_since` | recorded changes on or after a date, by `updated_on`, `detected_on` or `in_force` |
+| `changes_since` | recorded changes on or after a date, by `updated_on`, `detected_on` or `in_force`, paged, with `checked_through`, `waiting` and `freshness` for the acts asked about |
 | `provision_history` | every recorded change to one top-level provision, newest first |
 | `get_change` | one change in full: the verbatim texts, paged behind a visible marker, its citations, signals and dates |
-| `get_event` | one event of one act: its counts, repairs, stored corroboration and every row |
-| `list_disputed` | disputed changes grouped by `dispute_reason`, with the sentence the site prints for each |
+| `get_event` | one event of one act: its counts, repairs, stored corroboration and its rows, paged (100 by default, at most 500) |
+| `list_disputed` | disputed changes grouped by `dispute_reason`, with the sentence the site prints for each, paged |
 | `find_substance` | where a CAS or EC number, with or without hyphens, appears: the entries that print it in the newest version of each act the record holds, and every recorded change to them, with the amending acts each change names |
 | `search_provisions` | the search service's answer for provisions (see [§"Search"](#search)): coordinates, excerpts, why each matched, and links, never the text itself |
 | `search_changes` | the search service's answer for recorded changes, with `disputed` as stored |
@@ -531,6 +536,47 @@ server not configured with one, or when it does not answer, each returns `unavai
 reason and the disclaimer, never an error. `provision_twins` reads the twin maps of the
 changelogs repository (see [§"Twins"](#twins)) and nothing else: a twin is textually similar by
 the map's word ratio, not equivalent, and the answer says so.
+
+**Rows, events and pages.** A result that lists change rows (`find_provisions`,
+`changes_since`, `provision_history`, `get_event`, `list_disputed`) states each event once, in
+an `events` map keyed `corpus/key@to_version`, and each row names its event by that key rather
+than repeating the event's versions, dates, payload path, `sha256` and page. Within an event,
+rows are in document order: articles before annexes, `AR 2` before `AR 10` before `AR 10a`,
+annexes by their Roman numerals; `find_provisions` lists provisions in the same order.
+`changes_since` (50 rows by default, at most 500), `get_event` (100, at most 500) and
+`list_disputed` (200, at most 2000) take `limit` and `cursor` and answer `next_cursor`, an opaque
+value to pass back unchanged as `cursor` for the next page, null on the last, and `omitted`, the
+rows after this page. Pages are cut from the sorted rows, so they are stable for as long as the
+record is; a cursor this server did not give is answered in `unavailable`, never as an error.
+One row of `changes_since` over the record package's toy test fixture, with its stored row
+abridged:
+
+```json
+{"rows": [{"corpus": "toy", "key": "house-rules", "location": "AR 2",
+           "row": {"version": "v3", "change_type": "MODIFIED", "disputed": false, "occurrence": 1},
+           "reason_sentence": null, "event": "toy/house-rules@v3",
+           "provision_url": "https://example.org/acts/house-rules/ar-2/",
+           "provision_url_unavailable": null}],
+ "events": {"toy/house-rules@v3": {
+   "to_version": "v3", "from_version": "v1", "detected_on": "2026-08-09",
+   "updated_on": "2026-08-10", "path": "toy/house-rules/changes/v3.json",
+   "sha256": "4d061c9bada0cea4d3981b2900ff1e8b9ab5cea33d914bdf0de8bef9ff2ddb1e",
+   "url": "https://example.org/acts/house-rules/v3/", "url_unavailable": null}},
+ "next_cursor": "bzox", "omitted": 4}
+```
+
+**Freshness.** `list_acts` and `changes_since` carry `checked_through`, the end of the last
+window of EU notices the poller had read when the catalogue was built (a position in the
+notices, not the time of the answer), `waiting`, by `corpus/key`, the versions announced for the
+acts concerned that could not be read yet (`consolidation_pending`, or `english_unavailable`
+when no English text is offered), each with `first_seen`, and `freshness`, the same in one
+sentence, such as "The poller had read the EU's notices through 2026-12-03; 1 announced
+amendment to the acts asked about awaits consolidation." A watched act with no recorded change
+says why in `unrecorded_reason`: English text is not offered for its newest version, an
+amendment awaits consolidation, or it is watched and nothing is recorded through
+`checked_through`. An empty `changes_since` says in `sentence` that nothing matched and how far
+the poller had read. Without a catalogue these fields are null or empty and the sentence says
+the freshness could not be read.
 
 Every result carries the disclaimer and the file each fact was read from, with that file's
 `sha256`, so an answer can be checked against the files above. Every fact is returned as stored.

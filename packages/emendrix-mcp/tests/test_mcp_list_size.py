@@ -1,13 +1,14 @@
 """`list_acts` over HTTP stays small enough for a client with an output limit.
 
 The roster is built at the hosted record's shape: 86 watched acts, 72 of them with a recorded
-change, with labels, names and addresses at least as long as the real ones. Claude Code sizes
-a tool result by its `structuredContent` serialised compactly: the 61,475 characters it
-reported for the old answer on 2026-12-01 are exactly that serialisation of the hosted answer.
-That copy is held to 30,000 characters here. Measured on 2026-12-03 over this shape, it is
-24,785 characters by default and 89,974 with `detail` on; the whole JSON-RPC `result`, which
-also carries the SDK's indented text copy, is 65,436 by default. Every act's page address must
-be in the text content too, so that a client reading the text sees the links.
+change, with labels, names and addresses at least as long as the real ones, and 13 versions
+waiting (7 with no English text, 6 awaiting consolidation), as many as the deployment's
+waiting rows on 2026-09-11. Claude Code sizes a tool result by its `structuredContent`
+serialised compactly: the 61,475 characters it reported for the old answer on 2026-12-01 are
+exactly that serialisation of the hosted answer. That copy is held to 30,000 characters here.
+Measured on 2026-12-04 over this shape, with the freshness fields, it is 29,411 characters by
+default and 94,600 with `detail` on. Every act's page address must be in the text content too,
+so that a client reading the text sees the links.
 """
 
 from __future__ import annotations
@@ -74,7 +75,21 @@ def _listing(n: int) -> dict[str, Any]:
         "eurlex_url": f"https://eur-lex.europa.eu/eli/reg/2017/{n}/oj",
         "provisions": {f"AR {a}": f"{_url(n)}ar-{a}/" for a in range(1, 40)},
         "events": {"20261101": f"{_url(n)}20261101/"},
+        "waiting": _waiting(n),
     }
+
+
+def _waiting(n: int) -> list[dict[str, Any]]:
+    """Half the unrecorded acts wait for an English text; every twelfth recorded act waits for
+    its consolidation."""
+    state = None
+    if n >= RECORDED and n % 2 == 0:
+        state = "english_unavailable"
+    elif n < RECORDED and n % 12 == 0:
+        state = "consolidation_pending"
+    if state is None:
+        return []
+    return [{"version": f"0{_key(n)[1:]}-20261201", "state": state, "first_seen": "2026-11-18"}]
 
 
 @pytest.fixture(scope="module")
@@ -92,6 +107,7 @@ def client(tmp_path_factory: pytest.TempPathFactory) -> Iterator[TestClient]:
         "catalogue_schema": "1.1",
         "disclaimer": DISCLAIMER,
         "provenance": "A test's roster.",
+        "checked_through": "2026-12-03",
         "acts": [_listing(n) for n in range(WATCHED)],
     }
     catalogue_path: Path = root / "catalogue.json"

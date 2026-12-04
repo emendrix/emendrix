@@ -15,6 +15,7 @@ from typing import Final
 from pydantic import BaseModel, ConfigDict, Field
 
 from emendrix_mcp import DISCLAIMER
+from emendrix_mcp.freshness import Freshness, WaitingView, freshness_of, unrecorded_reason
 from emendrix_record.models import ActRow, CatalogueAct
 from emendrix_record.reads import PERMALINK_UNAVAILABLE, Unavailable
 from emendrix_record.record import Record
@@ -63,6 +64,10 @@ class ActSummary(BaseModel):
     )
     changes: int = Field(ge=0, description="Provision rows the act index lists; 0 when unrecorded.")
     disputed: int = Field(ge=0, description="Of those, rows marked disputed.")
+    unrecorded_reason: str | None = Field(
+        description="Why the act holds no recorded change, in words; null when `recorded` is "
+        "true. What it waits for, if anything, is under its `corpus/key` in `waiting`."
+    )
 
 
 class ActDetail(BaseModel):
@@ -91,6 +96,16 @@ class ActsResult(BaseModel):
 
     disclaimer: str = Field(default=DISCLAIMER, description="Not legal advice.")
     unavailable: tuple[str, ...] = Field(description="What could not be read, in words.")
+    checked_through: date | None = Field(
+        description="The end of the last window of EU notices the poller had read when the "
+        "catalogue was built: a position in the notices, not the time of this answer. Null "
+        "without a catalogue that states it."
+    )
+    waiting: dict[str, tuple[WaitingView, ...]] = Field(
+        description="By `corpus/key`, the versions announced for the listed acts that the "
+        "poller could not read yet, oldest first; only acts with any are listed."
+    )
+    freshness: str = Field(description="How fresh the listed acts are, in words.")
     acts: tuple[ActSummary, ...] = Field(description="Matching acts, sorted by corpus and key.")
     details: tuple[ActDetail, ...] = Field(
         default=(), description="Empty unless `detail` was asked for; in the order of `acts`."
@@ -98,8 +113,14 @@ class ActsResult(BaseModel):
 
 
 def _entry(
-    corpus: str, key: str, row: ActRow | None, listing: CatalogueAct | None, why: str
+    corpus: str,
+    key: str,
+    row: ActRow | None,
+    listing: CatalogueAct | None,
+    why: str,
+    fresh: Freshness,
 ) -> tuple[ActSummary, ActDetail]:
+    waiting = fresh.waiting.get(f"{corpus}/{key}", ())
     summary = ActSummary(
         corpus=corpus,
         key=key,
@@ -113,6 +134,9 @@ def _entry(
         updated_on=None if row is None else row.updated_on,
         changes=0 if row is None else row.changes,
         disputed=0 if row is None else row.disputed,
+        unrecorded_reason=None
+        if row is not None
+        else unrecorded_reason(waiting, fresh.checked_through),
     )
     detail = ActDetail(
         corpus=corpus,
@@ -143,10 +167,17 @@ def list_acts(
 ) -> ActsResult:
     """Every watched act, filtered by a name and by the catalogue's sector."""
     root = record.root()
-    if isinstance(root, Unavailable):
-        return ActsResult(unavailable=(root.reason,), acts=())
-    rows = {(row.corpus, row.key): row for row in root.acts}
     catalogue = record.catalogue()
+    fresh = freshness_of(catalogue, None)
+    if isinstance(root, Unavailable):
+        return ActsResult(
+            unavailable=(root.reason,),
+            checked_through=fresh.checked_through,
+            waiting={},
+            freshness=fresh.sentence,
+            acts=(),
+        )
+    rows = {(row.corpus, row.key): row for row in root.acts}
     unavailable: list[str] = []
     listings: dict[tuple[str, str], CatalogueAct] = {}
     if isinstance(catalogue, Unavailable):
@@ -160,7 +191,14 @@ def list_acts(
         return f"permalink unavailable: the catalogue lists no {corpus}/{key}"
 
     entries = [
-        _entry(corpus, key, rows.get((corpus, key)), listings.get((corpus, key)), why(corpus, key))
+        _entry(
+            corpus,
+            key,
+            rows.get((corpus, key)),
+            listings.get((corpus, key)),
+            why(corpus, key),
+            fresh,
+        )
         for corpus, key in sorted(rows.keys() | listings.keys())
     ]
     if query:
@@ -177,8 +215,12 @@ def list_acts(
             for summary, more in entries
             if summary.domain is not None and _fold(summary.domain) == _fold(domain)
         ]
+    listed = freshness_of(catalogue, [f"{summary.corpus}/{summary.key}" for summary, _ in entries])
     return ActsResult(
         unavailable=tuple(unavailable),
+        checked_through=listed.checked_through,
+        waiting=listed.waiting,
+        freshness=listed.sentence,
         acts=tuple(summary for summary, _ in entries),
         details=tuple(more for _, more in entries) if detail else (),
     )

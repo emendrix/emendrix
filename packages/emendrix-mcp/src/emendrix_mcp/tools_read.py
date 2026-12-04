@@ -1,9 +1,11 @@
-"""The listing tools: one act's provisions by name, and the changes since a date.
+"""The listing tools: one act's provisions by name, one provision's history, the changes since.
 
 Each reads the indexes and, for headings only, the payloads; none searches a provision's text.
-A filter selects stored rows and a sort orders them by stored dates and keys; nothing ranks,
-merges or classifies. An act named in a request that the record does not hold is reported in
-`unavailable` in words, and the rest of the answer still stands.
+A filter selects stored rows and a sort orders them by stored dates and keys, locations in
+document order; nothing ranks, merges or classifies. Each row names its event by key, and the
+result states every event its rows name once, in `events`. An act named in a request that the
+record does not hold is reported in `unavailable` in words, and the rest of the answer still
+stands.
 """
 
 from __future__ import annotations
@@ -14,18 +16,23 @@ from typing import Final, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from emendrix_mcp import DISCLAIMER
-from emendrix_mcp.tools import ChangeRow, Links, rows_of
+from emendrix_mcp.freshness import WaitingView, freshness
+from emendrix_mcp.paging import Events, NextCursor, Page, events_of, page_rows
+from emendrix_mcp.tools import ChangeRow, EventRef, Links, Window, event_refs, rows_of, window
 from emendrix_record.models import ActIndex, EventRow
+from emendrix_record.ordering import location_key
 from emendrix_record.reads import Unavailable
 from emendrix_record.record import Record
 
 __all__ = [
     "Basis",
     "ChangesResult",
+    "HistoryResult",
     "ProvisionMatch",
     "ProvisionsResult",
     "changes_since",
     "find_provisions",
+    "provision_history",
 ]
 
 _FROZEN = ConfigDict(frozen=True)
@@ -62,7 +69,8 @@ class ProvisionsResult(BaseModel):
 
     disclaimer: str = Field(default=DISCLAIMER, description="Not legal advice.")
     unavailable: tuple[str, ...] = Field(description="What could not be read, in words.")
-    provisions: tuple[ProvisionMatch, ...] = Field(description="Matches, by canonical location.")
+    provisions: tuple[ProvisionMatch, ...] = Field(description="Matches, in document order.")
+    events: Events
 
 
 def _headings(record: Record, index: ActIndex) -> tuple[dict[str, tuple[str, str]], list[str]]:
@@ -86,12 +94,13 @@ def find_provisions(record: Record, act: str, query: str) -> ProvisionsResult:
     """Touched provisions of `act` whose canonical string or stored heading contains `query`."""
     index = record.act(act)
     if isinstance(index, Unavailable):
-        return ProvisionsResult(unavailable=(index.reason,), provisions=())
+        return ProvisionsResult(unavailable=(index.reason,), provisions=(), events={})
     links = Links(record, index.corpus, index.key)
     headings, unreadable = _headings(record, index)
     events = {event.to_version: event for event in index.events}
     matches: list[ProvisionMatch] = []
-    for location, filed in index.provisions.items():
+    for location in sorted(index.provisions, key=location_key):
+        filed = index.provisions[location]
         heading, version = headings.get(location, (None, None))
         if not filed or not _matches(query, location, heading or ""):
             continue
@@ -104,7 +113,12 @@ def find_provisions(record: Record, act: str, query: str) -> ProvisionsResult:
                 newest=ChangeRow.of(index, events[newest.version], location, newest, links),
             )
         )
-    return ProvisionsResult(unavailable=tuple(unreadable), provisions=tuple(matches))
+    refs = event_refs(index, links)
+    return ProvisionsResult(
+        unavailable=tuple(unreadable),
+        provisions=tuple(matches),
+        events=events_of([match.newest for match in matches], refs),
+    )
 
 
 class ChangesResult(BaseModel):
@@ -116,14 +130,37 @@ class ChangesResult(BaseModel):
     unavailable: tuple[str, ...] = Field(description="What could not be read, in words.")
     basis: Basis = Field(description="Which stored date was compared with `since`.")
     since: date = Field(description="The earliest date a row's basis date may carry.")
-    rows: tuple[ChangeRow, ...] = Field(description="Matching rows, newest first.")
-    omitted: int = Field(ge=0, description="Matching rows left out because of `limit`.")
+    checked_through: date | None = Field(
+        description="The end of the last window of EU notices the poller had read when the "
+        "catalogue was built: a position in the notices, not the time of this answer."
+    )
+    waiting: dict[str, tuple[WaitingView, ...]] = Field(
+        description="By `corpus/key`, the versions announced for the acts asked about that the "
+        "poller could not read yet; only acts with any are listed."
+    )
+    freshness: str = Field(description="How fresh the answer is, in words.")
+    sentence: str = Field(description="What the rows, or their absence, mean, in words.")
+    rows: tuple[ChangeRow, ...] = Field(
+        description="This page of matching rows, newest first, each event's rows in document order."
+    )
+    events: Events
+    next_cursor: NextCursor
+    omitted: int = Field(ge=0, description="Matching rows after this page.")
 
 
 def _basis(basis: Basis, event: EventRow, row: ChangeRow) -> date | None:
     if basis == "in_force":
         return row.row.in_force
     return event.detected_on if basis == "detected_on" else event.updated_on
+
+
+def _sentence(basis: Basis, since: date, total: int, empty_page: bool) -> str:
+    if total == 0:
+        return f"No recorded change to the acts asked about has `{basis}` on or after {since}."
+    if empty_page:
+        return f"This page is past the last of {total} matching rows; start again with no cursor."
+    counted = "1 recorded change has" if total == 1 else f"{total} recorded changes have"
+    return f"{counted} `{basis}` on or after {since}, newest first."
 
 
 def changes_since(
@@ -133,16 +170,37 @@ def changes_since(
     basis: Basis = "updated_on",
     include_disputed: bool = True,
     limit: int = 50,
+    cursor: str | None = None,
 ) -> ChangesResult:
-    """Every row whose `basis` date is on or after `since`, newest first, at most `limit`."""
+    """Every row whose `basis` date is on or after `since`, newest first, a page at a time."""
+    fresh = freshness(record, acts)
+    refs: dict[str, EventRef] = {}
+
+    def answer(
+        unavailable: tuple[str, ...], sentence: str, paged: Page[ChangeRow] | None = None
+    ) -> ChangesResult:
+        rows = () if paged is None else paged.rows
+        return ChangesResult(
+            unavailable=unavailable,
+            basis=basis,
+            since=since,
+            checked_through=fresh.checked_through,
+            waiting=fresh.waiting,
+            freshness=fresh.sentence,
+            sentence=sentence,
+            rows=rows,
+            events=events_of(rows, refs),
+            next_cursor=None if paged is None else paged.next_cursor,
+            omitted=0 if paged is None else paged.omitted,
+        )
+
     names: tuple[str, ...]
     unavailable: list[str] = []
     if acts is None:
         root = record.root()
         if isinstance(root, Unavailable):
-            return ChangesResult(
-                unavailable=(root.reason,), basis=basis, since=since, rows=(), omitted=0
-            )
+            said = f"Nothing could be read, so nothing is said about changes since {since}."
+            return answer((root.reason,), said)
         names = tuple(f"{row.corpus}/{row.key}" for row in root.acts)
     else:
         names = acts
@@ -152,20 +210,81 @@ def changes_since(
         if isinstance(index, Unavailable):
             unavailable.append(index.reason)
             continue
+        links = Links(record, index.corpus, index.key)
         positions = {event.to_version: n for n, event in enumerate(index.events)}
         events = {event.to_version: event for event in index.events}
-        for row in rows_of(index, Links(record, index.corpus, index.key)):
-            when = _basis(basis, events[row.event.to_version], row)
+        refs.update(event_refs(index, links))
+        for row in rows_of(index, links):
+            version = row.row.version
+            when = _basis(basis, events[version], row)
             if when is None or when < since or (row.row.disputed and not include_disputed):
                 continue
-            order = (-when.toordinal(), index.corpus, index.key, positions[row.event.to_version])
-            picked.append((order, row))
+            picked.append(((-when.toordinal(), index.corpus, index.key, positions[version]), row))
     picked.sort(key=lambda pair: pair[0])
-    size = min(max(limit, 1), LIMIT_MAX)
-    return ChangesResult(
-        unavailable=tuple(unavailable),
-        basis=basis,
-        since=since,
-        rows=tuple(row for _, row in picked[:size]),
-        omitted=max(len(picked) - size, 0),
+    paged = page_rows([row for _, row in picked], limit, cursor, LIMIT_MAX)
+    if isinstance(paged, str):
+        return answer((*unavailable, paged), paged)
+    sentence = _sentence(basis, since, len(picked), not paged.rows)
+    if not picked:
+        sentence = f"{sentence} {fresh.sentence}"
+    return answer(tuple(unavailable), sentence, paged)
+
+
+_TOP_LEVEL: Final = (
+    "History is filed by top-level provision (`AR 5`, `AN I`), so a sub-provision or a "
+    "location the index does not name returns nothing here."
+)
+
+
+class HistoryResult(BaseModel):
+    """Every row of one provision, newest first, and the window they are complete for."""
+
+    model_config = _FROZEN
+
+    disclaimer: str = Field(default=DISCLAIMER, description="Not legal advice.")
+    unavailable: tuple[str, ...] = Field(description="What could not be read, in words.")
+    location: str = Field(description="The canonical top-level location asked for.")
+    window: Window | None = Field(description="What the record covers; null if unreadable.")
+    rows: tuple[ChangeRow, ...] = Field(description="The provision's rows, newest first.")
+    events: Events
+    sentence: str = Field(description="What the rows, or their absence, mean, in words.")
+
+
+def _no_history(act: str, location: str, reason: str) -> HistoryResult:
+    return HistoryResult(
+        unavailable=(reason,),
+        location=location,
+        window=None,
+        rows=(),
+        events={},
+        sentence=f"Nothing could be read for {act!r}, so nothing is said about {location}.",
+    )
+
+
+def provision_history(record: Record, act: str, location: str) -> HistoryResult:
+    """Every recorded change to one top-level provision of one act, newest first."""
+    act_row = record.act_row(act)
+    if isinstance(act_row, Unavailable):
+        return _no_history(act, location, act_row.reason)
+    index = record.act(act)
+    if isinstance(index, Unavailable):
+        return _no_history(act, location, index.reason)
+    links = Links(record, index.corpus, index.key)
+    rows = tuple(row for row in rows_of(index, links) if row.location == location)
+    span = window(act_row, index)
+    name = f"{location} of {index.corpus}/{index.key}"
+    sentence = (
+        f"These are the recorded changes to {name}, newest first, complete for the window."
+        if rows
+        else f"No recorded change to {name} in the window: {span.sentence}"
+    )
+    if location not in index.provisions:
+        sentence += f" {_TOP_LEVEL}"
+    return HistoryResult(
+        unavailable=(),
+        location=location,
+        window=span,
+        rows=rows,
+        events=events_of(rows, event_refs(index, links)),
+        sentence=sentence,
     )

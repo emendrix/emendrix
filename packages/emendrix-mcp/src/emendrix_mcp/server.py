@@ -6,7 +6,9 @@ only thing a calling model reads that the functions do not already say. The four
 are registered last, by `tools_search.register_search`.
 
 The tools registered here are described to clients by `INSTRUCTIONS`, the site's API page and
-`llms.txt`; `docs/mcp-discovery.md` lists everything else that must change with them.
+`llms.txt`; `docs/mcp-discovery.md` lists everything else that must change with them. A
+description says only its own tool's purpose: what every answer's fields mean is said once, in
+`INSTRUCTIONS`, which a client reads on `initialize`.
 """
 
 from __future__ import annotations
@@ -16,37 +18,56 @@ from pathlib import Path
 from typing import Annotated, Final
 
 from mcp.server import MCPServer
-from mcp.types import ToolAnnotations
 from pydantic import Field
 
 from emendrix_mcp import DISCLAIMER, __version__
 from emendrix_mcp.resources import register_resources
 from emendrix_mcp.search_client import SearchClient
-from emendrix_mcp.tools import describe
+from emendrix_mcp.tools import (
+    APPLIES_FROM_SENTENCE,
+    DISPUTED_SENTENCE,
+    ONE_SIGNAL_SENTENCE,
+    WINDOW_SENTENCE,
+    tool,
+)
 from emendrix_mcp.tools_acts import ActsResult, list_acts
 from emendrix_mcp.tools_event import (
     DisputesResult,
     EventResult,
-    HistoryResult,
     get_event,
     list_disputed,
-    provision_history,
 )
 from emendrix_mcp.tools_read import (
     Basis,
     ChangesResult,
+    HistoryResult,
     ProvisionsResult,
     changes_since,
     find_provisions,
+    provision_history,
 )
 from emendrix_mcp.tools_search import register_search
 from emendrix_mcp.tools_substance import FIND_SUBSTANCE, SubstanceAnswer, find_substance
 from emendrix_mcp.tools_text import ChangeResult, get_change
 from emendrix_record.record import Record
 
-__all__ = ["INSTRUCTIONS", "NAME", "TOOLS", "build_server"]
+__all__ = ["BUDGET_SENTENCE", "ENVELOPE_SENTENCE", "INSTRUCTIONS", "NAME", "TOOLS", "build_server"]
 
 NAME: Final = "emendrix"
+
+ENVELOPE_SENTENCE: Final = (
+    "A result that lists rows states each event once, in its `events` map, and each row names "
+    "its event there by key (`corpus/key@to_version`); rows within an event are in document "
+    "order. A listing that pages returns `next_cursor`, an opaque value to pass back unchanged "
+    "as `cursor`, and `omitted`, the rows after the page. `checked_through` is how far the "
+    "poller had read the EU's notices, not the time of the answer, and `waiting` names "
+    "announced versions not yet readable."
+)
+
+BUDGET_SENTENCE: Final = (
+    "Budget: up to 120 requests a minute from one address; a refusal is a JSON-RPC error with "
+    "`retry_after`. Prefer one call with a larger `limit` over many small ones."
+)
 
 INSTRUCTIONS: Final = (
     "A reader of verified change records: what changed in which provision of a watched EU act, "
@@ -64,8 +85,9 @@ INSTRUCTIONS: Final = (
     "`search_provisions` answers first, such as an act's name followed by 'Article 10(9)'. "
     "Name an act by its key, a provision by its canonical location string (`AR 50`, `AN I`) "
     "as `list_acts`, `find_provisions` and the search results give them, and hand a CAS or EC "
-    "number to `find_substance`. Say the provenance you relied on. "
-    f"{DISCLAIMER}"
+    "number to `find_substance`. Say the provenance you relied on.\n\n"
+    f"{WINDOW_SENTENCE} {DISPUTED_SENTENCE} {APPLIES_FROM_SENTENCE} {ONE_SIGNAL_SENTENCE} "
+    f"{ENVELOPE_SENTENCE}\n\n{BUDGET_SENTENCE}\n\n{DISCLAIMER}"
 )
 
 TOOLS: Final = (
@@ -83,16 +105,16 @@ TOOLS: Final = (
     "provision_twins",
 )
 
-_READ_ONLY: Final = ToolAnnotations(
-    read_only_hint=True, idempotent_hint=True, open_world_hint=False
-)
-
 Act = Annotated[str, Field(description="The act's key, or `corpus/key`, as `list_acts` gives it.")]
 Location = Annotated[
     str, Field(description="A canonical location string such as `AR 50`, as the record stores it.")
 ]
 Version = Annotated[
     str, Field(description="The version an event produced, or its entry key, as stored.")
+]
+Cursor = Annotated[
+    str | None,
+    Field(description="The opaque `next_cursor` of the previous page; none for the first."),
 ]
 
 
@@ -106,17 +128,17 @@ def build_server(
     """
     server = MCPServer(NAME, instructions=INSTRUCTIONS, version=__version__)
 
-    @server.tool(
-        name="list_acts",
-        annotations=_READ_ONLY,
-        description=describe(
-            "List every act Emendrix watches: its label, sector, page `url`, whether a change "
-            "is recorded yet (`recorded`), its newest version, `updated_on` and its change and "
-            "disputed counts. An act watched with no change recorded yet is listed with "
-            "`recorded` false and null versions. `query` matches keys, titles, labels and "
-            "aliases case-insensitively; `domain` matches the catalogue's sector. An empty list "
-            "means no watched act matches. Give each act's `url` when you list them."
-        ),
+    @tool(
+        server,
+        "list_acts",
+        "List every act Emendrix watches: its label, sector, page `url`, whether a change "
+        "is recorded yet (`recorded`), its newest version, `updated_on` and its change and "
+        "disputed counts, and the versions announced for it that are `waiting`. An act watched "
+        "with no change recorded yet is listed with `recorded` false, null versions and "
+        "`unrecorded_reason`. `checked_through` and `freshness` say how far the poller had "
+        "read. `query` matches keys, titles, labels and "
+        "aliases case-insensitively; `domain` matches the catalogue's sector. An empty list "
+        "means no watched act matches. Give each act's `url` when you list them.",
     )
     def list_acts_tool(
         query: Annotated[str | None, Field(description="Part of a key, title or alias.")] = None,
@@ -132,14 +154,12 @@ def build_server(
     ) -> ActsResult:
         return list_acts(record, query, domain, detail)
 
-    @server.tool(
-        name="find_provisions",
-        annotations=_READ_ONLY,
-        description=describe(
-            "Find touched provisions of one act whose canonical location string or stored "
-            "heading contains `query`, each with its newest row. It never reads law text; an "
-            "empty list means no touched provision of the act has that name in the window."
-        ),
+    @tool(
+        server,
+        "find_provisions",
+        "Find touched provisions of one act whose canonical location string or stored "
+        "heading contains `query`, each with its newest row. It never reads law text; an "
+        "empty list means no touched provision of the act has that name in the window.",
     )
     def find_provisions_tool(
         act: Act,
@@ -147,16 +167,15 @@ def build_server(
     ) -> ProvisionsResult:
         return find_provisions(record, act, query)
 
-    @server.tool(
-        name="changes_since",
-        annotations=_READ_ONLY,
-        description=describe(
-            "List recorded changes whose `basis` date is on or after `since`, newest first, "
-            "with each row's event and provision pages: `updated_on` (the event or its latest "
-            "repair), `detected_on` (when the run saw the event) or `in_force` (the change's "
-            "in-force date; rows without one are left out). `omitted` counts rows past `limit`. "
-            "An empty list means no recorded change in the window has that date."
-        ),
+    @tool(
+        server,
+        "changes_since",
+        "List recorded changes whose `basis` date is on or after `since`, newest first, "
+        "with each row's event and provision pages: `updated_on` (the event or its latest "
+        "repair), `detected_on` (when the run saw the event) or `in_force` (the change's "
+        "in-force date; rows without one are left out). Paged by `cursor`. An empty list "
+        "means no recorded change in the window has that date, and `sentence` says so with how "
+        "far the poller had read and what is waiting.",
     )
     def changes_since_tool(
         since: Annotated[date, Field(description="The earliest date, YYYY-MM-DD.")],
@@ -164,34 +183,31 @@ def build_server(
         basis: Annotated[Basis, Field(description="Which stored date to compare.")] = "updated_on",
         include_disputed: Annotated[bool, Field(description="Keep disputed rows.")] = True,
         limit: Annotated[int, Field(description="At most this many rows, 1 to 500.")] = 50,
+        cursor: Cursor = None,
     ) -> ChangesResult:
         chosen = None if acts is None else tuple(acts)
-        return changes_since(record, since, chosen, basis, include_disputed, limit)
+        return changes_since(record, since, chosen, basis, include_disputed, limit, cursor)
 
-    @server.tool(
-        name="provision_history",
-        annotations=_READ_ONLY,
-        description=describe(
-            "Every recorded change to one top-level provision, newest first, with the window "
-            "the record covers for the act. An empty list means no recorded change to that "
-            "provision in the window, and the result says so in words."
-        ),
+    @tool(
+        server,
+        "provision_history",
+        "Every recorded change to one top-level provision, newest first, with the window "
+        "the record covers for the act. An empty list means no recorded change to that "
+        "provision in the window, and the result says so in words.",
     )
     def provision_history_tool(act: Act, location: Location) -> HistoryResult:
         return provision_history(record, act, location)
 
-    @server.tool(
-        name="get_change",
-        annotations=_READ_ONLY,
-        description=describe(
-            "One change in full: the verbatim text before and after, each side cut at "
-            "`max_chars` (1 to 50000) with a marker '[… N characters omitted, continue with "
-            "offset=M]' and paged by `offset`; the cited sentences with their URLs; "
-            "`changed_within`; the three signals with their detail; `dispute_reason` and its "
-            "sentence; `in_force`; `applies_from` with its reason; amending acts; the gate "
-            "outcome or why it is unexplained. `occurrence` counts repeats of one location "
-            "in one event from 1."
-        ),
+    @tool(
+        server,
+        "get_change",
+        "One change in full: the verbatim text before and after, each side cut at "
+        "`max_chars` (1 to 50000) with a marker '[… N characters omitted, continue with "
+        "offset=M]' and paged by `offset`; the cited sentences with their URLs; "
+        "`changed_within`; the three signals with their detail; `dispute_reason` and its "
+        "sentence; `in_force`; `applies_from` with its reason; amending acts; the gate "
+        "outcome or why it is unexplained. `occurrence` counts repeats of one location "
+        "in one event from 1.",
     )
     def get_change_tool(
         act: Act,
@@ -203,37 +219,37 @@ def build_server(
     ) -> ChangeResult:
         return get_change(record, act, version, location, occurrence, max_chars, offset)
 
-    @server.tool(
-        name="get_event",
-        annotations=_READ_ONLY,
-        description=describe(
-            "One event of one act: its counts, repairs and stored corroboration (each signal's "
-            "units, the pairwise agreements and disagreements), the units only the metadata or "
-            "only the instruction parse names, and every row of the event."
-        ),
+    @tool(
+        server,
+        "get_event",
+        "One event of one act: its counts, repairs and stored corroboration (each signal's "
+        "units, the pairwise agreements and disagreements), the units only the metadata or "
+        "only the instruction parse names, and its rows in document order, paged by `cursor`.",
     )
-    def get_event_tool(act: Act, version: Version) -> EventResult:
-        return get_event(record, act, version)
+    def get_event_tool(
+        act: Act,
+        version: Version,
+        limit: Annotated[int, Field(description="At most this many rows, 1 to 500.")] = 100,
+        cursor: Cursor = None,
+    ) -> EventResult:
+        return get_event(record, act, version, limit, cursor)
 
-    @server.tool(
-        name="list_disputed",
-        annotations=_READ_ONLY,
-        description=describe(
-            "Disputed rows grouped by their stored `dispute_reason`, each group with the "
-            "sentence the site prints for that code. `omitted` counts rows past `limit`. An "
-            "empty list means no recorded change in the window is disputed for that filter."
-        ),
+    @tool(
+        server,
+        "list_disputed",
+        "Disputed rows grouped by their stored `dispute_reason`, each group with the "
+        "sentence the site prints for that code, paged by `cursor`. An empty list means no "
+        "recorded change in the window is disputed for that filter.",
     )
     def list_disputed_tool(
         act: Annotated[str | None, Field(description="One act's key; all when omitted.")] = None,
         reason: Annotated[str | None, Field(description="One `dispute_reason` code.")] = None,
         limit: Annotated[int, Field(description="At most this many rows, 1 to 2000.")] = 200,
+        cursor: Cursor = None,
     ) -> DisputesResult:
-        return list_disputed(record, act, reason, limit)
+        return list_disputed(record, act, reason, limit, cursor)
 
-    @server.tool(
-        name="find_substance", annotations=_READ_ONLY, description=describe(FIND_SUBSTANCE)
-    )
+    @tool(server, "find_substance", FIND_SUBSTANCE)
     def find_substance_tool(
         identifier: Annotated[
             str, Field(description="A CAS, EC or CLP Index number, hyphens optional.")

@@ -15,7 +15,6 @@ from pathlib import Path
 from typing import Annotated, Final
 
 from mcp.server import MCPServer
-from mcp.types import ToolAnnotations
 from pydantic import BaseModel, ConfigDict, Field
 
 from emendrix_mcp import DISCLAIMER
@@ -27,7 +26,7 @@ from emendrix_mcp.search_models import (
     ProvisionText,
     SearchAnswer,
 )
-from emendrix_mcp.tools import describe
+from emendrix_mcp.tools import tool
 from emendrix_record.reads import Unavailable
 from emendrix_record.record import Record
 from emendrix_record.twins import TwinAnswer, twin_of
@@ -63,10 +62,6 @@ _EXCERPTS: Final = (
     "`text_args`. A `similar` match is a similarity match, related wording and not a statement "
     "that the provision is about the query. Page with `cursor` set to `next_cursor`; "
     "`unavailable` says why there is no answer."
-)
-
-_READ_ONLY: Final = ToolAnnotations(
-    read_only_hint=True, idempotent_hint=True, open_world_hint=False
 )
 
 
@@ -232,15 +227,13 @@ def register_search(
 ) -> None:
     """Register the four search tools on `server`, after the record's own."""
 
-    @server.tool(
-        name="search_provisions",
-        annotations=_READ_ONLY,
-        description=describe(
-            "Search the stored text of every provision of the held acts by meaning and by "
-            "words; a query naming an act and a provision, or a CAS or EC number, is answered "
-            f"first. Searches the version in force on `in_force_on`, else the current one. "
-            f"{_EXCERPTS}"
-        ),
+    @tool(
+        server,
+        "search_provisions",
+        "Search the stored text of every provision of the held acts by meaning and by "
+        "words; a query naming an act and a provision, or a CAS or EC number, is answered "
+        f"first. Searches the version in force on `in_force_on`, else the current one. "
+        f"{_EXCERPTS}",
     )
     async def search_provisions_tool(
         query: Annotated[str, Field(description="Words, a phrase, or an act and a provision.")],
@@ -254,16 +247,14 @@ def register_search(
     ) -> ProvisionSearch:
         return await search_provisions(client, query, act, in_force_on, limit, cursor, sector)
 
-    @server.tool(
-        name="search_changes",
-        annotations=_READ_ONLY,
-        description=describe(
-            "Search the recorded changes by meaning and by words, over each change's heading, "
-            "its stored sentences and the text it left; `since` keeps changes in force on or "
-            "after a date. Each result carries `disputed`, `heading` and `change_type` as "
-            "stored, and its excerpt is the changed provision's own words (its former words "
-            f"for a deletion), never a stored sentence. {_EXCERPTS}"
-        ),
+    @tool(
+        server,
+        "search_changes",
+        "Search the recorded changes by meaning and by words, over each change's heading, "
+        "its stored sentences and the text it left; `since` keeps changes in force on or "
+        "after a date. Each result carries `disputed`, `heading` and `change_type` as "
+        "stored, and its excerpt is the changed provision's own words (its former words "
+        f"for a deletion), never a stored sentence. {_EXCERPTS}",
     )
     async def search_changes_tool(
         query: Annotated[str, Field(description="Words or a phrase.")],
@@ -277,18 +268,16 @@ def register_search(
     ) -> ChangeSearch:
         return await search_changes(client, query, act, since, limit, cursor, sector)
 
-    @server.tool(
-        name="provision_text",
-        annotations=_READ_ONLY,
-        description=describe(
-            "One provision's verbatim text, one provision per call: the version asked for, "
-            "else the one in force on `at`, else the current one. The page is cut at "
-            "`max_chars` (1 to 50000) with a marker '[… N characters omitted, continue with "
-            "offset=M]' and paged by `offset`; `parts` names the locations below it, so a large "
-            "annex is read a part per call. `pending` is true when an amendment is announced "
-            "and not yet consolidated. Consolidated text is documentation; only the Official "
-            "Journal is authentic. `unavailable` says why there is no text."
-        ),
+    @tool(
+        server,
+        "provision_text",
+        "One provision's verbatim text, one provision per call: the version asked for, "
+        "else the one in force on `at`, else the current one. The page is cut at "
+        "`max_chars` (1 to 50000) with a marker '[… N characters omitted, continue with "
+        "offset=M]' and paged by `offset`; `parts` names the locations below it, so a large "
+        "annex is read a part per call. `pending` is true when an amendment is announced "
+        "and not yet consolidated. Consolidated text is documentation; only the Official "
+        "Journal is authentic. `unavailable` says why there is no text.",
     )
     async def provision_text_tool(
         act: _ACT,
@@ -300,16 +289,14 @@ def register_search(
     ) -> ProvisionText:
         return await provision_text(client, act, location, version, at, offset, max_chars)
 
-    @server.tool(
-        name="provision_twins",
-        annotations=_READ_ONLY,
-        description=describe(
-            "The twin of one top-level provision in a sister act, from the twin maps the record "
-            "publishes: the unit there that is textually similar, not equivalent, with the word "
-            "ratio, whether the texts are identical or differ in numbering only, the method and "
-            "its floor, the aligned parts and the differing passages as already published. "
-            f"{TWIN_SENTENCE} `unavailable` says why there is none."
-        ),
+    @tool(
+        server,
+        "provision_twins",
+        "The twin of one top-level provision in a sister act, from the twin maps the record "
+        "publishes: the unit there that is textually similar, not equivalent, with the word "
+        "ratio, whether the texts are identical or differ in numbering only, the method and "
+        "its floor, the aligned parts and the differing passages as already published. "
+        f"{TWIN_SENTENCE} `unavailable` says why there is none.",
     )
     def provision_twins_tool(act: _ACT, location: _LOCATION) -> TwinsResult:
         return provision_twins(record, changelogs, act, location)

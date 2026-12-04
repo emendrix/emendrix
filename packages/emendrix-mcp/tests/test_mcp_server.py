@@ -14,8 +14,16 @@ import mcp
 
 from emendrix_mcp import DISCLAIMER
 from emendrix_mcp.resources import ACT, ACTS, CHANGE, METHODOLOGY
-from emendrix_mcp.server import TOOLS, build_server
-from emendrix_mcp.tools import APPLIES_FROM_SENTENCE, DISPUTED_SENTENCE, WINDOW_SENTENCE
+from emendrix_mcp.server import BUDGET_SENTENCE, INSTRUCTIONS, TOOLS, build_server
+from emendrix_mcp.tools import (
+    APPLIES_FROM_SENTENCE,
+    DISPUTED_SENTENCE,
+    ONE_SIGNAL_SENTENCE,
+    POINTER,
+    READ_ONLY,
+    TITLES,
+    WINDOW_SENTENCE,
+)
 from emendrix_mcp.tools_text import get_change
 from emendrix_record.record import Record
 
@@ -40,16 +48,48 @@ def test_the_server_lists_exactly_the_twelve_tools() -> None:
     assert len(TOOLS) == 12
 
 
-def test_every_tool_description_says_what_an_answer_means() -> None:
+SHARED = (WINDOW_SENTENCE, DISPUTED_SENTENCE, APPLIES_FROM_SENTENCE, ONE_SIGNAL_SENTENCE)
+
+
+def _tools() -> list[mcp.types.Tool]:
     async def use(client: mcp.Client) -> list[mcp.types.Tool]:
         return list((await client.list_tools()).tools)
 
-    for tool in _with_client(use):
-        assert tool.description is not None
-        for sentence in (DISCLAIMER, APPLIES_FROM_SENTENCE, DISPUTED_SENTENCE, WINDOW_SENTENCE):
-            assert sentence in tool.description, (tool.name, sentence)
+    return _with_client(use)
+
+
+def test_what_every_answer_means_is_said_once_in_the_instructions() -> None:
+    for sentence in (*SHARED, BUDGET_SENTENCE, DISCLAIMER):
+        assert INSTRUCTIONS.count(sentence) == 1, sentence
+    for tool in _tools():
+        assert tool.description is not None and tool.description.endswith(POINTER), tool.name
+        for sentence in (*SHARED, DISCLAIMER):
+            assert sentence not in tool.description, (tool.name, sentence)
+
+
+def test_every_tool_has_its_title_and_the_read_only_hints() -> None:
+    tools = _tools()
+    assert {tool.name: tool.title for tool in tools} == dict(TITLES)
+    for tool in tools:
+        assert tool.annotations == READ_ONLY, tool.name
+        hints = tool.annotations.model_dump()
+        assert hints["read_only_hint"] and hints["idempotent_hint"], tool.name
+        assert hints["destructive_hint"] is False and hints["open_world_hint"] is False
+
+
+def test_every_result_schema_keeps_the_disclaimer() -> None:
+    for tool in _tools():
         assert tool.output_schema is not None, tool.name
         assert "disclaimer" in tool.output_schema["properties"], tool.name
+
+
+def test_the_tool_list_is_at_least_eight_thousand_characters_lighter() -> None:
+    """Measured against descriptions that each end with the shared sentences and the disclaimer."""
+    common = " ".join((*SHARED, DISCLAIMER))
+    descriptions = [tool.description or "" for tool in _tools()]
+    lean = sum(len(text) for text in descriptions)
+    before = sum(len(text.removesuffix(POINTER)) + len(common) for text in descriptions)
+    assert before - lean >= 8_000
 
 
 def test_the_server_lists_the_four_resources() -> None:

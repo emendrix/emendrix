@@ -1,9 +1,11 @@
-"""One act, one provision's history, one event in full, and the disputes grouped by reason.
+"""One act, one event in full, and the disputes grouped by reason.
 
 An event is answered from its index row and its payload's `corroboration`, both as stored: the
 counts are the payload's own, and the units only one signal names are listed by name, never
 as changes. The disputed rows are grouped by the `dispute_reason` code the index stores, each
-group carrying the sentence the site prints beside that code.
+group carrying the sentence the site prints beside that code. An event's rows and the disputed
+rows are answered a page at a time, and every result that lists rows states each event they
+name once, in `events`.
 """
 
 from __future__ import annotations
@@ -13,7 +15,18 @@ from typing import Final
 from pydantic import BaseModel, ConfigDict, Field
 
 from emendrix_mcp import DISCLAIMER
-from emendrix_mcp.tools import ChangeRow, Links, Window, reason_sentence, rows_of, window
+from emendrix_mcp.paging import Events, NextCursor, events_of, page_rows
+from emendrix_mcp.tools import (
+    ChangeRow,
+    EventRef,
+    Links,
+    Window,
+    event_key,
+    event_refs,
+    reason_sentence,
+    rows_of,
+    window,
+)
 from emendrix_record.models import EventRow
 from emendrix_record.payload import Corroboration
 from emendrix_record.reads import Unavailable
@@ -27,21 +40,15 @@ __all__ = [
     "EventDetail",
     "EventResult",
     "EventView",
-    "HistoryResult",
     "describe_act",
     "get_event",
     "list_disputed",
-    "provision_history",
 ]
 
 _FROZEN = ConfigDict(frozen=True)
 
 DISPUTED_LIMIT_MAX: Final = 2000
-
-_TOP_LEVEL: Final = (
-    "History is filed by top-level provision (`AR 5`, `AN I`), so a sub-provision or a "
-    "location the index does not name returns nothing here."
-)
+EVENT_LIMIT_MAX: Final = 500
 
 
 class EventView(BaseModel):
@@ -131,7 +138,7 @@ class EventDetail(BaseModel):
         "agreements, the disagreements and the units only one signal names; null when the "
         "payload records none or could not be read."
     )
-    rows: tuple[ChangeRow, ...] = Field(description="The event's index rows.")
+    rows: tuple[ChangeRow, ...] = Field(description="This page of its rows, in document order.")
 
 
 class EventResult(BaseModel):
@@ -142,33 +149,48 @@ class EventResult(BaseModel):
     disclaimer: str = Field(default=DISCLAIMER, description="Not legal advice.")
     unavailable: tuple[str, ...] = Field(description="What could not be read, in words.")
     event: EventDetail | None = Field(description="The event; null when it could not be read.")
+    events: Events
+    next_cursor: NextCursor
+    omitted: int = Field(default=0, ge=0, description="The event's rows after this page.")
 
 
-def get_event(record: Record, act: str, version: str) -> EventResult:
-    """The event of `act` that produced `version`, named by version or by entry key."""
+def _no_event(reason: str) -> EventResult:
+    return EventResult(unavailable=(reason,), event=None, events={}, next_cursor=None)
+
+
+def get_event(
+    record: Record, act: str, version: str, limit: int = 100, cursor: str | None = None
+) -> EventResult:
+    """The event of `act` that produced `version`, named by version or by entry key, paged."""
     index = record.act(act)
     if isinstance(index, Unavailable):
-        return EventResult(unavailable=(index.reason,), event=None)
+        return _no_event(index.reason)
     event = Record.event(index, version)
     if isinstance(event, Unavailable):
-        return EventResult(unavailable=(event.reason,), event=None)
+        return _no_event(event.reason)
     links = Links(record, index.corpus, index.key)
-    view = EventView.of(event, links)
-    rows = tuple(row for row in rows_of(index, links) if row.event.to_version == event.to_version)
-    read = record.payload(event.path, event.sha256)
-    if isinstance(read, Unavailable):
-        unread = EventDetail(
-            view=view, sha256=None, matches_index=None, corroboration=None, rows=rows
-        )
-        return EventResult(unavailable=(read.reason,), event=unread)
-    detail = EventDetail(
-        view=view,
-        sha256=read.sha256,
-        matches_index=read.matches_index,
-        corroboration=read.payload.corroboration,
-        rows=rows,
+    name = event_key(index.corpus, index.key, event.to_version)
+    paged = page_rows(
+        [row for row in rows_of(index, links) if row.event == name], limit, cursor, EVENT_LIMIT_MAX
     )
-    return EventResult(unavailable=(), event=detail)
+    if isinstance(paged, str):
+        return _no_event(paged)
+    read = record.payload(event.path, event.sha256)
+    stored = None if isinstance(read, Unavailable) else read
+    detail = EventDetail(
+        view=EventView.of(event, links),
+        sha256=None if stored is None else stored.sha256,
+        matches_index=None if stored is None else stored.matches_index,
+        corroboration=None if stored is None else stored.payload.corroboration,
+        rows=paged.rows,
+    )
+    return EventResult(
+        unavailable=(read.reason,) if isinstance(read, Unavailable) else (),
+        event=detail,
+        events=events_of(paged.rows, event_refs(index, links)),
+        next_cursor=paged.next_cursor,
+        omitted=paged.omitted,
+    )
 
 
 class DisputeGroup(BaseModel):
@@ -188,43 +210,56 @@ class DisputesResult(BaseModel):
 
     disclaimer: str = Field(default=DISCLAIMER, description="Not legal advice.")
     unavailable: tuple[str, ...] = Field(description="What could not be read, in words.")
-    groups: tuple[DisputeGroup, ...] = Field(description="One group per reason code, by code.")
-    omitted: int = Field(ge=0, description="Disputed rows left out because of `limit`.")
+    groups: tuple[DisputeGroup, ...] = Field(
+        description="This page's rows, one group per reason code, by code."
+    )
+    events: Events
+    next_cursor: NextCursor
+    omitted: int = Field(ge=0, description="Disputed rows after this page.")
+
+
+def _no_disputes(*reasons: str) -> DisputesResult:
+    return DisputesResult(unavailable=reasons, groups=(), events={}, next_cursor=None, omitted=0)
 
 
 def list_disputed(
-    record: Record, act: str | None = None, reason: str | None = None, limit: int = 200
+    record: Record,
+    act: str | None = None,
+    reason: str | None = None,
+    limit: int = 200,
+    cursor: str | None = None,
 ) -> DisputesResult:
     """Every disputed row, optionally of one act or one reason, grouped by `dispute_reason`."""
     if reason is not None and reason not in REASON_SENTENCES:
         codes = ", ".join(sorted(REASON_SENTENCES))
-        return DisputesResult(
-            unavailable=(f"no dispute_reason {reason!r} is published; the codes are {codes}",),
-            groups=(),
-            omitted=0,
-        )
+        return _no_disputes(f"no dispute_reason {reason!r} is published; the codes are {codes}")
     names: list[str]
     if act is not None:
         names = [act]
     else:
         root = record.root()
         if isinstance(root, Unavailable):
-            return DisputesResult(unavailable=(root.reason,), groups=(), omitted=0)
+            return _no_disputes(root.reason)
         names = [f"{row.corpus}/{row.key}" for row in root.acts]
     unavailable: list[str] = []
     disputed: list[ChangeRow] = []
+    refs: dict[str, EventRef] = {}
     for name in names:
         index = record.act(name)
         if isinstance(index, Unavailable):
             unavailable.append(index.reason)
             continue
+        links = Links(record, index.corpus, index.key)
+        refs.update(event_refs(index, links))
         disputed.extend(
             row
-            for row in rows_of(index, Links(record, index.corpus, index.key))
+            for row in rows_of(index, links)
             if row.row.disputed and (reason is None or row.row.dispute_reason == reason)
         )
-    size = min(max(limit, 1), DISPUTED_LIMIT_MAX)
-    kept = disputed[:size]
+    paged = page_rows(disputed, limit, cursor, DISPUTED_LIMIT_MAX)
+    if isinstance(paged, str):
+        return _no_disputes(*unavailable, paged)
+    kept = paged.rows
     codes_seen = sorted({row.row.dispute_reason for row in kept}, key=lambda code: code or "")
     groups = tuple(
         DisputeGroup(
@@ -235,52 +270,9 @@ def list_disputed(
         for code in codes_seen
     )
     return DisputesResult(
-        unavailable=tuple(unavailable), groups=groups, omitted=max(len(disputed) - size, 0)
-    )
-
-
-class HistoryResult(BaseModel):
-    """Every row of one provision, newest first, and the window they are complete for."""
-
-    model_config = _FROZEN
-
-    disclaimer: str = Field(default=DISCLAIMER, description="Not legal advice.")
-    unavailable: tuple[str, ...] = Field(description="What could not be read, in words.")
-    location: str = Field(description="The canonical top-level location asked for.")
-    window: Window | None = Field(description="What the record covers; null if unreadable.")
-    rows: tuple[ChangeRow, ...] = Field(description="The provision's rows, newest first.")
-    sentence: str = Field(description="What the rows, or their absence, mean, in words.")
-
-
-def _no_history(act: str, location: str, reason: str) -> HistoryResult:
-    return HistoryResult(
-        unavailable=(reason,),
-        location=location,
-        window=None,
-        rows=(),
-        sentence=f"Nothing could be read for {act!r}, so nothing is said about {location}.",
-    )
-
-
-def provision_history(record: Record, act: str, location: str) -> HistoryResult:
-    """Every recorded change to one top-level provision of one act, newest first."""
-    act_row = record.act_row(act)
-    if isinstance(act_row, Unavailable):
-        return _no_history(act, location, act_row.reason)
-    index = record.act(act)
-    if isinstance(index, Unavailable):
-        return _no_history(act, location, index.reason)
-    links = Links(record, index.corpus, index.key)
-    rows = tuple(row for row in rows_of(index, links) if row.location == location)
-    span = window(act_row, index)
-    name = f"{location} of {index.corpus}/{index.key}"
-    sentence = (
-        f"These are the recorded changes to {name}, newest first, complete for the window."
-        if rows
-        else f"No recorded change to {name} in the window: {span.sentence}"
-    )
-    if location not in index.provisions:
-        sentence += f" {_TOP_LEVEL}"
-    return HistoryResult(
-        unavailable=(), location=location, window=span, rows=rows, sentence=sentence
+        unavailable=tuple(unavailable),
+        groups=groups,
+        events=events_of(kept, refs),
+        next_cursor=paged.next_cursor,
+        omitted=paged.omitted,
     )

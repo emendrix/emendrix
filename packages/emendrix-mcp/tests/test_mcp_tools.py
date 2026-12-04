@@ -19,10 +19,10 @@ from pydantic import BaseModel
 
 from emendrix_mcp import DISCLAIMER
 from emendrix_mcp.resources import methodology
-from emendrix_mcp.tools import ChangeRow
+from emendrix_mcp.tools import ChangeRow, EventRef
 from emendrix_mcp.tools_acts import NOT_GIVEN, list_acts
-from emendrix_mcp.tools_event import describe_act, get_event, list_disputed, provision_history
-from emendrix_mcp.tools_read import changes_since, find_provisions
+from emendrix_mcp.tools_event import describe_act, get_event, list_disputed
+from emendrix_mcp.tools_read import changes_since, find_provisions, provision_history
 from emendrix_mcp.tools_text import (
     LEADING_MARKER,
     MAX_CHARS_LIMIT,
@@ -79,6 +79,18 @@ def _rows(result: BaseModel) -> list[ChangeRow]:
     return found
 
 
+def _events(result: BaseModel) -> dict[str, EventRef]:
+    """A result's `events` map, whichever result it is."""
+    events = vars(result)["events"]
+    assert isinstance(events, dict)
+    return events
+
+
+def _event(result: BaseModel, row: ChangeRow) -> EventRef:
+    """The event a row names, read out of its result's `events` map."""
+    return _events(result)[row.event]
+
+
 def _every_result(record: Record) -> list[BaseModel]:
     return [
         list_acts(record),
@@ -98,11 +110,12 @@ def _every_result(record: Record) -> list[BaseModel]:
 
 def test_changes_since_compares_the_basis_it_is_told(record: Record) -> None:
     updated = changes_since(record, date(2026, 8, 10), basis="updated_on")
-    assert {(row.key, row.event.to_version) for row in updated.rows} == {(HOUSE, "v3")}
+    assert {(row.key, _event(updated, row).to_version) for row in updated.rows} == {(HOUSE, "v3")}
+    assert list(updated.events) == [f"toy/{HOUSE}@v3"]
     detected = changes_since(record, date(2026, 8, 10), basis="detected_on")
-    assert detected.rows == ()
+    assert detected.rows == () and detected.events == {}
     detected = changes_since(record, date(2026, 8, 9), basis="detected_on")
-    assert {(row.key, row.event.to_version) for row in detected.rows} == {(HOUSE, "v3")}
+    assert {(row.key, _event(detected, row).to_version) for row in detected.rows} == {(HOUSE, "v3")}
     assert changes_since(record, EARLY, basis="in_force").rows == ()
 
 
@@ -114,7 +127,7 @@ def test_changes_since_in_force_reads_the_row_date(tmp_path: Path) -> None:
     index["provisions"]["AR 2"][1]["in_force"] = "2026-09-01"
     path.write_text(json.dumps(index), encoding="utf-8")
     result = changes_since(Record(copy, None), date(2026, 9, 1), basis="in_force")
-    assert [(row.key, row.location, row.event.to_version) for row in result.rows] == [
+    assert [(row.key, row.location, _event(result, row).to_version) for row in result.rows] == [
         (HOUSE, "AR 2", "v2")
     ]
     assert changes_since(Record(copy, None), date(2026, 9, 2), basis="in_force").rows == ()
@@ -129,11 +142,13 @@ def test_excluding_disputed_drops_exactly_the_disputed_rows(record: Record) -> N
 
 def test_limit_keeps_the_newest_rows_and_counts_the_rest(record: Record) -> None:
     every = changes_since(record, EARLY, limit=500)
-    assert len(every.rows) == 14 and every.omitted == 0
-    dates = [row.event.updated_on for row in every.rows]
+    assert len(every.rows) == 14 and every.omitted == 0 and every.next_cursor is None
+    dates = [_event(every, row).updated_on for row in every.rows]
     assert dates == sorted(dates, reverse=True)
     short = changes_since(record, EARLY, limit=3)
     assert short.rows == every.rows[:3] and short.omitted == 11
+    assert short.next_cursor is not None
+    assert set(short.events) == {row.event for row in short.rows}
 
 
 def test_an_act_the_record_does_not_hold_is_said_in_words(record: Record) -> None:
@@ -143,6 +158,32 @@ def test_an_act_the_record_does_not_hold_is_said_in_words(record: Record) -> Non
 
 
 # --- provision_history and find_provisions --------------------------------------------------
+
+
+def _numbered(tmp_path: Path) -> Record:
+    """The fixture with the house act's `AR 2` row of v3 filed again under `AR 10` and `AR 10a`."""
+    copy = tmp_path / "changelogs"
+    shutil.copytree(CHANGELOGS, copy)
+    path = copy / "toy" / HOUSE / "index.json"
+    index = _raw(path)
+    newest = index["provisions"]["AR 2"][0]
+    index["provisions"] = {"AR 10a": [newest], **index["provisions"], "AR 10": [newest]}
+    path.write_text(json.dumps(index), encoding="utf-8")
+    return Record(copy, CATALOGUE)
+
+
+ORDERED = ["AR 2", "AR 3", "AR 4", "AR 9", "AR 10", "AR 10a", "AN I"]
+
+
+def test_an_events_rows_are_in_document_order(tmp_path: Path) -> None:
+    result = get_event(_numbered(tmp_path), HOUSE, "v3")
+    assert result.event is not None
+    assert [row.location for row in result.event.rows] == ORDERED
+
+
+def test_find_provisions_lists_in_document_order(tmp_path: Path) -> None:
+    found = find_provisions(_numbered(tmp_path), HOUSE, "")
+    assert [match.location for match in found.provisions] == ORDERED
 
 
 def test_an_untouched_provision_has_no_rows_and_the_window_in_words(record: Record) -> None:
@@ -170,6 +211,7 @@ def test_find_provisions_matches_names_and_headings_only(record: Record) -> None
     assert by_heading.provisions[0].heading_version == "v3"
     by_code = find_provisions(record, HOUSE, "ar ")
     assert [match.location for match in by_code.provisions] == ["AR 2", "AR 3", "AR 4", "AR 9"]
+    assert set(by_code.events) == {match.newest.event for match in by_code.provisions}
     assert find_provisions(record, HOUSE, "recycling").provisions == ()
 
 
@@ -353,22 +395,24 @@ def test_list_disputed_groups_by_reason_with_the_published_sentence(record: Reco
 
 
 def test_permalinks_are_the_catalogue_values(record: Record) -> None:
-    rows = _rows(changes_since(record, EARLY, limit=500))
-    for row in rows:
+    result = changes_since(record, EARLY, limit=500)
+    for row in _rows(result):
         listing = _catalogue(row.key)
         assert row.provision_url == listing["provisions"][row.location]
-        assert row.event.url == listing["events"][row.event.to_version]
+        event = _event(result, row)
+        assert event.url == listing["events"][event.to_version]
     assert list_acts(record).acts[0].url == _catalogue(GARDEN)["url"]
 
 
 def test_without_a_catalogue_every_permalink_is_unavailable() -> None:
     blind = Record(CHANGELOGS, None)
-    rows = [row for result in _every_result(blind) for row in _rows(result)]
-    assert rows
-    for row in rows:
-        assert row.provision_url is None and row.event.url is None
+    pairs = [(result, row) for result in _every_result(blind) for row in _rows(result)]
+    assert pairs
+    for result, row in pairs:
+        event = _event(result, row)
+        assert row.provision_url is None and event.url is None
         assert row.provision_url_unavailable == PERMALINK_UNAVAILABLE
-        assert row.event.url_unavailable == PERMALINK_UNAVAILABLE
+        assert event.url_unavailable == PERMALINK_UNAVAILABLE
     act = list_acts(blind).acts[0]
     assert act.url is None and act.url_unavailable == PERMALINK_UNAVAILABLE
     assert act.label is None and act.recorded
@@ -385,7 +429,10 @@ def test_every_result_carries_the_disclaimer_and_stored_rows(record: Record) -> 
     }
     for result in _every_result(record):
         assert result.model_dump()["disclaimer"] == DISCLAIMER
-        for row in _rows(result):
+        rows = _rows(result)
+        if rows:
+            assert set(_events(result)) == {row.event for row in rows}
+        for row in rows:
             dumped = row.row.model_dump(mode="json")
             assert set(dumped["signals"]) == {
                 "structural_diff",

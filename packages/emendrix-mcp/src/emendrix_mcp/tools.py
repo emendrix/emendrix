@@ -1,24 +1,30 @@
-"""What every tool result shares: the sentences a caller is told, the row view, the links.
+"""What every tool shares: its title and hints, the sentences a caller is told once, the rows.
 
 A tool hands over what the loop decided, so the shapes here wrap stored values rather than
 restate them. An index row travels as the `ProvisionRow` the act index stores, whole, with its
-event's provenance, its page addresses and its reason's sentence beside it. Every address is a
-value read out of the catalogue; without one the field is null and a sentence says why.
+page address and its reason's sentence beside it; it names its event by key, and the result
+states each event's provenance once, in its `events` map. Every address is a value read out of
+the catalogue; without one the field is null and a sentence says why.
 
-The tools themselves are in `tools_read.py` (the acts, provisions by name, changes since a
-date), `tools_event.py` (one act, one provision's history, one event, the disputes) and
-`tools_text.py` (one change with its paged text), split by the question each answers.
+The tools themselves are in `tools_acts.py` (the acts), `tools_read.py` (provisions by name,
+one provision's history, changes since a date), `tools_event.py` (one act, one event, the
+disputes) and `tools_text.py` (one change with its paged text), split by the question each
+answers; `paging.py` cuts pages and builds the `events` map, `freshness.py` reads how far the
+poller had read.
 """
 
 from __future__ import annotations
 
+from collections.abc import Callable, Mapping
 from datetime import date
-from typing import Final
+from typing import Any, Final
 
+from mcp.server import MCPServer
+from mcp.types import ToolAnnotations
 from pydantic import BaseModel, ConfigDict, Field
 
-from emendrix_mcp import DISCLAIMER
 from emendrix_record.models import ActIndex, ActRow, CatalogueAct, EventRow, ProvisionRow
+from emendrix_record.ordering import location_key
 from emendrix_record.reads import Unavailable
 from emendrix_record.reasons import REASON_SENTENCES
 from emendrix_record.record import Record, entry_key
@@ -27,14 +33,20 @@ __all__ = [
     "APPLIES_FROM_SENTENCE",
     "DISPUTED_SENTENCE",
     "ONE_SIGNAL_SENTENCE",
+    "POINTER",
+    "READ_ONLY",
+    "TITLES",
     "WINDOW_SENTENCE",
     "ChangeRow",
     "EventRef",
     "Links",
     "Window",
     "describe",
+    "event_key",
+    "event_refs",
     "reason_sentence",
     "rows_of",
+    "tool",
     "window",
 ]
 
@@ -57,15 +69,39 @@ ONE_SIGNAL_SENTENCE: Final = (
     "Units named by only one signal are listed by name on their event "
     "(`metadata_only_units`, `instruction_only_units`), never as changes."
 )
-_COMMON: Final = " ".join(
-    (WINDOW_SENTENCE, DISPUTED_SENTENCE, APPLIES_FROM_SENTENCE, ONE_SIGNAL_SENTENCE, DISCLAIMER)
-)
+POINTER: Final = "What every answer's fields mean is in the server instructions."
 _NO_SENTENCE: Final = "no sentence is published for this dispute_reason code"
+
+READ_ONLY: Final = ToolAnnotations(
+    read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False
+)
+
+TITLES: Final[Mapping[str, str]] = {
+    "list_acts": "List watched acts",
+    "find_provisions": "Find touched provisions",
+    "changes_since": "Changes since a date",
+    "provision_history": "History of one provision",
+    "get_change": "One change, with its text",
+    "get_event": "One amendment event",
+    "list_disputed": "Changes where the sources differ",
+    "find_substance": "Look up a substance by CAS or EC number",
+    "search_provisions": "Search provision texts",
+    "search_changes": "Search change records",
+    "provision_text": "One provision's verbatim text",
+    "provision_twins": "Textually similar provision in a sister act",
+}
 
 
 def describe(purpose: str) -> str:
-    """A tool's description: what it does, then what every answer means."""
-    return f"{purpose} {_COMMON}"
+    """A tool's description: its own purpose, and where the shared meanings are said once."""
+    return f"{purpose} {POINTER}"
+
+
+def tool[F: Callable[..., Any]](server: MCPServer, name: str, purpose: str) -> Callable[[F], F]:
+    """Register a tool under its name, its title, its description and the read-only hints."""
+    return server.tool(
+        name=name, title=TITLES[name], description=describe(purpose), annotations=READ_ONLY
+    )
 
 
 def reason_sentence(reason: str | None) -> str | None:
@@ -137,8 +173,13 @@ class EventRef(BaseModel):
         )
 
 
+def event_key(corpus: str, key: str, to_version: str) -> str:
+    """The key a row names its event by, in a result's `events` map."""
+    return f"{corpus}/{key}@{to_version}"
+
+
 class ChangeRow(BaseModel):
-    """One index row, whole, with where it comes from and what its reason code means."""
+    """One index row, whole, with its event's key, its page and its reason code's sentence."""
 
     model_config = _FROZEN
 
@@ -152,7 +193,10 @@ class ChangeRow(BaseModel):
     reason_sentence: str | None = Field(
         description="What the row's `dispute_reason` means; null when the row is not disputed."
     )
-    event: EventRef = Field(description="The event the row belongs to, with its provenance.")
+    event: str = Field(
+        description="The key of the row's event in the result's `events` map: "
+        "`corpus/key@to_version`."
+    )
     provision_url: str | None = Field(description="The provision's page from the catalogue.")
     provision_url_unavailable: str | None = Field(description="Why `provision_url` is null.")
 
@@ -167,22 +211,32 @@ class ChangeRow(BaseModel):
             location=location,
             row=row,
             reason_sentence=reason_sentence(row.dispute_reason),
-            event=EventRef.of(event, links),
+            event=event_key(index.corpus, index.key, event.to_version),
             provision_url=url,
             provision_url_unavailable=why,
         )
 
 
+def event_refs(index: ActIndex, links: Links) -> dict[str, EventRef]:
+    """Every event of an act, by the key its rows name it by."""
+    return {
+        event_key(index.corpus, index.key, event.to_version): EventRef.of(event, links)
+        for event in index.events
+    }
+
+
 def rows_of(index: ActIndex, links: Links) -> list[ChangeRow]:
-    """Every row of an act, events newest first, then by location and occurrence."""
+    """Every row of an act, events newest first, then in document order and by occurrence."""
     rows: list[ChangeRow] = []
     for event in index.events:
-        for location, filed in index.provisions.items():
-            rows.extend(
-                ChangeRow.of(index, event, location, row, links)
-                for row in filed
-                if row.version == event.to_version
-            )
+        filed = [
+            (location, row)
+            for location, kept in index.provisions.items()
+            for row in kept
+            if row.version == event.to_version
+        ]
+        filed.sort(key=lambda pair: (location_key(pair[0]), pair[1].occurrence))
+        rows.extend(ChangeRow.of(index, event, location, row, links) for location, row in filed)
     return rows
 
 
