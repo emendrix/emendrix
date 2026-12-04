@@ -36,6 +36,7 @@ LAYOUT = (
     "/api/v1/<act_dir>/changes/<version>.json",
     "/api/v1/<act_dir>/register.json",
     "/api/v1/catalogue.json",
+    "/api/v1/amending.json",
     "/api/v1/schema/<name>.schema.json",
     "/api/v1/substances.json",
     "/api/v1/substances/<scheme>-<value>.json",

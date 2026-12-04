@@ -1,10 +1,11 @@
-"""The files a site build wrote beside the record: its catalogue and its substance files.
+"""The files a site build wrote beside the record: its catalogue, substance and amending files.
 
 `Record` reads both halves; this one holds the half that lives in the site's `api/v1/`
 directory rather than in the changelogs repository, because a server can run without it and
 every read here then says so. The catalogue is the one source of a page address. The substance
 files sit beside it: `substances.json`, the list of every number an entry prints, and
-`substances/<scheme>-<value>.json`, one number's entries and changes. A path under that
+`substances/<scheme>-<value>.json`, one number's entries and changes. So does `amending.json`,
+every amending act the record names with its number, label and page. A path under that
 directory is refused exactly as a path under the repository is.
 """
 
@@ -16,14 +17,18 @@ from typing import Final
 
 from pydantic import ValidationError
 
+from emendrix_record.amending import AmendingFile
 from emendrix_record.models import ActIndex, Catalogue, CatalogueAct, EventRow
 from emendrix_record.reads import PERMALINK_UNAVAILABLE, SubstanceRead, Unavailable
 from emendrix_record.substances import SubstanceFile, SubstanceIndex
 
-__all__ = ["SUBSTANCES_FILE", "SiteFiles", "entry_key", "inside", "sha256_of"]
+__all__ = ["AMENDING_FILE", "SUBSTANCES_FILE", "SiteFiles", "entry_key", "inside", "sha256_of"]
 
 SUBSTANCES_FILE: Final = "substances.json"
 """The site build's list of numbers, beside its catalogue."""
+
+AMENDING_FILE: Final = "amending.json"
+"""The site build's list of amending acts, beside its catalogue."""
 
 
 def sha256_of(raw: bytes) -> str:
@@ -57,7 +62,7 @@ def inside(root: Path, relative: str, where: str) -> Path | Unavailable:
 
 
 class SiteFiles:
-    """The site catalogue at `catalogue`, and the substance files in its directory."""
+    """The site catalogue at `catalogue`, and the substance and amending files beside it."""
 
     def __init__(self, catalogue: Path | None) -> None:
         self._catalogue = catalogue
@@ -115,13 +120,15 @@ class SiteFiles:
             )
         return url
 
-    # --- the substance files, beside the catalogue -----------------------------------------
+    # --- the files beside the catalogue -----------------------------------------------------
 
-    def _site_bytes(self, relative: str) -> bytes | Unavailable:
+    def _site_bytes(
+        self, relative: str, what: str = "the substance files are"
+    ) -> bytes | Unavailable:
         if self._catalogue is None:
             return Unavailable(
-                reason="the substance files are unavailable: this server was given no site "
-                "catalogue, and they are read beside it"
+                reason=f"{what} unavailable: this server was given no site catalogue, and "
+                "they are read beside it"
             )
         path = inside(self._catalogue.parent, relative, "the site catalogue's directory")
         if isinstance(path, Unavailable):
@@ -152,3 +159,18 @@ class SiteFiles:
         except ValidationError:
             return Unavailable(reason=f"{relative} is not a substance file this server can read")
         return SubstanceRead(path=relative, sha256=sha256_of(raw), document=document)
+
+    def amending(self) -> AmendingFile | Unavailable:
+        """Every amending act the record names, with its number, label and page, read now."""
+        what = "the amending-act names are"
+        raw = self._site_bytes(AMENDING_FILE, what)
+        if isinstance(raw, Unavailable):
+            if raw.reason.startswith(what):
+                return raw
+            return Unavailable(reason=f"{what} unavailable: {raw.reason}")
+        try:
+            return AmendingFile.model_validate_json(raw)
+        except ValidationError:
+            return Unavailable(
+                reason=f"{what} unavailable: {AMENDING_FILE} is not a list this server can read"
+            )

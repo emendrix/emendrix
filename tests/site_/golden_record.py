@@ -1445,4 +1445,15 @@ section and two more lines under `## Optional`; `sitemap.xml` lists `privacy/` a
 `connect/`, undated. **No `id=` is new or gone**, no other `<title>` or description moved, the
 stylesheet and the script did not move, `_LARGEST_PAGE` moved by the footer's 88 bytes, and no
 measured figure moved.
+
+Read again on 2026-12-04, when the site build began writing `api/v1/amending.json`, every
+amending act a committed change names with its official number, title, label, EUR-Lex link, page
+and the watched acts it changed, beside the catalogue. Two files are new, `api/v1/amending.json`
+(1 058 bytes, one row: `32020R0561`, `Regulation (EU) 2020/561`, its recorded title, no label,
+its page and `eu/32017R0745`) and `api/v1/schema/amending.schema.json` (3 000 bytes, the bytes
+committed under `docs/schema/`). One page moved: the API page, by 407 bytes, its layout table
+gaining the `/api/v1/amending.json` row after the catalogue's, linked under the site URL, and its
+schemas sentence an `amending` link between `catalogue` and `substance`. **No `id=` is new or
+gone**, no `<title>` or description moved, the tree holds 97 HTML files as before, the
+stylesheet and the script did not move, `_LARGEST_PAGE` did not, and no measured figure moved.
 """

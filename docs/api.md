@@ -35,7 +35,8 @@ in the event's payload, which the act index names by `path`.
 | `/api/v1/<act_dir>/changes/<version>.json` | one event's payload, with the verbatim texts and the explanations | the record, served as committed |
 | `/api/v1/<act_dir>/register.json` | for an act whose tables are read as entries, every entry of the newest version the record holds, cells verbatim | the record, as committed, where the deployment routes it |
 | `/api/v1/catalogue.json` | what the record cannot know: watchlist labels, aliases, sectors, page and feed addresses, and what the poller is waiting for | the site build |
-| `/api/v1/schema/<name>.schema.json` | the JSON Schema of each document: `index`, `act-index`, `entry`, `change`, `catalogue`, `substance` | the site build |
+| `/api/v1/amending.json` | every amending act a committed change names, with its official number, title, watchlist label, EUR-Lex link, page and the watched acts it changed | the site build |
+| `/api/v1/schema/<name>.schema.json` | the JSON Schema of each document: `index`, `act-index`, `entry`, `change`, `catalogue`, `amending`, `substance` | the site build |
 | `/api/v1/substances.json` | every CAS and EC number an entry in the record prints, with its page and its file, and every Index No that lands on one | the site build |
 | `/api/v1/substances/<scheme>-<value>.json` | one CAS or EC number's page as data: the entries that print it now and every recorded change to them | the site build |
 | `/api/v1/twins/<pair>.json` | one committed twin map: which provisions of two watched acts are textually similar, with the differing passages | the record's `twins/<pair>.json`, copied unaltered by the site build |
@@ -150,6 +151,22 @@ Together they tell a quiet act from one that is waiting: an act with no new even
 `waiting` was read through `checked_through` and nothing was announced for it. `1.1` is additive:
 a reader of `1.0` that ignores unknown keys reads it unchanged, and a `1.0` file has neither
 field.
+
+## Amending acts
+
+`amending.json` is written by the site build, not by the record, and names the instruments the
+record stores only as keys: a change's `amending_acts` holds `32026R1744`, and this file says it is
+`Regulation (EU) 2026/1744`, labelled `Digital Omnibus on AI`. It carries `amending_schema` (`1.0`,
+schema `amending.schema.json`), the disclaimer, a provenance sentence, and `acts`, one row per
+amending act any committed change names, sorted by key. Each row has `key`, `number` (the
+official number rendered from the key), `title` (the official title a committed document
+recorded, verbatim), `label` (the watchlist's short name), `eurlex_url`, `url` (the instrument's
+page on the site) and `amends` (`corpus/key` of every watched act a committed change attributes
+to it, sorted). Every name is `''` where it is unknown, and an act with none is shown as its key.
+An act named only by a corroboration claim, or only by an event of an act nobody watches, has no
+page: its `url` is `''` and its `amends` is empty. The file carries names, numbers, titles of
+instruments and addresses, never provision text, and `amends` lists only watched acts, so it says
+nothing about what an instrument did outside them.
 
 ## Substances
 
@@ -278,8 +295,8 @@ and reads the same files any consumer reads.
 ## Serving it yourself
 
 The reference deployment in [`../deploy/`](../deploy/) serves the API from two places and copies
-neither. `emendrix site build` writes `/api/`, `catalogue.json`, `substances.json`, the files
-under `substances/` and the schemas into the site tree.
+neither. `emendrix site build` writes `/api/`, `catalogue.json`, `amending.json`,
+`substances.json`, the files under `substances/` and the schemas into the site tree.
 The root index, the act indexes and the payloads are served by nginx straight from the changelogs
 volume, mounted read-only into the web container, through one `location` in
 [`../deploy/default.conf`](../deploy/default.conf) whose pattern admits those three kinds of file

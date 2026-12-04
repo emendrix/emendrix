@@ -38,6 +38,7 @@ feeds/acts/<celex>/<prov>.xml       one touched provision's changes, newest firs
 feeds/acts/<celex>/provisions.opml  every provision feed of one act, for a feed reader's import
 api/                  the JSON API: three ways in, its layout, its fields, the MCP server, and a CI example
 api/v1/catalogue.json every watched act's names, and the address of each of its pages and its feed
+api/v1/amending.json  every amending act a committed change names: its number, title, label, page and the acts it changed
 api/v1/schema/        the JSON Schema of each document the API serves, one file each
 api/v1/substances.json  every CAS and EC number with a page, and every Index No landing on one
 api/v1/substances/<scheme>-<value>.json  one number's entries and changes as data
@@ -997,9 +998,17 @@ page and feed, its EUR-Lex link, one provision page per location a committed cha
 event page per committed entry. Every address is minted by the function the builder writes that
 page under: absolute with `--site-url`, and root-relative without one, when the feed is null
 because no feed is written. It carries the disclaimer and says it is derived and not part of the
-record. `api/v1/schema/` holds the JSON Schema of the index, the act index, the entry, the change
-and the catalogue, the same bytes as [`./schema/`](./schema/), since each carries a relative
-`$id`.
+record. `api/v1/schema/` holds the JSON Schema of the index, the act index, the entry, the change,
+the catalogue, the amending list and the substance file, the same bytes as
+[`./schema/`](./schema/), since each carries a relative `$id`.
+
+`api/v1/amending.json` names every amending act a committed change names, sorted by key, as the
+site's pages name it: the official number rendered at the CLI boundary, the official title a
+committed document recorded, the watchlist's label and the EUR-Lex link, each `''` where unknown,
+with the address of its page and the watched acts its events belong to. An act that has no page,
+because no change of a watched act names it, keeps its row with an empty `url` and `amends`. It
+is where a reader beside the pipeline gets an instrument's name, since the record stores only
+its key.
 
 The site never writes `api/v1/index.json` or anything under `api/v1/<corpus>/`. Those are the
 changelogs repository's own files, which the reference deployment serves from its volume as

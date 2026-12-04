@@ -63,6 +63,11 @@ _LAYOUT: Final = (
     ("v1/<act_dir>/index.json", "one act's versions, and every change per provision", "the record"),
     ("v1/<act_dir>/changes/<version>.json", "one version's payload, with the texts", "the record"),
     ("v1/catalogue.json", "labels, aliases, sectors, page and feed addresses", "the site build"),
+    (
+        "v1/amending.json",
+        "every amending act the record names, with its number, label and page",
+        "the site build",
+    ),
     ("v1/schema/<name>.schema.json", "the JSON Schema of each document", "the site build"),
     ("v1/substances.json", "every CAS and EC number an entry prints", "the site build"),
     ("v1/substances/<scheme>-<value>.json", "one number's entries and changes", "the site build"),
@@ -116,7 +121,7 @@ def _layout(site: SiteInputs) -> Html:
 def _schemas(site: SiteInputs) -> Html:
     """One link per published schema, each a file this build writes beside the page."""
     links = []
-    for name in (*sorted(SCHEMAS), "catalogue", "substance"):
+    for name in (*sorted(SCHEMAS), "catalogue", "amending", "substance"):
         path = f"{API_ROOT}schema/{name}.schema.json"
         href = canonical_url(site.site_url, path) if site.site_url else up(_DEPTH) + path
         links.append(f'<a href="{escape(href)}"><code>{escape(name)}</code></a>')

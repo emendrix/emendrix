@@ -1,0 +1,18 @@
+{
+  "amending_schema": "1.0",
+  "disclaimer": "Not legal advice: this output is machine-computed from published texts, carries no lawyer's review, and is engineering assistance only.",
+  "provenance": "Derived by the site build from the watchlist and the committed changelogs; not part of the record. A name is the watchlist's label, a number rendered from the identifier or a title a committed document recorded; an amending act with none of these is shown as its key.",
+  "acts": [
+    {
+      "key": "32020R0561",
+      "number": "Regulation (EU) 2020/561",
+      "title": "Regulation (EU) 2020/561 of the European Parliament and of the Council of 23 April 2020 amending Regulation (EU) 2017/745 on medical devices, as regards the dates of application of certain of its provisions (Text with EEA relevance)",
+      "label": "",
+      "eurlex_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32020R0561",
+      "url": "https://example.invalid/site/amendments/32020R0561/",
+      "amends": [
+        "eu/32017R0745"
+      ]
+    }
+  ]
+}

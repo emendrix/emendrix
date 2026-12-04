@@ -2,13 +2,14 @@
 
 Every reader beside the pipeline (the MCP server among them) reads through that member, which
 cannot import `emendrix`, so it carries its own models of the index, the catalogue, the
-substance files and one payload, its own copy of the disclaimer, of the dispute-reason
-sentences, of the anchor rule, of the site's location labels with the alinea sets they read
-and the `labels/` file that carries them, and of the check-digit rules a typed number is read
-by. This module and `test_record_fixture.py` are the only places that import both, and this
-one holds every copy to its original, and the tools `docs/api.md` and the `/api/` page list to
-the ones the MCP server registers. The MCP server's mirrors of the search service's answers are
-held to the service's models here too, since the two members cannot import each other.
+substance files, the list of amending acts and one payload, its own copy of the disclaimer, of
+the dispute-reason sentences, of the anchor rule, of the site's location labels with the alinea
+sets they read and the `labels/` file that carries them, and of the check-digit rules a typed
+number is read by. This module and `test_record_fixture.py` are the only places that import
+both, and this one holds every copy to its original, and the tools `docs/api.md` and the `/api/`
+page list to the ones the MCP server registers. The MCP server's mirrors of the search
+service's answers are held to the service's models here too, since the two members cannot
+import each other.
 
 The models are compared through their JSON Schemas, walked recursively: `emendrix`'s in
 serialisation mode, which is what it writes, against the member's in validation mode, which is
@@ -46,7 +47,8 @@ from emendrix.graph.report import EmittedChange
 from emendrix.output import ChangelogEntry, Register, register_for, render_register
 from emendrix.output import index_model as written
 from emendrix.session import adapter_for
-from emendrix.site_ import api_files, substance_api
+from emendrix.site_ import amending_api, api_files, substance_api
+from emendrix.site_.amending import AmendingAct
 from emendrix.site_.dispute import REASON_SENTENCES
 from emendrix.site_.pages.api_prose import MCP
 from emendrix.site_.urls import change_anchor, entry_anchors
@@ -56,6 +58,7 @@ from emendrix_mcp import search_models as mcp_search
 from emendrix_mcp import tools_text
 from emendrix_mcp.server import build_server
 from emendrix_record import alineas, links, locations
+from emendrix_record import amending as amending_models
 from emendrix_record import models as read
 from emendrix_record import payload as payload_models
 from emendrix_record import substances as substance_models
@@ -70,6 +73,7 @@ from eu_pins import OBSERVED_ON
 REPO = Path(__file__).resolve().parents[2]
 FIXTURES = REPO / "packages" / "emendrix-record" / "tests" / "fixtures"
 SUBSTANCE_FILES = FIXTURES.parent / "substances"
+GOLDEN_AMENDING = REPO / "tests" / "site_" / "golden" / "api" / "v1" / "amending.json"
 TABLES = REPO / "tests" / "fixtures" / "eu" / "tables"
 BRANCHES = TABLES.parent
 
@@ -82,6 +86,7 @@ WHOLE: tuple[tuple[type[BaseModel], type[BaseModel]], ...] = (
     (read.Register, Register),
     (substance_models.SubstanceIndex, substance_api.SubstanceIndex),
     (substance_models.SubstanceFile, substance_api.SubstanceFile),
+    (amending_models.AmendingFile, amending_api.AmendingFile),
 )
 """Documents the member reads whole: it must accept every field the writer emits."""
 
@@ -288,6 +293,37 @@ def test_the_members_substance_files_are_what_the_writer_emits() -> None:
         raw = path.read_text(encoding="utf-8")
         assert writer.model_validate_json(raw).model_dump_json(indent=2) + "\n" == raw, path
         assert member.model_validate_json(raw).model_dump(mode="json") == json.loads(raw), path
+
+
+def test_the_members_amending_file_is_what_the_writer_emits() -> None:
+    """The list of amending acts the site build wrote into the golden tree, and one naming an
+    act in each state a name can be in, are documents the writer's model writes back byte for
+    byte and the member's model reads whole, its `short` agreeing with the site's."""
+    rows = (
+        amending_api.AmendingRow(
+            key="toy-a", number="Rule 1", title="T", label="L", eurlex_url="", url="u", amends=()
+        ),
+        amending_api.AmendingRow(
+            key="toy-b", number="Rule 2", title="", label="", eurlex_url="", url="", amends=()
+        ),
+        amending_api.AmendingRow(
+            key="toy-c", number="", title="", label="", eurlex_url="", url="", amends=()
+        ),
+    )
+    invented = amending_api.AmendingFile(acts=rows).model_dump_json(indent=2) + "\n"
+    golden = GOLDEN_AMENDING.read_text(encoding="utf-8")
+    assert json.loads(golden)["acts"], "the golden tree names no amending act"
+    for raw in (golden, invented):
+        written = amending_api.AmendingFile.model_validate_json(raw)
+        assert written.model_dump_json(indent=2) + "\n" == raw
+        member = amending_models.AmendingFile.model_validate_json(raw)
+        assert member.model_dump(mode="json") == json.loads(raw)
+    member = amending_models.AmendingFile.model_validate_json(invented)
+    assert [act.short for act in member.acts] == ["L", "Rule 2", "toy-c"]
+    assert [act.short for act in member.acts] == [
+        AmendingAct(**row.model_dump(include={"key", "number", "title", "label"})).short
+        for row in rows
+    ]
 
 
 PRINTED = (

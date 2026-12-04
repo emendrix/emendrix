@@ -42,6 +42,7 @@ twins/<pair>/index.html         one pair of acts: every pair of units, and the u
 twins/<pair>/<prov>/index.html  one pair of units differing beyond numbering: where they differ
 api/index.html                  the JSON API: its layout, its fields, and an example for CI
 api/v1/catalogue.json           every watched act's names and the addresses of its pages
+api/v1/amending.json            every amending act the record names, with its number and page
 api/v1/schema/<name>.schema.json  the JSON Schema of each document the API serves
 api/v1/substances.json          every number with a page, and every Index No landing on one
 api/v1/substances/<scheme>-<value>.json  one number's page as data
@@ -92,6 +93,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from emendrix.site_.amending import resolve
+from emendrix.site_.amending_api import amending_files
 from emendrix.site_.api_files import api_files
 from emendrix.site_.assets import font_files, icon_svg, og_png, search_js
 from emendrix.site_.comparisons import NO_COMPARISONS, Comparisons
@@ -242,6 +244,7 @@ def _files(site: SiteInputs, home_limit: int, comparisons: Comparisons) -> dict[
         "terms/index.html": render_terms(site),
     }
     files.update(api_files(site))
+    files.update(amending_files(site))
     files.update(substance_pages(site))
     files.update(twin_pages(site))
     for name, content in font_files():

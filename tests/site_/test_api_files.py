@@ -22,6 +22,7 @@ from emendrix import DISCLAIMER
 from emendrix.cli import app
 from emendrix.output import ChangelogEntry
 from emendrix.output.schemas import SUFFIX, schema_document, schema_documents
+from emendrix.site_.amending_api import AmendingFile
 from emendrix.site_.api_files import CATALOGUE, PROVENANCE, Catalogue
 from emendrix.site_.build import write_site
 from emendrix.site_.substance_api import (
@@ -114,7 +115,12 @@ def test_the_api_files_are_byte_identical_across_two_builds(
 
 def test_every_schema_the_site_writes_is_the_committed_file(site: Path) -> None:
     written = sorted((site / "api" / "v1" / "schema").iterdir())
-    expected = {*schema_documents(), f"catalogue{SUFFIX}", f"substance{SUFFIX}"}
+    expected = {
+        *schema_documents(),
+        f"catalogue{SUFFIX}",
+        f"amending{SUFFIX}",
+        f"substance{SUFFIX}",
+    }
     assert {path.name for path in written} == expected
     for path in written:
         assert path.read_bytes() == (SCHEMA_DIR / path.name).read_bytes(), path.name
@@ -132,13 +138,13 @@ def test_the_site_writes_nothing_of_the_record(site: Path) -> None:
     """The record is served from the changelogs volume; a copy here would shadow it or go stale.
 
     The substance files are derived, like the catalogue: their list, and one file per number
-    under `substances/`, which no path of the record uses."""
+    under `substances/`, which no path of the record uses. So is the list of amending acts."""
     under = sorted(
         path.relative_to(site / "api" / "v1").as_posix()
         for path in (site / "api" / "v1").rglob("*")
     )
     assert not (site / "api" / "v1" / "index.json").exists()
-    derived = ("catalogue.json", "substances.json")
+    derived = ("catalogue.json", "amending.json", "substances.json")
     assert all(name in derived or name.startswith(("schema", "substances/")) for name in under), (
         under
     )
@@ -289,6 +295,22 @@ def test_the_committed_substance_schema_is_what_the_model_generates() -> None:
     assert committed == schema_document("substance", SubstanceFile), (
         f"docs/schema/substance{SUFFIX} differs from the model; if the change is intended, run "
         f"`{_REGENERATE_SUBSTANCE}` from the repository root and read the diff"
+    )
+
+
+_REGENERATE_AMENDING = (
+    "uv run python -c 'from pathlib import Path; from emendrix.site_.amending_api import "
+    "AmendingFile; from emendrix.output.schemas import schema_document; "
+    'Path("docs/schema/amending.schema.json").write_text('
+    'schema_document("amending", AmendingFile), encoding="utf-8")\''
+)
+
+
+def test_the_committed_amending_schema_is_what_the_model_generates() -> None:
+    committed = (SCHEMA_DIR / f"amending{SUFFIX}").read_text(encoding="utf-8")
+    assert committed == schema_document("amending", AmendingFile), (
+        f"docs/schema/amending{SUFFIX} differs from the model; if the change is intended, run "
+        f"`{_REGENERATE_AMENDING}` from the repository root and read the diff"
     )
 
 
