@@ -64,6 +64,8 @@ are marked; they are the ones that rot.
 |---|---|---|
 | the tool and resource registrations, and `TOOLS` | `packages/emendrix-mcp/src/emendrix_mcp/server.py`, `packages/emendrix-mcp/src/emendrix_mcp/tools_search.py`, `packages/emendrix-mcp/src/emendrix_mcp/tools_digest.py`, `packages/emendrix-mcp/src/emendrix_mcp/tools_resolve.py`, `packages/emendrix-mcp/src/emendrix_mcp/tools_amending.py`, `packages/emendrix-mcp/src/emendrix_mcp/tools_dates.py`, `packages/emendrix-mcp/src/emendrix_mcp/resources.py` | `packages/emendrix-mcp/tests/test_mcp_server.py`, `packages/emendrix-mcp/tests/test_mcp_http.py`, `packages/emendrix-mcp/tests/test_mcp_search.py`, `packages/emendrix-mcp/tests/test_mcp_digest.py`, `packages/emendrix-mcp/tests/test_mcp_resolve.py`, `packages/emendrix-mcp/tests/test_mcp_amending.py`, `packages/emendrix-mcp/tests/test_mcp_dates.py` |
 | the search tools' call to the search service, and the mirrors of its answers | `packages/emendrix-mcp/src/emendrix_mcp/search_client.py` (the one module that connects out, to the address in `EMENDRIX_MCP_SEARCH_URL`), `packages/emendrix-mcp/src/emendrix_mcp/search_models.py` | `packages/emendrix-mcp/tests/test_mcp_architecture.py`, `packages/emendrix-mcp/tests/test_mcp_search.py`, `tests/output/test_record_contract.py` |
+| the three prompts, `what_changed`, `dependency_check` and `omnibus_overview`, and the tools their scripts name | `packages/emendrix-mcp/src/emendrix_mcp/prompts.py` (by hand) | `packages/emendrix-mcp/tests/test_mcp_prompts.py` |
+| the Claude Code plugin: its manifest, the endpoint it adds, the skill and the tools the skill names, and the marketplace that lists it | `plugins/emendrix/.claude-plugin/plugin.json`, `plugins/emendrix/.mcp.json`, `plugins/emendrix/skills/emendrix-regulatory-changes/SKILL.md`, `plugins/emendrix/README.md`, `.claude-plugin/marketplace.json` (all by hand) | `tests/output/test_discovery_surfaces.py` |
 | the server's `INSTRUCTIONS`, read by a calling model on `initialize` | `packages/emendrix-mcp/src/emendrix_mcp/server.py` (by hand) | `packages/emendrix-mcp/tests/test_mcp_server.py` |
 | the server card at `/mcp/server-card` | `packages/emendrix-mcp/src/emendrix_mcp/card.py` (generated per request) | `packages/emendrix-mcp/tests/test_mcp_card.py`, `tests/output/test_discovery_surfaces.py` |
 | the `405` pointer on `GET /mcp` | `packages/emendrix-mcp/src/emendrix_mcp/app.py` | `packages/emendrix-mcp/tests/test_mcp_http.py` |
@@ -97,6 +99,9 @@ the table in `docs/api.md` and the tool sentence in `api_prose.py`.
   to "four resources" is split on by tests (`tests/output/test_record_contract.py`,
   `tests/site_/test_llms.py`), so keep both phrases and fix the counts in words in all three;
 - `INSTRUCTIONS` in `server.py`, if it names the tool;
+- the scripts in `prompts.py` and the skill in
+  `plugins/emendrix/skills/emendrix-regulatory-changes/SKILL.md`, if they name the tool; both are
+  held by tests to name only registered tools;
 - the member's README, if it names the tool;
 - for a tool that asks the search service: its route in `search_client.py`, which is the only
   module the architecture test lets import an HTTP client, a mirror in `search_models.py` of the
@@ -121,8 +126,8 @@ copy of it; `CARD_PATH` and the `mcp` address in `src/emendrix/site_/wellknown.p
 `_mcp` builds in `src/emendrix/site_/llms.py` and the one the `/api/` page fills `CLIENTS` with;
 `/connect/` builds every install value from the same `canonical_url(site_url, "mcp")`, so it
 moves with them, but its Cursor link and its JSON are worth reading again;
-the `/mcp` and `/mcp/server-card` the `MCP` prose names; `server.json`'s remote URL; and every
-address in [`./api.md`](./api.md).
+the `/mcp` and `/mcp/server-card` the `MCP` prose names; `server.json`'s remote URL; the `url` in
+`plugins/emendrix/.mcp.json`; and every address in [`./api.md`](./api.md).
 
 **Releasing a new version.** `__version__` in `packages/emendrix-mcp/src/emendrix_mcp/__init__.py`,
 `version` in `packages/emendrix-mcp/pyproject.toml` and `version` in
@@ -133,7 +138,8 @@ are read by any of their names, and a client address has a budget of 120 request
 its result shapes are not those of `0.3.0`. The registry entry for it follows only once an image
 built from that source serves the card with `0.4.0`, and is published by the operator. The
 registry description, `server.json`'s `description`, equals the card's `DESCRIPTION` in
-`card.py` and is at most 100 characters.
+`card.py` and is at most 100 characters. The plugin's `plugin.json` states no version on purpose,
+so an install follows the repository and nothing there moves with a release.
 Then publish the registry entry again, which is a
 person's step, described next. A published version number is never reused, so publish only after
 the new image serves the card with the same version.

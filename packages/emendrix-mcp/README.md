@@ -94,6 +94,22 @@ web server all state some of the same facts, and
 it, which test holds it and what to amend for each kind of change. Read it before adding or
 renaming a tool.
 
+## Prompts and the plugin
+
+`prompts.py` registers three prompts, `what_changed` (`citation`, optional `since`),
+`dependency_check` (`items`, one per line, and `since`) and `omnibus_overview`
+(`amending_act`). Each answers `prompts/get` with one user message: a numbered script naming the
+tools to call in order, telling the client's model to relay stored facts with their page URLs,
+to repeat `certainty_say`, never to read `no_change_recorded` as unchanged in law and never to
+say what a change means for anyone, and ending with the disclaimer. They are static text; the
+server calls no model for them, and `usage.py` does not count them as tool calls.
+`tests/test_mcp_prompts.py` holds every script to name only registered tools and none of the
+words that would make a stored date a claim about what is owed.
+
+The same procedures ship as a skill in the Claude Code plugin under
+[`../../plugins/emendrix/`](../../plugins/emendrix/README.md), which also adds the hosted endpoint;
+`tests/output/test_discovery_surfaces.py` holds its endpoint and tool names to this package's.
+
 ## Where it answers
 
 At `<site URL>/mcp`: MCP over streamable HTTP, stateless, one JSON response per request, with no
@@ -202,7 +218,8 @@ runs it behind the site's nginx, with both volumes read-only.
 | `emendrix_mcp/search_client.py` | `SearchClient`, the one outbound connection, to the search service |
 | `emendrix_mcp/search_models.py` | the search service's answers, mirrored field for field |
 | `emendrix_mcp/resources.py` | the four resources |
-| `emendrix_mcp/server.py` | `build_server(record, search=..., twins=...)`: the sixteen tools and four resources, no transport |
+| `emendrix_mcp/prompts.py` | the three prompts and `register_prompts`, which registers them |
+| `emendrix_mcp/server.py` | `build_server(record, search=..., twins=...)`: the sixteen tools, four resources and three prompts, no transport |
 | `emendrix_mcp/settings.py` | `Settings`, and the fixed path `/mcp` |
 | `emendrix_mcp/app.py` | `create_app` and `serve`: the HTTP app, its Host and Origin check, `/healthz`, the budget and the counting wired in front of the SDK |
 | `emendrix_mcp/limits.py` | the request budget: `SlidingWindow`, the client address, the `429` refusal |

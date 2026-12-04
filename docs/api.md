@@ -559,6 +559,27 @@ Four resources, each the JSON of the tool result that answers the same question:
 `emendrix://acts` (`list_acts` with `detail` on), `emendrix://acts/{act}`,
 `emendrix://changes/{act}/{version}/{location}` and `emendrix://methodology`.
 
+**Prompts.** Three prompts are listed by `prompts/list`, and clients that show prompts offer
+them as slash commands. `prompts/get` returns one user message, a short numbered script with the
+arguments filled in, naming the tools to call in order and how to relay what they return; the
+server makes no model call, and the client's model does the calling and the phrasing.
+`what_changed` takes `citation` (required) and `since` (an optional date) and calls
+`resolve_citation`, `provision_history`, then `get_change` for each row. `dependency_check` takes
+`items` (required, one provision or act per line) and `since` (a required date), calls
+`changes_to` once and keeps the `watermark`. `omnibus_overview` takes `amending_act` (required:
+its key, number or label) and calls `amending_act`, grouped by amended act, with every disputed
+row. Each script tells the model to relay stored facts with their page URLs, to repeat a row's
+`certainty_say` when it is not `agreed`, to say `no_change_recorded` as no recorded change in the
+record's window, and never to say what a change means for anyone; each ends with the disclaimer
+and "Say the provenance you relied on." An unknown prompt or a missing argument is answered with
+a JSON-RPC error.
+
+**The Claude Code plugin.** The repository is also a Claude Code plugin marketplace:
+`/plugin marketplace add emendrix/emendrix`, then `/plugin install emendrix@emendrix`, adds this
+server and one skill, `emendrix-regulatory-changes`, which gives the same call order for clients
+without prompts, how to relay certainty and dates, and how to cite the record. It lives in
+[`../plugins/emendrix/`](../plugins/emendrix/README.md).
+
 The first three search tools ask the search service and hand its answer over as it came. On a
 server not configured with one, or when it does not answer, each returns `unavailable` with the
 reason and the disclaimer, never an error. `provision_twins` reads the twin maps of the

@@ -28,10 +28,11 @@ from emendrix.site_.inputs import SiteInputs
 from emendrix.site_.llms import llms_txt
 from emendrix.site_.pages.api_prose import CLIENTS, MCP
 from emendrix.site_.pages.connect import render_connect
-from emendrix_mcp import __version__
+from emendrix_mcp import DISCLAIMER, __version__
 from emendrix_mcp.card import CARD_PATH, MEDIA_TYPE, build_card, endpoint, registry_name
+from emendrix_mcp.prompts import PROMPTS
 from emendrix_mcp.resolving import FORMS
-from emendrix_mcp.server import BUDGET_SENTENCE
+from emendrix_mcp.server import BUDGET_SENTENCE, TOOLS
 from eu_pins import OBSERVED_ON
 
 REPO = Path(__file__).resolve().parents[2]
@@ -162,3 +163,171 @@ def test_the_discovery_document_is_written_by_the_repository_rules() -> None:
     text = DISCOVERY.read_text(encoding="utf-8")
     assert chr(0x2014) not in text
     assert not re.search(r"\btemp[/]|\bplans?\b|\bstep \d", text, re.IGNORECASE)
+
+
+PLUGIN = REPO / "plugins" / "emendrix"
+SKILL = PLUGIN / "skills" / "emendrix-regulatory-changes" / "SKILL.md"
+MANIFESTS = ".claude-plugin"
+"""The directory Claude Code reads a plugin's and a marketplace's manifest from."""
+MANIFEST = PLUGIN / MANIFESTS / "plugin.json"
+MARKETPLACE = REPO / MANIFESTS / "marketplace.json"
+
+# Copied from `tests/site_/test_dates_page.py` `BANNED`, with the words that would tell a reader
+# what they owe; the plugin is text someone else's model reads and repeats.
+PLUGIN_BANNED = (
+    "deadline",
+    "obligation",
+    "duty",
+    "requirement",
+    "comes into effect",
+    "takes effect",
+    "enters into application",
+    "becomes applicable",
+    "compliance date",
+    "calendar",
+    "schedule",
+    "milestone",
+    "due",
+    "starts",
+    "begins to apply",
+    "you must",
+    "applies to you",
+    "compliant",
+    "moved",
+    "postponed",
+)
+
+SKILL_FIELDS = frozenset(
+    {
+        "act",
+        "acts",
+        "added_to_text",
+        "agreed",
+        "amending_act",
+        "applies_from",
+        "candidates",
+        "certainty",
+        "certainty_say",
+        "cursor",
+        "dates_added",
+        "dates_removed",
+        "disputed",
+        "emendrix",
+        "exact",
+        "from_date",
+        "in_force_note",
+        "items",
+        "location",
+        "meaning",
+        "name",
+        "named",
+        "next_cursor",
+        "no_change_recorded",
+        "not_watched",
+        "pending",
+        "provision_url",
+        "reason_sentence",
+        "removed_from_text",
+        "rows",
+        "sentence",
+        "similar",
+        "since",
+        "since_watermark",
+        "state",
+        "status",
+        "texts",
+        "to_date",
+        "unchanged",
+        "unknown_sentence",
+        "unread",
+        "url",
+        "version",
+        "view",
+        "waiting",
+        "watermark",
+    }
+)
+"""The answer fields, arguments, stored values and server name the skill may name besides tools
+and prompts; a backticked name in none of these is a tool the server does not register."""
+
+CALL_ORDER = (
+    "resolve_citation",
+    "provision_history",
+    "get_change",
+    "changes_to",
+    "changes_since",
+    "amending_act",
+    "text_dates",
+    "search_provisions",
+    "provision_text",
+)
+"""The tools the skill's five jobs are answered with."""
+
+
+def _json(path: Path) -> dict[str, Any]:
+    loaded: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+    return loaded
+
+
+def _frontmatter(text: str) -> dict[str, str]:
+    assert text.startswith("---\n")
+    head = text[4:].split("\n---\n", 1)[0]
+    fields = dict(line.split(": ", 1) for line in head.splitlines())
+    return {key.strip(): value.strip() for key, value in fields.items()}
+
+
+def _banned(text: str) -> list[str]:
+    folded = text.casefold()
+    return [word for word in PLUGIN_BANNED if re.search(rf"\b{re.escape(word)}\b", folded)]
+
+
+def test_the_plugin_adds_the_endpoint_the_server_reports() -> None:
+    """Catches the plugin installing an address the card and `/connect/` do not name."""
+    servers = _json(PLUGIN / ".mcp.json")["mcpServers"]
+    assert servers == {"emendrix": {"type": "http", "url": endpoint(HOSTED)}}
+
+
+def test_the_marketplace_lists_the_plugin_by_its_own_name() -> None:
+    """Catches `/plugin install emendrix@emendrix` naming a plugin the marketplace lacks."""
+    manifest = _json(MANIFEST)
+    marketplace = _json(MARKETPLACE)
+    assert marketplace["name"] == "emendrix"
+    assert marketplace["owner"]["name"]
+    (entry,) = marketplace["plugins"]
+    assert entry["source"] == "./plugins/emendrix"
+    assert (REPO / entry["source"]).is_dir()
+    assert entry["name"] == manifest["name"] == "emendrix"
+    assert entry["description"] == manifest["description"]
+    assert "version" not in manifest
+    assert manifest["license"] in (REPO / "LICENSE").read_text(encoding="utf-8").split("\n", 1)[0]
+
+
+def test_the_skill_is_found_by_its_frontmatter() -> None:
+    fields = _frontmatter(SKILL.read_text(encoding="utf-8"))
+    assert fields["name"] == SKILL.parent.name
+    assert "what changed in an EU regulation" in fields["description"]
+    assert len(fields["description"]) <= 1024
+
+
+def test_the_skill_names_only_registered_tools_and_prompts() -> None:
+    """Catches a renamed tool the skill would send a model looking for."""
+    text = SKILL.read_text(encoding="utf-8")
+    named = set(re.findall(r"`([a-z][a-z_]*)`", text))
+    assert named - set(TOOLS) - set(PROMPTS) - SKILL_FIELDS == set()
+    assert set(CALL_ORDER) <= set(TOOLS)
+    section = text.split("\n## Call order\n", 1)[1].split("\n## ", 1)[0]
+    assert set(CALL_ORDER) <= set(re.findall(r"`([a-z][a-z_]*)`", section))
+    assert set(PROMPTS) <= named
+
+
+def test_the_plugin_carries_the_disclaimer_and_no_word_of_what_is_owed() -> None:
+    skill = SKILL.read_text(encoding="utf-8")
+    assert skill.rstrip().endswith(DISCLAIMER)
+    assert len(skill.split("\n---\n", 1)[1].splitlines()) <= 120
+    readme = (PLUGIN / "README.md").read_text(encoding="utf-8")
+    assert DISCLAIMER in " ".join(line.lstrip("> ") for line in readme.splitlines())
+    for path in [SKILL, PLUGIN / "README.md", MANIFEST, PLUGIN / ".mcp.json", MARKETPLACE]:
+        text = path.read_text(encoding="utf-8")
+        assert _banned(text) == [], path
+        assert chr(0x2014) not in text, path
+        assert not re.search(r"\btemp[/]|\bplans?\b|\bstep \d", text, re.IGNORECASE), path

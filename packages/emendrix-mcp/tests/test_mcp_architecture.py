@@ -90,6 +90,7 @@ def test_the_scan_sees_the_modules() -> None:
         "limits.py",
         "naming.py",
         "paging.py",
+        "prompts.py",
         "resolving.py",
         "resources.py",
         "rows.py",

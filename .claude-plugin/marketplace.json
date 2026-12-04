@@ -1,0 +1,13 @@
+{
+  "name": "emendrix",
+  "owner": {
+    "name": "Emendrix"
+  },
+  "plugins": [
+    {
+      "name": "emendrix",
+      "source": "./plugins/emendrix",
+      "description": "A verified change record for EU law, for people and their AI."
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-"""The MCP server object: sixteen read-only tools and four resources over one `Record`.
+"""The MCP server object: sixteen read-only tools, four resources and three prompts.
 
 Building it opens nothing: no transport and no socket. Every tool is a thin wrapper that hands
 its arguments to the function in `tools_*.py` that answers it, so the descriptions here are the
@@ -23,6 +23,7 @@ from mcp.server import MCPServer
 from pydantic import Field
 
 from emendrix_mcp import DISCLAIMER, __version__
+from emendrix_mcp.prompts import register_prompts
 from emendrix_mcp.resolving import ACT_HELP, LOCATION_HELP
 from emendrix_mcp.resources import register_resources
 from emendrix_mcp.search_client import SearchClient
@@ -305,4 +306,5 @@ def build_server(
     ):
         register(server, record, search)
     register_resources(server, record)
+    register_prompts(server)
     return server

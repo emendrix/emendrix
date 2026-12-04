@@ -1,0 +1,11 @@
+{
+  "name": "emendrix",
+  "description": "A verified change record for EU law, for people and their AI.",
+  "author": {
+    "name": "Emendrix"
+  },
+  "homepage": "https://emendrix.eu/",
+  "repository": "https://github.com/emendrix/emendrix",
+  "license": "MIT",
+  "keywords": ["eu-law", "regulation", "changelog", "mcp"]
+}
