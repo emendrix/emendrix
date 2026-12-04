@@ -127,7 +127,8 @@ nothing a service renders into the account shell, which is why `page` can replac
 
 
 def _footer(chrome: PageChrome, root: str, note: Html | None = None) -> Html:
-    """The disclaimer, the build date, what the site does on the reader's machine, and the API.
+    """The disclaimer, the build date, what the site does on the reader's machine, the API, and
+    the three pages about the site itself: about, privacy and terms.
 
     `root` is the page's own climb back to the site root, passed in rather than read off the
     chrome model: which directory a page sits in is a fact about the page, and the footer's
@@ -144,7 +145,9 @@ def _footer(chrome: PageChrome, root: str, note: Html | None = None) -> Html:
                 f"<p>Generated on {chrome.generated_on.isoformat()} from artifacts committed in "
                 f"{source}; the changelog data it renders is public in {changelogs}. {machine} "
                 f'The record is also served as <a href="{root}api/">JSON and to model clients '
-                f'over MCP</a>. <a href="{root}about/">About this site</a>.</p>'
+                f'over MCP</a>. <a href="{root}about/">About this site</a>, '
+                f'<a href="{root}privacy/">privacy</a> and '
+                f'<a href="{root}terms/">terms of use</a>.</p>'
             ),
             Html("</footer>"),
         ),

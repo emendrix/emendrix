@@ -146,17 +146,27 @@ JSON response per request, with no session, no key and no account. Its twelve to
 `emendrix://changes/{act}/{version}/{location}` and `emendrix://methodology`. Every result carries
 the disclaimer and the file each fact was read from, with that file's `sha256`.
 
+Use it for questions about what changed in a provision of an EU act it watches, when it changed,
+and where the sources differ about it; `list_acts` names every act it watches. It covers only
+those acts, read in English: not national law, and not a Member State's transposition of a
+directive.
+
 It searches the stored provision texts and the change records by meaning and by words, returning
-coordinates, excerpts and links; `provision_text` returns one provision's verbatim text per call,
-and `provision_twins` names the provision of a sister act that is textually similar, which is not
-to say equivalent. A `similar` match is a similarity match, not a statement that a provision is
-about the query. It decides nothing: it does not interpret law, and it resolves no free reference
-beyond an act's name followed by a provision, such as `Article 10(9)`. Name an act by its key and
-a provision by its canonical location, as `list_acts`, `find_provisions` and the search results
-give them.
+coordinates, excerpts and links; `provision_twins` names the provision of a sister act that is
+textually similar, which is not to say equivalent. A `similar` match is a similarity match, not a
+statement that a provision is about the query. No bulk text: `provision_text` returns one
+provision per call, by design. It decides nothing: it does not interpret law, and it resolves no
+free reference beyond an act's names and the provision forms below. Name an act by its key,
+label, long name or alias, as `list_acts` gives them, and a provision as `AR 50`, `Article 50(7)`,
+`Art. 50`, a bare `50(7)`, `AN IV` or `Annex 4`; every answer says how it read them, in
+`resolved`, and a point below a paragraph is left unread and said, never guessed.
+
+Budget: up to 120 requests a minute from one address; a refusal is a JSON-RPC error with
+`retry_after`. Prefer one call with a larger `limit` over many small ones.
 
 The server describes itself at `/mcp/server-card`, and the site's `/.well-known/api-catalog`
-names this endpoint and the JSON API.
+names this endpoint and the JSON API. What it counts, per day and with no address, is on
+`/privacy/`; the terms it is offered on, on `/terms/`.
 """
 
 SEARCH: Final = """

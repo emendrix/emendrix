@@ -47,6 +47,8 @@ api/v1/substances.json          every number with a page, and every Index No lan
 api/v1/substances/<scheme>-<value>.json  one number's page as data
 api/v1/twins/<pair>.json        one committed twin map, its bytes unaltered
 connect/index.html              how to connect an AI client to the MCP server, and what to ask it
+privacy/index.html              what is kept about a reader, by the pages and by the MCP server
+terms/index.html                the terms of use: free, as is, read-only, the MCP budget
 ```
 
 The stylesheet, the script and the icon live at the site root because `chrome.page` links them
@@ -123,6 +125,7 @@ from emendrix.site_.pages.dates import render_dates
 from emendrix.site_.pages.event import render_event_page
 from emendrix.site_.pages.feeds_page import render_feeds_page
 from emendrix.site_.pages.home import render_home
+from emendrix.site_.pages.legal import render_privacy, render_terms
 from emendrix.site_.pages.methodology import render_methodology
 from emendrix.site_.pages.not_found import render_not_found
 from emendrix.site_.pages.provision import render_provision_page
@@ -235,6 +238,8 @@ def _files(site: SiteInputs, home_limit: int, comparisons: Comparisons) -> dict[
         "feeds/index.html": render_feeds_page(site),
         "api/index.html": render_api_page(site),
         "connect/index.html": render_connect(site),
+        "privacy/index.html": render_privacy(site),
+        "terms/index.html": render_terms(site),
     }
     files.update(api_files(site))
     files.update(substance_pages(site))

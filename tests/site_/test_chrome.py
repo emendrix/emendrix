@@ -137,6 +137,18 @@ def test_the_footer_links_the_about_page_from_whatever_depth_the_page_sits_at() 
     assert 'href="../about/">About</a>' in nav_links(1)
 
 
+def test_the_footer_links_the_privacy_and_terms_pages_from_whatever_depth() -> None:
+    """Beside "About this site", in the one paragraph after the disclaimer, on every page."""
+    for path, root in (("", ""), ("about/", "../"), ("acts/x/y/", "../../../")):
+        footer = _page(path=path).split("<footer>")[1]
+        assert (
+            f'<a href="{root}about/">About this site</a>, <a href="{root}privacy/">privacy</a> '
+            f'and <a href="{root}terms/">terms of use</a>.</p>'
+        ) in footer
+        assert footer.count("<p>") == 1
+    assert '<a href="/sub/privacy/">privacy</a>' in _at("404.html", "/sub/")
+
+
 def test_the_path_prefixes_every_internal_link_and_asset() -> None:
     """The two content-addressed names come from `fingerprint`, never from a literal here.
 

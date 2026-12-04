@@ -3,7 +3,7 @@ on the site learns a search URL.
 
 Walked over two built trees, one with the flag and one without, both with `--accounts` because
 that is how the golden is built and the account shell carries the bar too. What is held: the
-difference between them is the form and the three places that say the search exists; no static
+difference between them is the form and the five places that say the search exists; no static
 file links a search URL or lists one in a sitemap; `robots.txt` lets a crawler reach one, so it
 can read the `noindex` every answer carries; and the script's text-search row, run in Node over a
 stand-in document because the suite has no browser.
@@ -33,8 +33,8 @@ _FORM = re.compile(
     r'placeholder="Search the text…"></form>'
 )
 _SEARCH_LINK = re.compile(r'(?:href|src)="[^"]*(?<![\w.-])search(?:\?[^"]*)?"')
-_SAID = ("404.html", "api/index.html", "llms.txt")
-"""The three files that say a text search exists, beyond the header bar every page carries."""
+_SAID = ("404.html", "about/index.html", "api/index.html", "llms.txt", "privacy/index.html")
+"""The five files that say a text search exists, beyond the header bar every page carries."""
 
 
 @pytest.fixture(scope="module")
@@ -84,7 +84,7 @@ def test_without_the_flag_no_file_carries_a_search_form(plain: Path) -> None:
         assert "/search/v1/" not in text, name
 
 
-def test_the_flag_moves_only_the_header_and_the_three_files_that_say_so(
+def test_the_flag_moves_only_the_header_and_the_five_files_that_say_so(
     plain: Path, searched: Path
 ) -> None:
     """Every other file is the build without the flag once the form is the bare mount again."""

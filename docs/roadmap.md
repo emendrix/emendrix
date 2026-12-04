@@ -16,7 +16,11 @@ what the current release does and does not do.
    [`./api.md`](./api.md) §"MCP server"): read-only, keyless, handing a model the stored record
    with the file each fact came from. A survey of EU-law MCP servers on 2026-10-08 found one paid
    server with a change-tracking tool and none publishing its accuracy or a flag for when its
-   sources disagree.
+   sources disagree. A second survey, on 2026-12-04, found that several servers now offer diffs
+   or point-in-time text over EU law, which corrects the first finding; none of them was found
+   to publish a measured accuracy figure or to flag when its sources disagree. Since that date
+   the server is `0.4.0`: each client address may send 120 requests a minute, and it counts its
+   answers per day by tool and client name, with no address, as `/privacy/` says.
 5. **Impact filtering**: "here is my situation, tell me what changed *for me*". It is a filter over
    a verified delta rather than a standalone claim about the world, which is the only order in
    which it is worth having: it goes on top of a measured foundation, never underneath one.

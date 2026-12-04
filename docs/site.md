@@ -1101,6 +1101,32 @@ The disclaimer is the footer's, as on every page; the scope section ends with on
 sentence saying an AI's answer is its own reading of machine-computed records and not legal
 advice, rather than repeating the disclaimer above the footer that carries it.
 
+## `/privacy/` and `/terms/`: what is kept, and on what terms
+
+Two prose pages one rung below home, linked from every page's footer beside "About this site" and
+listed in the sitemap without a date, like `/about/`. Their words are constants in
+`pages/legal_prose.py`; `pages/legal.py` lays them out. Every sentence states what the code does
+and no more.
+
+- **`/privacy/`** says what each part of an instance keeps about a reader. The static pages: no
+  cookie, nothing stored, no other host asked. The MCP server: its per-day counts by tool, outcome
+  and client name, and nothing else, and the address held in memory only as the key of its
+  one-minute request window. With `--search`, the counts are kept 400 days by the search service
+  and published as stored at `/usage/`, which the page links, and the search log (90 days, no
+  address) has its own section; without it the page says a deployment with no search service
+  counts nothing, and names no address nothing answers. With `--accounts` it links the account
+  service's own notice at `/account/privacy` rather than restating it.
+- **`/terms/`** says what the record is (free, as is, read-only), that it is not legal advice, in
+  its own words, the MCP server's budget of 120 requests a minute from one address, that provision
+  text comes one provision per call, by design, where the texts come from and on what reuse terms,
+  and the code's licence. With `--changelogs-url` it links the methodology page's statement of the
+  changelog data's licence.
+- **The operator is not named on either.** `--operator`, `--operator-url` and `--contact` stay on
+  `/about/`, the one page that names a deployment's facts; both pages link its "Who runs it"
+  section when any of them is given, and say that none was configured when none is.
+- **Neither prints the footer's word for trackers.** The golden counts that word once per page, in
+  the footer's promise, so these pages say "no cookie" and "nothing stored" in their own words.
+
 ## The header link and the ask card
 
 **Every page's header carries a filled pill, "Connect your AI"**, after the search box and before

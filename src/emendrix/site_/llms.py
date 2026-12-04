@@ -11,8 +11,10 @@ one-line purposes are `take_away.DOORS`, the API's lede and the MCP section are 
 so a test can hold the two to one string. On a build with `--search` the `/api/` page's Search
 paragraph follows the MCP section, naming the search endpoints without linking them. The words
 written here are the headings of the link lists and their short notes, which name files and pages
-and claim nothing measured. Beside the pages it links the MCP server's card and the two catalogs
-under `/.well-known/`, whose addresses are `wellknown`'s constants. The MCP section reaches here
+and claim nothing measured. The routing paragraph, the request budget and the rule of one
+provision's text per call reach the file inside the MCP section, so `/api/` says them too.
+Beside the pages it links the MCP server's card and the two catalogs under `/.well-known/`,
+whose addresses are `wellknown`'s constants. The MCP section reaches here
 whole, so the contract test that holds its tool sentence to the server's registered tools holds
 this file too.
 
@@ -151,6 +153,13 @@ def llms_txt(site: SiteInputs) -> str:
                     url, "Methodology", "methodology/", "what every figure means and does not mean"
                 ),
                 _link(url, "About", "about/", "who runs this instance and what it is not"),
+                _link(
+                    url,
+                    "Privacy",
+                    "privacy/",
+                    "what the pages and the MCP server keep, per day and with no address",
+                ),
+                _link(url, "Terms", "terms/", "free, as is, read-only, and the MCP budget"),
                 _link(
                     url,
                     "API catalog",

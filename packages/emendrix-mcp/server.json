@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "eu.emendrix/emendrix",
   "title": "emendrix",
-  "description": "Verified changes to watched EU acts, read-only, with each fact's source.",
-  "version": "0.3.0",
+  "description": "Provision-level changes to watched EU acts, corroborated three ways, with published accuracy.",
+  "version": "0.4.0",
   "websiteUrl": "https://emendrix.eu/",
   "remotes": [
     {

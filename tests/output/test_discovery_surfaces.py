@@ -26,10 +26,12 @@ from emendrix.site_ import wellknown
 from emendrix.site_.head import canonical_url
 from emendrix.site_.inputs import SiteInputs
 from emendrix.site_.llms import llms_txt
-from emendrix.site_.pages.api_prose import CLIENTS
+from emendrix.site_.pages.api_prose import CLIENTS, MCP
 from emendrix.site_.pages.connect import render_connect
 from emendrix_mcp import __version__
 from emendrix_mcp.card import CARD_PATH, MEDIA_TYPE, build_card, endpoint, registry_name
+from emendrix_mcp.resolving import FORMS
+from emendrix_mcp.server import BUDGET_SENTENCE
 from eu_pins import OBSERVED_ON
 
 REPO = Path(__file__).resolve().parents[2]
@@ -103,6 +105,20 @@ def test_the_site_documents_name_the_endpoint_the_server_reports() -> None:
     assert described[0]["service-desc"][0]["href"] == f"{SITE_URL}{CARD_PATH}"
     catalog = json.loads(wellknown.ai_catalog(_inputs()) or "{}")
     assert [entry["url"] for entry in catalog["entries"]] == [f"{SITE_URL}{CARD_PATH}"]
+
+
+def test_the_site_states_the_budget_and_the_provision_forms_the_server_states() -> None:
+    """Catches the `/api/` page and `llms.txt` promising a budget or a way of naming a
+    provision the server's `INSTRUCTIONS` and argument descriptions do not state."""
+    flat = " ".join(MCP.split())
+    assert BUDGET_SENTENCE in flat
+    assert f"a provision as {FORMS};" in flat
+    assert BUDGET_SENTENCE in " ".join(llms_txt(_inputs()).split())
+
+
+def test_the_registry_description_fits_the_registry() -> None:
+    """Catches a description the registry and the server-card schema would refuse."""
+    assert 1 <= len(_descriptor()["description"]) <= 100
 
 
 def test_the_connect_page_names_the_endpoint_the_server_reports() -> None:

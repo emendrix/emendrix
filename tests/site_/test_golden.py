@@ -263,7 +263,7 @@ def test_no_shipped_text_asset_reaches_a_third_party_either(site: Path) -> None:
             assert (site / url).is_file(), f"{name}: {url}"
 
 
-_LARGEST_PAGE = ("acts/32017R0745/02017R0745-20200424/index.html", 51507)
+_LARGEST_PAGE = ("acts/32017R0745/02017R0745-20200424/index.html", 51595)
 """The heaviest page in the committed golden, path and exact bytes, read off the tree the day
 the act page split into a timeline and one page per event (2026-08-31). It is the MDR event
 page, the one place the golden's verbatim text now lives. The full-tree comparison above
@@ -492,6 +492,12 @@ the same length. Nothing in the evidence moved, no anchor did and no id went.
 19 bytes heavier on 2026-12-01, when the header bar's search box stopped offering the browser's
 history of earlier entries: ` autocomplete="off"` on its input is all 19 bytes, and every page
 on the site moved by that one attribute. Nothing in the evidence moved, no anchor did and no id
+went.
+
+88 bytes heavier on 2026-12-04, when every page's footer gained links to the new privacy and
+terms pages: `, <a href="../../../privacy/">privacy</a> and <a href="../../../terms/">terms of
+use</a>` after "About this site" is all 88 bytes, and every page paid the same less six bytes for
+each directory it sits nearer the root. Nothing in the evidence moved, no anchor did and no id
 went."""
 
 

@@ -32,13 +32,23 @@ reference web server in [`../deploy/default.conf`](../deploy/default.conf):
    streamable-HTTP remote. Served by the MCP server itself as `application/mcp-server-card+json`,
    with a strong `ETag`, `Cache-Control: public, max-age=3600`, `Vary: Host` and CORS `*`.
 7. **`/mcp`**, the endpoint: MCP over streamable HTTP, `POST` only. A `GET` answers `405` with
-   `Allow: POST` and a `text/plain` body naming the card and `/llms.txt`.
+   `Allow: POST` and a `text/plain` body naming the card and `/llms.txt`. A client address past
+   120 requests in a minute is answered `429` with `Retry-After` and a JSON-RPC error body
+   echoing the request's `id`, code `-32029` (`RATE_LIMITED` in `limits.py`), whose `data` holds
+   `retry_after` and `limit_per_minute`; the budget sentence in `INSTRUCTIONS`, on `/api/` and in
+   `/llms.txt` states the same numbers.
 8. **The MCP Registry entry** `eu.emendrix/emendrix`, published from
    [`../packages/emendrix-mcp/server.json`](../packages/emendrix-mcp/server.json) by a person, not
    by any build. It names the same endpoint and version as the card.
 
 `/api/v1/` answers with the root index rather than a directory listing, so an agent that follows
 the catalog's `item` link gets data in one request.
+
+Three pages say, for a person or a directory's reviewer, what the server keeps and on what terms
+it is offered: **`/privacy/`** (what it counts per day, with no address, and that the address is
+held only as the key of its one-minute window), **`/terms/`** (free, as is, read-only, the
+budget, and one provision's text per call) and **`/usage/`**, the counts as stored, which the
+search service serves on a deployment that runs one. Every page's footer links the first two.
 
 Beside that route stands one page written for people rather than agents: **`/connect/`**, which
 the home page's sentence, the `/api/` page's MCP section and `/llms.txt` all link. It shows the
@@ -60,6 +70,9 @@ are marked; they are the ones that rot.
 | the version | `packages/emendrix-mcp/src/emendrix_mcp/__init__.py`, `packages/emendrix-mcp/pyproject.toml` (both by hand) | `tests/output/test_discovery_surfaces.py` |
 | the MCP Registry descriptor | `packages/emendrix-mcp/server.json` (by hand) | `packages/emendrix-mcp/tests/test_mcp_registry.py`, `tests/output/test_discovery_surfaces.py` |
 | the MCP section of `/api/` and of `/llms.txt` | `src/emendrix/site_/pages/api_prose.py` (`MCP`, `CLIENTS`, by hand), `src/emendrix/site_/llms.py` | `tests/site_/test_llms.py`, `tests/output/test_record_contract.py`, `tests/output/test_discovery_surfaces.py` |
+| the budget and the counting, stated for people on `/privacy/` and `/terms/` | `src/emendrix/site_/pages/legal.py`, `src/emendrix/site_/pages/legal_prose.py` (by hand) | `tests/site_/test_legal_pages.py` |
+| the request budget, its `429` and the usage counts posted to the search service | `packages/emendrix-mcp/src/emendrix_mcp/limits.py`, `packages/emendrix-mcp/src/emendrix_mcp/usage.py` | `packages/emendrix-mcp/tests/test_mcp_limits.py`, `packages/emendrix-mcp/tests/test_mcp_usage.py`, `tests/output/test_discovery_surfaces.py` |
+| `/usage/`, the counts as stored | `packages/emendrix-service/src/emendrix_service/usage/page.py` | `packages/emendrix-service/tests/test_svc_usage_page.py` |
 | the home page's sentence and `api-catalog` link | `src/emendrix/site_/pages/home.py` | `tests/site_/test_wellknown.py` |
 | `/connect/`, the endpoint and the install values for each client, for people | `src/emendrix/site_/pages/connect.py`, `src/emendrix/site_/pages/connect_prose.py` (the vendor steps, by hand, dated in `CHECKED_ON`) | `tests/site_/test_connect_page.py`, `tests/output/test_discovery_surfaces.py` |
 | `/.well-known/api-catalog` and `/.well-known/ai-catalog.json` | `src/emendrix/site_/wellknown.py` | `tests/site_/test_wellknown.py`, `tests/output/test_discovery_surfaces.py` |
@@ -92,6 +105,15 @@ the table in `docs/api.md` and the tool sentence in `api_prose.py`.
 - not the card: it lists no tools, on purpose;
 - the version (below).
 
+**Changing the budget or what is counted.** `CALLS_PER_MINUTE` in
+`packages/emendrix-mcp/src/emendrix_mcp/limits.py` and `BUDGET_SENTENCE` in `server.py`; the
+budget sentence in `MCP` in `src/emendrix/site_/pages/api_prose.py`, which
+`tests/output/test_discovery_surfaces.py` holds to `BUDGET_SENTENCE`; `BUDGET` and `WINDOW` in
+`src/emendrix/site_/pages/legal_prose.py`, and `COUNTS` there for what is counted; §"MCP server"
+and §"CORS, keys and limits" of [`./api.md`](./api.md); the member's README; and the privacy
+notice template, [`./privacy-notice.template.html`](./privacy-notice.template.html), whose
+filled copy each deployment keeps.
+
 **Changing the endpoint path.** `MCP_PATH` in `packages/emendrix-mcp/src/emendrix_mcp/settings.py`
 moves the card path with it. Then: `deploy/default.conf` (both exact locations) and the hosted
 copy of it; `CARD_PATH` and the `mcp` address in `src/emendrix/site_/wellknown.py`; the endpoint
@@ -104,9 +126,13 @@ address in [`./api.md`](./api.md).
 **Releasing a new version.** `__version__` in `packages/emendrix-mcp/src/emendrix_mcp/__init__.py`,
 `version` in `packages/emendrix-mcp/pyproject.toml` and `version` in
 `packages/emendrix-mcp/server.json`, together; `uv lock` then moves the member's one line in
-`uv.lock`. The source version is `0.3.0`, since `list_acts` answers a short row by default and
-lists every watched act; the registry entry for it follows only once an image built from that
-source serves the card with `0.3.0`, and is published by the operator.
+`uv.lock`. The source version is `0.4.0`, since every tool carries a title and read-only hints,
+rows name their event in one `events` map, three listings page by cursor, acts and provisions
+are read by any of their names, and a client address has a budget of 120 requests a minute;
+its result shapes are not those of `0.3.0`. The registry entry for it follows only once an image
+built from that source serves the card with `0.4.0`, and is published by the operator. The
+registry description, `server.json`'s `description`, equals the card's `DESCRIPTION` in
+`card.py` and is at most 100 characters.
 Then publish the registry entry again, which is a
 person's step, described next. A published version number is never reused, so publish only after
 the new image serves the card with the same version.

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terms — emendrix</title>
+<meta name="description" content="The terms on which emendrix&#x27;s pages, files and MCP server may be used.">
+<link rel="canonical" href="https://example.invalid/site/terms/">
+<link rel="alternate" type="application/atom+xml" title="emendrix — all watched acts" href="../feeds/all.xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="emendrix">
+<meta property="og:title" content="Terms — emendrix">
+<meta property="og:description" content="The terms on which emendrix&#x27;s pages, files and MCP server may be used.">
+<meta property="og:url" content="https://example.invalid/site/terms/">
+<meta property="og:image" content="https://example.invalid/site/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="emendrix: provision-level changelogs for EU legislation">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.9fde4bac.css">
+<script defer src="../search.ff02e2cc.js"></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a><header class="bar"><a class="wordmark" href="../">emendrix</a><nav aria-label="Site"><a href="../acts/">All acts</a> <a href="../amendments/">Amending acts</a> <a href="../dates/">Dates ahead</a> <a href="../methodology/">Methodology</a> <a href="../about/">About</a> <a href="../feeds/">Feeds</a> <a href="../api/">API</a></nav><form id="search" data-root="../" data-text-search role="search" method="get" action="../search"><label class="visually-hidden" for="search-q">Search the text</label><input id="search-q" type="search" name="q" autocomplete="off" placeholder="Search the text…"></form><a class="connect" href="../connect/"><svg class="cx-glyph" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 9.25a2.25 2.25 0 1 0 0 4.5 2.25 2.25 0 0 0 0-4.5ZM11.5 2.25a2.25 2.25 0 1 0 0 4.5 2.25 2.25 0 0 0 0-4.5ZM6.1 9.9l3.8-3.8"/></svg><span class="connect-long">Connect your AI</span><span class="connect-short" aria-hidden="true">Connect AI</span></a><a class="account" href="../account/">Account</a></header>
+<main id="content">
+<header class="masthead masthead--prose">
+<nav class="trail" aria-label="Breadcrumb"><ol><li><a href="../">emendrix</a></li><li aria-current="page">Terms of use</li></ol></nav>
+<p class="caption">Terms</p>
+<h1>Terms of use</h1>
+</header>
+<p class="lede">What this instance of emendrix is, what it is not, and the terms on which its pages, its files and its MCP server may be used.</p>
+<h2>What this is</h2>
+<p>emendrix is a free, read-only record of what changed in the EU acts it watches, computed from published texts by a deterministic pipeline, with a model only phrasing the difference between two verbatim texts. It is offered as is: nothing here promises that it is complete, current or correct, or that it will stay available.</p>
+<h2>Not legal advice</h2>
+<p>Nothing here is legal advice. Every answer is machine-computed and carries no lawyer&#x27;s review. The consolidated text on EUR-Lex, which every act and version here links, is the one to read when an answer has to be right.</p>
+<h2>Use</h2>
+<p>Anyone may read the pages, fetch the JSON files and call the MCP server, with no account and no key. All three are read-only: nothing a reader sends changes the record.</p>
+<p>The MCP server answers up to 120 requests a minute from one address. A request beyond that is refused with a JSON-RPC error that says, in <code>retry_after</code>, how many seconds to wait; one call with a larger <code>limit</code> costs less of the budget than many small ones.</p>
+<p>Provision text is not offered in bulk, by design: the MCP server and the search service return one provision&#x27;s verbatim text per call, and they are not a way to copy the texts wholesale. The official texts are on EUR-Lex in full.</p>
+<p>What is kept about a reader, and the counts the MCP server keeps, are on <a href="../privacy/">the privacy page</a>.</p>
+<h2>Sources</h2>
+<p>The legislative texts come from the EU Publications Office, read through CELLAR, and every act, version and provision here links its text on EUR-Lex. They are © European Union, reused under Commission Decision 2011/833/EU, which permits reuse provided the source is acknowledged, and only the versions published in the Official Journal are authentic.</p>
+<h2>Code</h2>
+<p>The emendrix code is open source under the MIT licence, in the emendrix repository.</p>
+</main>
+<footer>
+<p class="disclaimer"><strong>Not legal advice:</strong> this output is machine-computed from published texts, carries no lawyer&#x27;s review, and is engineering assistance only. Read the official consolidated text <a class="ext" href="https://eur-lex.europa.eu/">on EUR-Lex<span class="visually-hidden"> (external, EUR-Lex)</span></a>.</p>
+<p>Generated on 2026-08-06 from artifacts committed in the emendrix repository; the changelog data it renders is public in the changelog repository. One small script for search and copy buttons; no cookies, no analytics, no third-party requests. The record is also served as <a href="../api/">JSON and to model clients over MCP</a>. <a href="../about/">About this site</a>, <a href="../privacy/">privacy</a> and <a href="../terms/">terms of use</a>.</p>
+</footer>
+</body>
+</html>

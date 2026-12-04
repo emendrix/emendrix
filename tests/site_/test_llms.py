@@ -134,3 +134,29 @@ def test_with_a_text_search_the_search_paragraph_follows_mcp_named_and_never_lin
     assert not [link for link in _LINK.findall(text) if "/search" in link]
     assert "## search-api" not in text
     assert "## Search" not in _text(site)
+
+
+def test_the_budget_the_one_provision_rule_and_the_routing_paragraph_reach_the_file(
+    site: Path,
+) -> None:
+    """A model that reads only this file learns when to use the server, how much it may ask of
+    it, and that provision text comes one provision at a time; the words are `MCP`'s own, so
+    `/api/` says the same. `tests/output/test_discovery_surfaces.py` holds the budget to the
+    server's `INSTRUCTIONS`."""
+    flat = " ".join(_text(site).split())
+    assert (
+        "Budget: up to 120 requests a minute from one address; a refusal is a JSON-RPC error "
+        "with `retry_after`. Prefer one call with a larger `limit` over many small ones."
+    ) in flat
+    assert "No bulk text: `provision_text` returns one provision per call, by design." in flat
+    assert (
+        "Use it for questions about what changed in a provision of an EU act it watches, when "
+        "it changed, and where the sources differ about it;"
+    ) in flat
+    assert "not national law, and not a Member State's transposition of a directive." in flat
+
+
+def test_the_optional_section_links_the_privacy_and_terms_pages(site: Path) -> None:
+    optional = _text(site).split("## Optional\n", 1)[1]
+    assert f"- [Privacy]({SITE_URL}/privacy/): " in optional
+    assert f"- [Terms]({SITE_URL}/terms/): " in optional

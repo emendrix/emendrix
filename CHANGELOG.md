@@ -1775,3 +1775,31 @@ Named rather than discovered later; the eval report's disagreement list is the l
   bottom margin, so on a version and a provision page at 1280x800 it moves the next block 139px,
   its own height, where it moved it 155px; on a provision page the first change now starts
   directly under the card. Only the stylesheet changed; no page's markup moved.
+- **The MCP server is `0.4.0`, and its result shapes are not those of `0.3.0`, since
+  2026-12-04.** Every tool carries a title and read-only hints; a result that lists rows states
+  each event once, in an `events` map keyed `corpus/key@to_version`, and each row names its event
+  there by key instead of repeating the event's versions, dates, payload path, `sha256` and page;
+  `changes_since`, `get_event` and `list_disputed` page by an opaque `cursor`; `list_acts` and
+  `changes_since` carry `checked_through`, `waiting` and `freshness`; acts and provisions are read
+  by any of their names, with `resolved` saying how; and `provision_history` answers a `state`
+  when it has no row. A `0.3.0` client that reads an event's fields off each row finds them in
+  the `events` map instead. The registry description now leads with what is measured. The MCP
+  Registry carries `0.4.0` only once an image serving the card with that version is deployed and
+  the operator publishes it.
+- **The MCP server answers each client address up to 120 requests a minute, since
+  2026-12-04.** The window slides and is held in memory, keyed by the first value of the
+  client-address header the proxy in front sets, where one is configured, else the connection's
+  peer; behind a proxy with no header configured every request shares the proxy's window. The
+  121st request is answered HTTP `429` with `Retry-After` and a JSON-RPC error, code `-32029`,
+  carrying `retry_after`. The server's `instructions`, `/api/`, `/llms.txt` and the new `/terms/`
+  page state the budget in one sentence. The address is never logged, counted or written.
+- **The MCP server counts its answers per day by tool and client name, and counts held in memory
+  at a restart are lost, since 2026-12-04.** Each tool call is counted by tool name and outcome
+  (`answered`, `empty`, `error`, `limited`) and each `initialize` by the client's normalised
+  `clientInfo.name`; nothing else is counted: no address, argument, search text, act or provision,
+  user agent, session or time finer than the day. The counts are posted to the search service
+  every 60 seconds, kept 400 days and shown as stored at `/usage/`; a restart loses what was not
+  yet posted, at most one interval's worth, and a server with no search service counts nothing.
+  The counts are of requests, not of people, and a client that sends no name is `other`. The site
+  gained `/privacy/` and `/terms/`, linked from every page's footer, and `/about/` no longer says
+  the site counts no readers: it says what the MCP server counts and links both pages.

@@ -79,10 +79,22 @@ _NOT_CURATED = (
 )
 
 _PRIVACY = (
-    "This site sets no cookies, counts no readers and asks nothing of any other host. The one "
-    "script it loads is served from here and fetches this site's own search index, so a search "
-    "runs in the browser and reaches nobody. Nothing about a reader is stored anywhere."
+    "This site sets no cookies and asks nothing of any other host. The one script it loads is "
+    "served from here and fetches this site's own search index, so a search runs in the browser "
+    "and reaches nobody. Nothing about a reader is stored anywhere. The MCP server counts the "
+    "requests it answers per day, by tool and by the name a client gives itself, and nothing "
+    "else: no address, no argument and no search text."
 )
+
+_PRIVACY_LINKS = (
+    'What is kept and for how long is on the <a href="{root}privacy/">privacy page</a>, '
+    "and how the site may be used on the "
+    '<a href="{root}terms/">terms page</a>.{usage}'
+)
+"""Links only, and words the build owns: the counts page exists only where a search service
+keeps the counts, so a build without `--search` names no address nothing answers."""
+
+_USAGE = ' The counts are published as stored at <a href="{root}usage/">/usage/</a>.'
 
 _ACCOUNTS_PRIVACY = (
     "The optional account service on this host, under /account/, holds the address and the "
@@ -157,7 +169,7 @@ def _who_runs_it(chrome: PageChrome, polled: PolledState | None) -> list[Html]:
     checked = _last_checked(polled)
     if not (chrome.operator or chrome.operator_url or chrome.contact or checked):
         return []
-    lines = [Html("<h2>Who runs it</h2>")]
+    lines = [Html('<h2 id="who">Who runs it</h2>')]
     if chrome.operator and chrome.operator_url:
         named = Html(f'<a href="{escape(chrome.operator_url)}">{escape(chrome.operator)}</a>')
     elif chrome.operator:
@@ -183,6 +195,12 @@ def _who_runs_it(chrome: PageChrome, polled: PolledState | None) -> list[Html]:
 def _accounts_privacy(site: SiteInputs, root: str) -> Html:
     """The account service's sentence, after a space, or nothing for a build that links none."""
     return Html(f" {_ACCOUNTS_PRIVACY.format(root=root)}") if site.accounts else Html("")
+
+
+def _privacy_links(site: SiteInputs, root: str) -> Html:
+    """The privacy and terms pages, and the counts page on a build with a search service."""
+    usage = _USAGE.format(root=root) if site.search else ""
+    return Html(f"<p>{_PRIVACY_LINKS.format(root=root, usage=usage)}</p>")
 
 
 def render_about(site: SiteInputs) -> Html:
@@ -216,6 +234,7 @@ def render_about(site: SiteInputs) -> Html:
             take_away(root, heading="Use the record in your own tools", note=_TOOLS),
             Html("<h2>On your machine</h2>"),
             Html(f"<p>{escape(_PRIVACY)}{_accounts_privacy(site, root)}</p>"),
+            _privacy_links(site, root),
         ),
         "\n",
     )

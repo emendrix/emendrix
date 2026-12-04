@@ -25,6 +25,12 @@
 <loc>https://example.invalid/site/connect/</loc>
 </url>
 <url>
+<loc>https://example.invalid/site/privacy/</loc>
+</url>
+<url>
+<loc>https://example.invalid/site/terms/</loc>
+</url>
+<url>
 <loc>https://example.invalid/site/amendments/</loc>
 <lastmod>2020-04-24</lastmod>
 </url>

@@ -1428,4 +1428,21 @@ card is 139.2px tall and moves the next block 139.2px on a version and a provisi
 it moved it 155.2px; a twin page's card moves it 143.2px, the next paragraph's own 4px margin.
 **No `id=` is new or gone**, no `<title>` or description moved, the script did not move,
 `_LARGEST_PAGE` did not, and no measured figure moved.
+
+Read again on 2026-12-04, when the site gained a privacy page and a terms page and every footer
+links both. Two pages are new, `privacy/index.html` (5 946 bytes) and `terms/index.html` (5 562
+bytes), both prose pages one rung below home with their own `<title>` and description, and the tree
+holds 97 HTML files where it held 95. Every one of the 95 moved by the footer's `, <a
+href="privacy/">privacy</a> and <a href="terms/">terms of use</a>` after "About this site" and by
+nothing else, 70 bytes at the root and six more for each directory down (the account shell and the
+not-found page, whose links climb from `/site/`, by 82), except two: the about page moved by 451
+bytes, its privacy paragraph saying what the MCP server counts in place of the claim that the site
+"counts no readers", and a new paragraph linking the two pages and `/usage/` (this build has
+`--search`); and the API page by 909 bytes, its MCP section gaining the sentence on when to use the
+server, the budget sentence, "No bulk text", the provision forms the server reads and the two new
+pages' addresses, all in words and code spans with no new link. `llms.txt` carries the same MCP
+section and two more lines under `## Optional`; `sitemap.xml` lists `privacy/` and `terms/` after
+`connect/`, undated. **No `id=` is new or gone**, no other `<title>` or description moved, the
+stylesheet and the script did not move, `_LARGEST_PAGE` moved by the footer's 88 bytes, and no
+measured figure moved.
 """

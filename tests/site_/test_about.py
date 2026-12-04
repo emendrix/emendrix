@@ -39,6 +39,7 @@ def _about(
     contact: str = "",
     kinds: tuple[tuple[str, int], ...] = (),
     polled: PolledState | None = None,
+    search: bool = False,
 ) -> str:
     site = collect_site(
         generated_on=OBSERVED,
@@ -49,6 +50,8 @@ def _about(
         contact=contact,
         kinds=kinds,
         polled=polled,
+        search=search,
+        site_url="https://example.invalid/site" if search else "",
     )
     return render_about(site)
 
@@ -99,21 +102,21 @@ def test_a_build_that_names_nobody_has_no_who_runs_it_section() -> None:
     silence: an about page that names a person nobody can write to is a claim, not a courtesy.
     """
     rendered = _about()
-    assert "<h2>Who runs it</h2>" not in rendered
+    assert '<h2 id="who">Who runs it</h2>' not in rendered
     assert "mailto:" not in rendered
 
 
 def test_the_operator_is_named_and_linked_when_both_are_given() -> None:
     rendered = _about(operator=OPERATOR, operator_url=OPERATOR_URL, contact=CONTACT)
-    assert "<h2>Who runs it</h2>" in rendered
+    assert '<h2 id="who">Who runs it</h2>' in rendered
     assert f'<a href="{OPERATOR_URL}">{escape(OPERATOR)}</a>' in rendered
     assert f'<a href="mailto:{CONTACT}">{CONTACT}</a>' in rendered
 
 
 def test_a_name_without_a_url_is_plain_words_and_a_url_without_a_name_is_its_own_text() -> None:
     named = _about(operator=OPERATOR)
-    assert "<h2>Who runs it</h2>" in named
-    assert "<a href" not in named.split("<h2>Who runs it</h2>")[1].split("<h2>")[0]
+    assert '<h2 id="who">Who runs it</h2>' in named
+    assert "<a href" not in named.split('<h2 id="who">Who runs it</h2>')[1].split("<h2>")[0]
     assert escape(OPERATOR) in named
     addressed = _about(operator_url=OPERATOR_URL)
     assert f'<a href="{OPERATOR_URL}">{OPERATOR_URL}</a>' in addressed
@@ -121,7 +124,7 @@ def test_a_name_without_a_url_is_plain_words_and_a_url_without_a_name_is_its_own
 
 def test_a_contact_alone_renders_the_contact_line_alone() -> None:
     rendered = _about(contact=CONTACT)
-    assert "<h2>Who runs it</h2>" in rendered
+    assert '<h2 id="who">Who runs it</h2>' in rendered
     assert "is run by" not in rendered
     assert f'<a href="mailto:{CONTACT}">{CONTACT}</a>' in rendered
 
@@ -156,7 +159,20 @@ def test_the_page_promises_no_tracking_without_saying_the_word_a_second_time() -
     """
     rendered = _about()
     assert rendered.count("analytics") == 1
-    assert "sets no cookies, counts no readers" in rendered
+    assert "sets no cookies and asks nothing of any other host" in rendered
+
+
+def test_the_page_says_what_the_mcp_server_counts_and_links_privacy_and_terms() -> None:
+    """The pages count nobody, but the MCP server counts requests per day; saying only the
+    first would be the claim this section exists to keep true. The counts page is linked only
+    where a search service keeps the counts."""
+    rendered = _about()
+    assert "counts no readers" not in rendered
+    assert "by tool and by the name a client gives itself, and nothing else" in rendered
+    assert '<a href="../privacy/">privacy page</a>' in rendered
+    assert '<a href="../terms/">terms page</a>' in rendered
+    assert "usage/" not in rendered
+    assert '<a href="../usage/">/usage/</a>' in _about(search=True)
 
 
 def test_the_state_file_gives_the_page_the_date_the_corpus_was_read_through() -> None:
@@ -164,7 +180,7 @@ def test_the_state_file_gives_the_page_the_date_the_corpus_was_read_through() ->
     been announced since without its text arriving. The first says "published up to" because
     that is what the cursor means; a run time would be a different and unsupported claim."""
     rendered = _about(polled=POLLED)
-    assert "<h2>Who runs it</h2>" in rendered
+    assert '<h2 id="who">Who runs it</h2>' in rendered
     assert "The corpus was last checked for changes published up to 2026-09-11." in rendered
     assert (
         "3 consolidations have been announced and are waiting for their text, "
@@ -198,7 +214,7 @@ def test_a_build_handed_no_state_file_renders_the_page_it_renders_today() -> Non
     pass it get exactly the page they got before it existed. A record the poller wrote before
     closing its first window is the same answer, byte for byte."""
     plain = _about()
-    assert "<h2>Who runs it</h2>" not in plain
+    assert '<h2 id="who">Who runs it</h2>' not in plain
     assert "last checked" not in plain
     assert _about(polled=PolledState()) == plain
     assert _about(operator=OPERATOR, polled=PolledState()) == _about(operator=OPERATOR)

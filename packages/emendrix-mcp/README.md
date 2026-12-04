@@ -128,7 +128,9 @@ Every 60 seconds, on the next request after the interval, the counts are posted 
 service's internal intake, `POST /internal/v1/usage`, at most 500 rows a request, from a task the
 request does not wait for. A post that fails keeps the counts for the next one, at most 10 000
 distinct keys, past which a new name counts as `other`; a restart loses at most what was not yet
-posted. Counting never fails a request. Without `EMENDRIX_MCP_SEARCH_URL` nothing is counted,
+posted. The search service keeps the counts for 400 days and shows them as stored at its
+`/usage/` page; the site's `/privacy/` page says what is counted for a reader, and `/terms/`
+states the budget. Counting never fails a request. Without `EMENDRIX_MCP_SEARCH_URL` nothing is counted,
 and `EMENDRIX_MCP_COUNT_USAGE=false` turns counting off; the budget holds either way.
 
 ## Settings
@@ -166,13 +168,17 @@ runs it behind the site's nginx, with both volumes read-only.
 | Module | Holds |
 |---|---|
 | `emendrix_mcp/__init__.py` | `DISCLAIMER`, re-exported from `emendrix_record` |
-| `emendrix_mcp/tools.py` | what every tool result shares: the sentences a caller is told, the row view |
+| `emendrix_mcp/tools.py` | what every tool result shares: the sentences a caller is told, the row view, the titles, the read-only hints and `tool(server, name, purpose)`, which registers a tool with them |
+| `emendrix_mcp/resolving.py` | reading an act by any of its names and a provision as written, and the `resolved` note saying how |
+| `emendrix_mcp/paging.py` | pages over sorted rows, the opaque cursor, and the `events` map a page carries |
+| `emendrix_mcp/freshness.py` | `checked_through`, `waiting` and the `freshness` sentence, from the catalogue |
 | `emendrix_mcp/tools_acts.py` | `list_acts`: every watched act the catalogue names, a short row each, and the rest only with `detail` |
 | `emendrix_mcp/tools_read.py` | `find_provisions`, `changes_since` |
-| `emendrix_mcp/tools_event.py` | `provision_history`, `get_event`, `list_disputed` |
+| `emendrix_mcp/tools_event.py` | `get_event`, `list_disputed` |
+| `emendrix_mcp/tools_history.py` | `provision_history`, with its four states and `related`, and `provision_text` |
 | `emendrix_mcp/tools_text.py` | `get_change`, with each verbatim side paged behind a visible marker |
 | `emendrix_mcp/tools_substance.py` | `find_substance`, where a CAS or EC number appears and every change to those entries |
-| `emendrix_mcp/tools_search.py` | `search_provisions`, `search_changes`, `provision_text`, `provision_twins`, and `register_search` |
+| `emendrix_mcp/tools_search.py` | `search_provisions`, `search_changes`, `provision_twins`, and `register_search`, which registers those three and `provision_text` |
 | `emendrix_mcp/search_client.py` | `SearchClient`, the one outbound connection, to the search service |
 | `emendrix_mcp/search_models.py` | the search service's answers, mirrored field for field |
 | `emendrix_mcp/resources.py` | the four resources |
@@ -200,9 +206,11 @@ Resolved by `uv` on 2026-10-08 and read from the installed sources, not from doc
 - `mcp` 2.2.0 (with `mcp-types` 2.2.0), capped below 2.3 because 2.3.0 requires `httpx2>=2.10`
   and would move a package the pipeline's model stage resolves; `pydantic` 2.13.4;
   `starlette` 1.7.0; `uvicorn` 0.54.0.
-- Server: `mcp.server.MCPServer(name, instructions=...)`, tools registered with
-  `@server.tool(description=...)` (a function returning a pydantic model publishes its schema as
-  the tool's output schema), resources with `@server.resource("emendrix://...")`.
+- Server: `mcp.server.MCPServer(name, instructions=..., version=...)`, tools registered with
+  `server.tool(name=..., title=..., description=..., annotations=...)`, which this server calls
+  only through `tools.tool(server, name, purpose)` so that every tool gets its title and the
+  read-only hints (a function returning a pydantic model publishes its schema as the tool's
+  output schema), resources with `@server.resource("emendrix://...")`.
 - In-process testing: `async with mcp.Client(server) as client:` then `client.list_tools()`,
   `client.call_tool(name, arguments)`, `client.list_resources()`. Result types use snake_case
   attributes (`tool.output_schema`, `result.structured_content`).

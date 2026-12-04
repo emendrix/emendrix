@@ -253,6 +253,11 @@ Any origin may `GET` any file. There are no credentials, no keys and no cookies,
 rate promise: a client that polls more often than above gets the same bytes and gains
 nothing.
 
+The two live surfaces each keep a budget, in memory and per client address: the MCP server answers up to 120 requests a minute over a sliding window, after which a
+request is answered HTTP `429` with `Retry-After` and a JSON-RPC error carrying `retry_after`
+(see [§"MCP server"](#mcp-server)), and the search service 60 a minute (see
+[§"Search"](#search)).
+
 ## Licence
 
 On the hosted instance the licence is the changelogs repository's: its `LICENSE` puts the
@@ -450,7 +455,8 @@ curl -s 'https://emendrix.eu/search/v1/text?act=eu/32024R1689&location=AR%2050&m
 The same record, for a model: a read-only [Model Context Protocol](https://modelcontextprotocol.io)
 server at `https://emendrix.eu/mcp`. It answers MCP over streamable HTTP, stateless, with one
 JSON response per request: no session, no stream held open, no `initialize` it needs first. There
-is no key and no account; any rate limit is applied at the edge, in front of the server. Its
+is no key and no account. Each client address may send up to 120 requests a minute (see
+"Budget and counting" below). Its
 source is the workspace member [`../packages/emendrix-mcp/`](../packages/emendrix-mcp/). It reads
 the record through [`../packages/emendrix-record/`](../packages/emendrix-record/), the same reader
 any Python consumer can use: the models of the files above and a reader that reads them fresh on
@@ -611,6 +617,27 @@ amendment awaits consolidation, or it is watched and nothing is recorded through
 the poller had read. Without a catalogue these fields are null or empty and the sentence says
 the freshness could not be read.
 
+**Budget and counting.** The server's `instructions` say: "Budget: up to 120 requests a minute
+from one address; a refusal is a JSON-RPC error with `retry_after`. Prefer one call with a larger
+`limit` over many small ones." The window slides and is held in memory, keyed by the client's
+address (the first value of the header the proxy in front sets, where one is configured, else the
+connection's peer); the address is never logged, counted or written. The 121st request in a minute
+is answered HTTP `429` with `Retry-After`, the seconds until the oldest request in the window ages
+out (at least 1), and a JSON-RPC error that echoes the request's `id`:
+
+```json
+{"jsonrpc":"2.0","id":7,"error":{"code":-32029,"message":"rate limited: at most 120 requests a minute from one address; retry after 12 s","data":{"retry_after":12,"limit_per_minute":120}}}
+```
+
+A refused request does not use up the window. Per UTC day the server counts each tool call by
+tool name and outcome (`answered`, `empty`, `error` or `limited`) and each `initialize` by the
+client's `clientInfo.name`, and nothing else: no address, argument, search text, act or provision
+named, user agent, session id or time finer than the day. It posts the counts to the search
+service every 60 seconds, which keeps them for 400 days and shows them as stored at `/usage/`;
+counts not yet posted when the server restarts are lost, and a server with no search service
+counts nothing. The site's `/privacy/` page says the same for a reader, and `/terms/` states the
+budget and that provision text comes one provision per call, by design.
+
 Every result carries the disclaimer and the file each fact was read from, with that file's
 `sha256`, so an answer can be checked against the files above. Every fact is returned as stored.
 A page address is one the site's `catalogue.json` states, or the result says it is unavailable.
@@ -637,6 +664,8 @@ environment, and each variable has a flag of the same name that wins over it:
 | `EMENDRIX_MCP_CATALOGUE` | `--catalogue` | no | a site build's `api/v1/catalogue.json`; `find_substance` reads the substance files beside it; without it every permalink and every substance answer is reported unavailable |
 | `EMENDRIX_MCP_ALLOWED_HOSTS` | `--allowed-hosts` | yes | comma-separated `Host` values to answer, such as `mcp.example.org,localhost:8080`; there is no default |
 | `EMENDRIX_MCP_SEARCH_URL` | `--search-url` | no | the base address of the search service, scheme, host and port; without it `search_provisions`, `search_changes` and `provision_text` answer `unavailable` |
+| `EMENDRIX_MCP_CLIENT_IP_HEADER` | `--client-ip-header` | no | the request header the proxy in front sets to the client's address, whose first value keys the request budget; without it the budget is kept per connection peer |
+| `EMENDRIX_MCP_COUNT_USAGE` | `--count-usage`, `--no-count-usage` | no | count answered requests and post the counts to the search service, default on; `0` or `false` turns it off, and without a search service nothing is counted |
 | `EMENDRIX_MCP_BIND` | `--bind` | no | the address to listen on, default `0.0.0.0` |
 | `EMENDRIX_MCP_PORT` | `--port` | no | the port to listen on, default `8000` |
 

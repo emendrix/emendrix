@@ -62,7 +62,7 @@ _EVENTS: Final = 200
 """Enough events to put the generated tree well past any act the live site has served. A round
 number rather than a tuned one: being over that mark is the point, tracking it is not."""
 
-_HEAVIEST: Final = ("acts/house-rules/index.html", 178663)
+_HEAVIEST: Final = ("acts/house-rules/index.html", 178745)
 """The heaviest page in the generated tree, path and exact bytes, measured 2026-08-31 the day
 the tree split. It is the index, because two hundred toy events of four small changes each make
 light event pages and a long timeline; on the live site, where one event can carry hundreds of
@@ -174,9 +174,12 @@ and the MCP server (90). Nothing on the cards moved.
 client (380 bytes at this depth, the shared glyph and two labels), the act's title block gained
 the card offering a reader questions to ask it, set beside the block in a wrapper (874 with the
 wrapper), and the footer's sentence about the script grew by 17 to say it also copies. Nothing
-on the cards moved."""
+on the cards moved.
 
-_TOTAL_BYTES: Final = 4125248
+82 bytes heavier on 2026-12-04, when every footer gained the links to the privacy and terms
+pages. Nothing on the cards moved."""
+
+_TOTAL_BYTES: Final = 4178218
 """The whole tree's exact bytes over 201 pages, measured 2026-08-31: the number that catches
 weight quietly spreading back onto the index without any one page growing past the heaviest.
 Before the split this input rendered as one page, which is the shape 6.1 MB arrived in.
@@ -362,7 +365,10 @@ page's card moved after its list of changes: 151 of the 200 version pages droppe
 question, 107 to 111 bytes each with its `li`; the other 49, whose two questions fit, and the
 401 provision pages and the act page did not move. No anchor or id moved and no measured
 figure moved with it.
-"""
+
+
+52 970 bytes heavier on 2026-12-04, when every footer gained the links to the privacy and terms
+pages: 88 bytes on each of 601 pages and 82 on the act's, at its depth. No anchor or id moved."""
 
 _IDS: Final = re.compile(r'\sid="([^"]*)"')
 _LINKS: Final = re.compile(r'href="([^"]*)"')
@@ -577,7 +583,7 @@ def test_the_tree_weight_is_a_reviewed_number() -> None:
     )
 
 
-_TABLE_EVENT: Final = 296_356
+_TABLE_EVENT: Final = 296_444
 """The event page carrying a change with 2,000 amended entries of eleven cells, in bytes.
 
 Measured 2026-10-16, when event pages began showing a change's table entries, at 198 173. The
@@ -596,7 +602,10 @@ script, which grew by 17 to say it also copies. No row of the table moved.
 108 bytes lighter on 2026-11-30, later the same day, when the card moved after the list of
 changes and dropped its second question, which would have wrapped to a second chip row. No row
 of the table moved.
-"""
+
+
+88 bytes heavier on 2026-12-04, when every footer gained the links to the privacy and terms
+pages. The cap's share of the page did not move."""
 
 
 def test_an_event_with_two_thousand_amended_entries_is_held_by_the_cap() -> None:

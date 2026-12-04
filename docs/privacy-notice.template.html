@@ -14,12 +14,14 @@
   {{HOSTING_PROVIDER}}, {{CDN_PROVIDER}}, {{BACKUP_LOCATION}}, {{EFFECTIVE_DATE}}. This comment
   may be removed from the filled file.
 -->
-<h1>Privacy notice for email alerts and search</h1>
+<h1>Privacy notice for email alerts, search and the MCP server</h1>
 
 <p>This notice covers the optional account service of this site: the email alerts for watched
 acts and provisions, and the personal feed. It also covers the search service, which sets no
 cookie: what you search for is kept without your address or account, in an anonymous log, for
-90 days. The rest of the site sets no cookie and stores nothing about its readers.</p>
+90 days. And it covers the MCP server, which counts the requests it answers per day, by tool and
+by the name a client gives itself, with no address. The rest of the site sets no cookie and
+stores nothing about its readers.</p>
 
 <h2>Who is responsible</h2>
 <p>The controller of the personal data described here is {{CONTROLLER_NAME}}, reachable at
@@ -43,9 +45,17 @@ cookie: what you search for is kept without your address or account, in an anony
     characters), the day, which of those three you used, and how many results came back. It is
     kept without your address, your account or any cookie, so it cannot be linked to you, but it
     keeps whatever words you typed: do not search for anything you would not want kept.</li>
+  <li>When an assistant calls the MCP server: per day, how many calls each tool answered and how
+    they ended (answered, empty, an error, or refused because one address sent more than 120
+    requests in a minute), and how many times each client name connected (the name the
+    assistant's software gives itself, such as its product name). Nothing else: not your address,
+    not what was asked, no act or provision, no user agent and no time finer than the day. To keep
+    the limit of 120 requests a minute, the server holds each address in memory as the key of its
+    one-minute window, and never logs, counts or writes it; a restart forgets it. The counts are
+    shown as stored at /usage/.</li>
 </ul>
 <p>Nothing else: no name, no payment details, no tracking, and no analytics but the anonymous
-search log above.</p>
+search log and the per-day MCP counts above.</p>
 
 <h2>Why, and on what basis</h2>
 <ul>
@@ -56,8 +66,10 @@ search log above.</p>
     that bounced or reported it as unwanted: the controller's legitimate interest in a secure,
     working service (Article 6(1)(f) GDPR).</li>
   <li>To learn which questions readers ask, so that the pages built next answer them, from the
-    anonymous search log: the controller's legitimate interest in improving the site (Article
-    6(1)(f) GDPR).</li>
+    anonymous search log, and whether assistants that connect get answers, from the per-day MCP
+    counts: the controller's legitimate interest in improving the site (Article 6(1)(f) GDPR).
+    Holding an address for one minute to keep the request limit serves the same interest in a
+    service that stays up for everyone.</li>
 </ul>
 
 <h2>Who processes it</h2>
@@ -86,6 +98,8 @@ contractual clauses). If none does, say that the data stays in the EEA.</p>
     <tr><td>Delivery reports from the mail provider</td><td>deleted after 30 days</td></tr>
     <tr><td>The log of account actions</td><td>deleted after 12 months</td></tr>
     <tr><td>What you searched for</td><td>deleted after 90 days</td></tr>
+    <tr><td>The per-day MCP counts</td><td>deleted after 400 days</td></tr>
+    <tr><td>An address held for the MCP request limit</td><td>in memory only, for the minute it is counted over; never written</td></tr>
     <tr><td>An account not used for 24 months</td><td>you are emailed a warning, and the account is deleted 30 days later unless you sign in</td></tr>
     <tr><td>Backups</td><td>each copy is deleted within 35 days</td></tr>
   </tbody>
