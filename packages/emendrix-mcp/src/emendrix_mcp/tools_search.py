@@ -1,11 +1,13 @@
-"""The search tools: provisions and changes by meaning and by words, one provision's text, twins.
+"""The search tools: provisions and changes by meaning and by words, and twins.
 
-The first three ask the search service through `search_client.py` and hand its answer over as
-it came; ranking there says what is relevant to a query and never whether, which or how anything
-changed. Without a configured service, or with one that does not answer, each answers with
-`unavailable` set. `provision_twins` reads the twin maps the changelogs repository publishes and
-nothing else. A twin is textually similar by a word ratio at or above the map's floor, and that
-is all a pair says.
+The two searches, and `provision_text` (answered in `tools_history.py`, registered here), ask the
+search service through `search_client.py` and hand its answer over as it came; ranking there says
+what is relevant to a query and never whether, which or how anything changed. Without a
+configured service, or with one that does not answer, each answers with `unavailable` set. An
+`act` filter is read by any of the act's names first and passed on as `corpus/key`.
+`provision_twins` reads the twin maps the changelogs repository publishes and nothing else. A
+twin is textually similar by a word ratio at or above the map's floor, and that is all a pair
+says.
 """
 
 from __future__ import annotations
@@ -18,15 +20,19 @@ from mcp.server import MCPServer
 from pydantic import BaseModel, ConfigDict, Field
 
 from emendrix_mcp import DISCLAIMER
-from emendrix_mcp.search_client import Params, SearchClient
-from emendrix_mcp.search_models import (
-    AUTHENTIC,
-    ChangeHit,
-    ProvisionHit,
-    ProvisionText,
-    SearchAnswer,
+from emendrix_mcp.resolving import (
+    ACT_HELP,
+    LOCATION_HELP,
+    ActRead,
+    Resolved,
+    notes,
+    pass_on,
+    resolve_location,
 )
-from emendrix_mcp.tools import tool
+from emendrix_mcp.search_client import Params, SearchClient
+from emendrix_mcp.search_models import ChangeHit, ProvisionHit, SearchAnswer
+from emendrix_mcp.tools import NO_SERVICE, tool
+from emendrix_mcp.tools_history import TextResult, provision_text
 from emendrix_record.reads import Unavailable
 from emendrix_record.record import Record
 from emendrix_record.twins import TwinAnswer, twin_of
@@ -37,7 +43,6 @@ __all__ = [
     "ChangeSearch",
     "ProvisionSearch",
     "TwinsResult",
-    "provision_text",
     "provision_twins",
     "register_search",
     "search_changes",
@@ -45,8 +50,6 @@ __all__ = [
 ]
 
 _FROZEN = ConfigDict(frozen=True)
-
-NO_SERVICE: Final = "search is not configured on this server"
 
 TWIN_SENTENCE: Final = (
     "A twin is a unit of another act that is textually similar to this one by the word ratio "
@@ -73,6 +76,7 @@ class ProvisionSearch(BaseModel):
     disclaimer: str = Field(default=DISCLAIMER, description="Not legal advice.")
     unavailable: tuple[str, ...] = Field(description="Why there is no answer, in words.")
     answer: SearchAnswer[ProvisionHit] | None = Field(description="The answer as served.")
+    resolved: Resolved = ()
 
 
 class ChangeSearch(BaseModel):
@@ -83,6 +87,7 @@ class ChangeSearch(BaseModel):
     disclaimer: str = Field(default=DISCLAIMER, description="Not legal advice.")
     unavailable: tuple[str, ...] = Field(description="Why there is no answer, in words.")
     answer: SearchAnswer[ChangeHit] | None = Field(description="The answer as served.")
+    resolved: Resolved = ()
 
 
 class TwinsResult(BaseModel):
@@ -97,14 +102,20 @@ class TwinsResult(BaseModel):
         description="Each map that pairs the unit, with the twin, the ratio, the method and its "
         "floor, and the differing passages as published."
     )
+    resolved: Resolved = ()
 
 
 def _day(value: date | None) -> str | None:
     return None if value is None else value.isoformat()
 
 
+def _filter(record: Record, act: str | None) -> ActRead | None:
+    return None if act is None else pass_on(record, act)
+
+
 async def search_provisions(
     client: SearchClient | None,
+    record: Record,
     query: str,
     act: str | None = None,
     in_force_on: date | None = None,
@@ -113,11 +124,15 @@ async def search_provisions(
     sector: str | None = None,
 ) -> ProvisionSearch:
     """Provisions for `query`, as the search service ranks them."""
+    read = _filter(record, act)
+    resolved = notes(read)
+    if read is not None and read.unavailable:
+        return ProvisionSearch(unavailable=read.unavailable, answer=None, resolved=resolved)
     if client is None:
-        return ProvisionSearch(unavailable=(NO_SERVICE,), answer=None)
+        return ProvisionSearch(unavailable=(NO_SERVICE,), answer=None, resolved=resolved)
     params: Params = {
         "q": query,
-        "act": act,
+        "act": None if read is None else read.name,
         "in_force_on": _day(in_force_on),
         "limit": limit,
         "cursor": cursor,
@@ -125,12 +140,13 @@ async def search_provisions(
     }
     answer = await client.provisions(params)
     if isinstance(answer, Unavailable):
-        return ProvisionSearch(unavailable=(answer.reason,), answer=None)
-    return ProvisionSearch(unavailable=(), answer=answer)
+        return ProvisionSearch(unavailable=(answer.reason,), answer=None, resolved=resolved)
+    return ProvisionSearch(unavailable=(), answer=answer, resolved=resolved)
 
 
 async def search_changes(
     client: SearchClient | None,
+    record: Record,
     query: str,
     act: str | None = None,
     since: date | None = None,
@@ -139,11 +155,15 @@ async def search_changes(
     sector: str | None = None,
 ) -> ChangeSearch:
     """Recorded changes for `query`, as the search service ranks them."""
+    read = _filter(record, act)
+    resolved = notes(read)
+    if read is not None and read.unavailable:
+        return ChangeSearch(unavailable=read.unavailable, answer=None, resolved=resolved)
     if client is None:
-        return ChangeSearch(unavailable=(NO_SERVICE,), answer=None)
+        return ChangeSearch(unavailable=(NO_SERVICE,), answer=None, resolved=resolved)
     params: Params = {
         "q": query,
-        "act": act,
+        "act": None if read is None else read.name,
         "since": _day(since),
         "limit": limit,
         "cursor": cursor,
@@ -151,72 +171,38 @@ async def search_changes(
     }
     answer = await client.changes(params)
     if isinstance(answer, Unavailable):
-        return ChangeSearch(unavailable=(answer.reason,), answer=None)
-    return ChangeSearch(unavailable=(), answer=answer)
-
-
-async def provision_text(
-    client: SearchClient | None,
-    act: str,
-    location: str,
-    version: str | None = None,
-    at: date | None = None,
-    offset: int = 0,
-    max_chars: int = 8000,
-) -> ProvisionText:
-    """One provision's verbatim text, one page of it, as the search service returns it."""
-    found: ProvisionText | Unavailable = Unavailable(reason=NO_SERVICE)
-    if client is not None:
-        params: Params = {
-            "act": act,
-            "location": location,
-            "version": version,
-            "at": _day(at),
-            "offset": offset,
-            "max_chars": max_chars,
-        }
-        found = await client.text(params)
-    if not isinstance(found, Unavailable):
-        return found
-    return ProvisionText(
-        corpus=None,
-        act=act,
-        location=location,
-        version=None,
-        version_date=None,
-        asked_at=at,
-        pending=False,
-        heading=None,
-        page=None,
-        parts=(),
-        authority_url="",
-        page_url="",
-        authentic=AUTHENTIC,
-        unavailable=(found.reason,),
-    )
+        return ChangeSearch(unavailable=(answer.reason,), answer=None, resolved=resolved)
+    return ChangeSearch(unavailable=(), answer=answer, resolved=resolved)
 
 
 def provision_twins(
     record: Record, changelogs: Path | None, act: str, location: str
 ) -> TwinsResult:
-    """The units of other acts the published twin maps pair with `location` of `act`."""
+    """The units of other acts the published twin maps pair with `location` of `act`, read as
+    its top-level unit."""
+    read = pass_on(record, act)
+    place = resolve_location(location)
+    resolved = notes(read, place)
+    if place.unit is not None and place.unit != place.location:
+        resolved += (f"{place.location} lies in {place.unit}; twins pair top-level units",)
     if changelogs is None:
-        return TwinsResult(unavailable=("no twin maps are configured on this server",), answer=None)
-    if "/" in act:
-        corpus, key = act.split("/", 1)
+        why: tuple[str, ...] = ("no twin maps are configured on this server",)
+    elif "/" not in read.name:
+        why = read.unavailable or (f"the record holds no act {act!r}",)
     else:
-        row = record.act_row(act)
-        if isinstance(row, Unavailable):
-            return TwinsResult(unavailable=(row.reason,), answer=None)
-        corpus, key = row.corpus, row.key
-    found = twin_of(changelogs, corpus, key, location)
+        why = place.unavailable
+    if why or place.unit is None or changelogs is None:
+        return TwinsResult(unavailable=why, answer=None, resolved=resolved)
+    corpus, key = read.name.split("/", 1)
+    found = twin_of(changelogs, corpus, key, place.unit)
     if isinstance(found, Unavailable):
-        return TwinsResult(unavailable=(found.reason,), answer=None)
-    return TwinsResult(unavailable=(), answer=found)
+        return TwinsResult(unavailable=(found.reason,), answer=None, resolved=resolved)
+    return TwinsResult(unavailable=(), answer=found, resolved=resolved)
 
 
-_ACT = Annotated[str, Field(description="The act's key, or `corpus/key`.")]
-_LOCATION = Annotated[str, Field(description="A canonical location such as `AR 50` or `AN I`.")]
+_ACT = Annotated[str, Field(description=ACT_HELP)]
+_LOCATION = Annotated[str, Field(description=LOCATION_HELP)]
+_FILTER = Annotated[str | None, Field(description=f"One act; all when omitted. {ACT_HELP}")]
 _LIMIT = Annotated[int, Field(description="Results per page, 1 to 25.")]
 _CURSOR = Annotated[str | None, Field(description="The `next_cursor` of the previous page.")]
 _SECTOR = Annotated[str | None, Field(description="An act `domain` as `list_acts` spells it.")]
@@ -237,7 +223,7 @@ def register_search(
     )
     async def search_provisions_tool(
         query: Annotated[str, Field(description="Words, a phrase, or an act and a provision.")],
-        act: Annotated[str | None, Field(description="One act's key; all when omitted.")] = None,
+        act: _FILTER = None,
         in_force_on: Annotated[
             date | None, Field(description="Search the version in force on this date.")
         ] = None,
@@ -245,7 +231,9 @@ def register_search(
         cursor: _CURSOR = None,
         sector: _SECTOR = None,
     ) -> ProvisionSearch:
-        return await search_provisions(client, query, act, in_force_on, limit, cursor, sector)
+        return await search_provisions(
+            client, record, query, act, in_force_on, limit, cursor, sector
+        )
 
     @tool(
         server,
@@ -258,7 +246,7 @@ def register_search(
     )
     async def search_changes_tool(
         query: Annotated[str, Field(description="Words or a phrase.")],
-        act: Annotated[str | None, Field(description="One act's key; all when omitted.")] = None,
+        act: _FILTER = None,
         since: Annotated[
             date | None, Field(description="The earliest in-force date, YYYY-MM-DD.")
         ] = None,
@@ -266,7 +254,7 @@ def register_search(
         cursor: _CURSOR = None,
         sector: _SECTOR = None,
     ) -> ChangeSearch:
-        return await search_changes(client, query, act, since, limit, cursor, sector)
+        return await search_changes(client, record, query, act, since, limit, cursor, sector)
 
     @tool(
         server,
@@ -286,8 +274,8 @@ def register_search(
         at: Annotated[date | None, Field(description="The version in force on this date.")] = None,
         offset: Annotated[int, Field(description="Where the page starts.")] = 0,
         max_chars: Annotated[int, Field(description="Characters per page, 1 to 50000.")] = 8000,
-    ) -> ProvisionText:
-        return await provision_text(client, act, location, version, at, offset, max_chars)
+    ) -> TextResult:
+        return await provision_text(client, record, act, location, version, at, offset, max_chars)
 
     @tool(
         server,

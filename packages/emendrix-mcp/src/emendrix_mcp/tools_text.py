@@ -7,7 +7,9 @@ only characters a page holds that the payload does not. Everything a reader need
 change without the text, `changed_within` and the cited sentences, is returned whole.
 
 `disputed` and `dispute_reason` are the index row's: a payload written before the reason was
-stored lacks it, and the row always carries it.
+stored lacks it, and the row always carries it. Changes are filed by top-level unit, so a
+sub-provision asked of `get_change` is read as its unit and the answer says so; the act and the
+provision are read by any of their names first, and `resolved` says how.
 """
 
 from __future__ import annotations
@@ -18,6 +20,7 @@ from typing import Final
 from pydantic import BaseModel, ConfigDict, Field
 
 from emendrix_mcp import DISCLAIMER
+from emendrix_mcp.resolving import Resolved, notes, resolve_act, resolve_location
 from emendrix_mcp.tools import EventRef, Links, reason_sentence
 from emendrix_record.models import ProvisionRow
 from emendrix_record.payload import (
@@ -50,6 +53,7 @@ LEADING_MARKER: Final = "[… {offset} characters before this page, from offset=
 """Prepended to a page that starts after the beginning of its side."""
 
 MAX_CHARS_LIMIT: Final = 50_000
+_SUGGESTED: Final = 5
 
 
 class TextPage(BaseModel):
@@ -145,6 +149,7 @@ class ChangeResult(BaseModel):
     disclaimer: str = Field(default=DISCLAIMER, description="Not legal advice.")
     unavailable: tuple[str, ...] = Field(description="What could not be read, in words.")
     change: ChangeDetail | None = Field(description="The change; null when it could not be read.")
+    resolved: Resolved = ()
 
 
 def _provision_url(links: Links, location: str) -> tuple[str | None, str | None]:
@@ -157,6 +162,15 @@ def _provision_url(links: Links, location: str) -> tuple[str | None, str | None]
     return links.provision(location)
 
 
+def _suggest(record: Record, act: str, version: str, reason: str) -> str:
+    """`reason`, with the act's newest versions when it is the version that named nothing."""
+    index = record.act(act)
+    if isinstance(index, Unavailable) or not isinstance(Record.event(index, version), Unavailable):
+        return reason
+    newest = ", ".join(event.to_version for event in index.events[:_SUGGESTED])
+    return f"{reason}; its newest versions are {newest}" if newest else reason
+
+
 def get_change(
     record: Record,
     act: str,
@@ -167,13 +181,26 @@ def get_change(
     offset: int = 0,
 ) -> ChangeResult:
     """The `occurrence`-th change at `location` in the event producing `version`, paged."""
-    read = record.change(act, version, location, occurrence)
+    act_read = resolve_act(record, act)
+    place = resolve_location(location)
+    resolved = notes(act_read, place)
+    if act_read.key is None or place.unit is None:
+        why = (*act_read.unavailable, *place.unavailable)
+        return ChangeResult(unavailable=why, change=None, resolved=resolved)
+    if place.location != place.unit:
+        resolved += (
+            f"{place.location} lies in {place.unit}, and changes are filed by top-level unit, "
+            f"so this is the change to {place.unit}; its `changed_within` names the parts "
+            "that differ",
+        )
+    read = record.change(act_read.name, version, place.unit, occurrence)
     if isinstance(read, Unavailable):
-        return ChangeResult(unavailable=(read.reason,), change=None)
+        why = (_suggest(record, act_read.name, version, read.reason),)
+        return ChangeResult(unavailable=why, change=None, resolved=resolved)
     stored = read.change.change
     corpus, key = stored.provision.act.corpus, stored.provision.act.key
     links = Links(record, corpus, key)
-    url, why = _provision_url(links, location)
+    url, why_not = _provision_url(links, place.unit)
     detail = ChangeDetail(
         corpus=corpus,
         key=key,
@@ -185,7 +212,7 @@ def get_change(
         row=read.row,
         reason_sentence=None if read.row is None else reason_sentence(read.row.dispute_reason),
         provision_url=url,
-        provision_url_unavailable=why,
+        provision_url_unavailable=why_not,
         change_type=stored.change_type,
         version=stored.provision.version,
         heading=stored.heading,
@@ -205,4 +232,4 @@ def get_change(
         unexplained=read.change.unexplained,
         unexplained_kind=read.change.unexplained_kind,
     )
-    return ChangeResult(unavailable=(), change=detail)
+    return ChangeResult(unavailable=(), change=detail, resolved=resolved)

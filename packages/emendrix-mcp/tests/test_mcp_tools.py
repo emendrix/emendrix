@@ -14,15 +14,20 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
+import anyio
+import httpx
 import pytest
 from pydantic import BaseModel
 
 from emendrix_mcp import DISCLAIMER
 from emendrix_mcp.resources import methodology
+from emendrix_mcp.search_client import SearchClient
+from emendrix_mcp.search_models import AUTHENTIC
 from emendrix_mcp.tools import ChangeRow, EventRef
 from emendrix_mcp.tools_acts import NOT_GIVEN, list_acts
 from emendrix_mcp.tools_event import describe_act, get_event, list_disputed
-from emendrix_mcp.tools_read import changes_since, find_provisions, provision_history
+from emendrix_mcp.tools_history import HistoryResult, provision_history
+from emendrix_mcp.tools_read import changes_since, find_provisions
 from emendrix_mcp.tools_text import (
     LEADING_MARKER,
     MAX_CHARS_LIMIT,
@@ -91,13 +96,19 @@ def _event(result: BaseModel, row: ChangeRow) -> EventRef:
     return _events(result)[row.event]
 
 
+def _history(
+    record: Record, act: str, location: str, client: SearchClient | None = None
+) -> HistoryResult:
+    return anyio.run(provision_history, record, client, act, location)
+
+
 def _every_result(record: Record) -> list[BaseModel]:
     return [
         list_acts(record),
         list_acts(record, detail=True),
         find_provisions(record, HOUSE, ""),
         changes_since(record, EARLY),
-        provision_history(record, HOUSE, "AR 2"),
+        _history(record, HOUSE, "AR 2"),
         get_change(record, HOUSE, "v3", "AR 9"),
         get_event(record, HOUSE, "v3"),
         list_disputed(record),
@@ -153,7 +164,8 @@ def test_limit_keeps_the_newest_rows_and_counts_the_rest(record: Record) -> None
 
 def test_an_act_the_record_does_not_hold_is_said_in_words(record: Record) -> None:
     result = changes_since(record, EARLY, acts=("attic-rules", HOUSE))
-    assert result.unavailable == ("the record holds no act 'attic-rules'",)
+    (said,) = result.unavailable
+    assert said.startswith("the record holds no act 'attic-rules'; ")
     assert {row.key for row in result.rows} == {HOUSE}
 
 
@@ -186,21 +198,12 @@ def test_find_provisions_lists_in_document_order(tmp_path: Path) -> None:
     assert [match.location for match in found.provisions] == ORDERED
 
 
-def test_an_untouched_provision_has_no_rows_and_the_window_in_words(record: Record) -> None:
-    result = provision_history(record, HOUSE, "AR 1")
-    assert result.rows == () and result.window is not None
-    assert result.sentence.startswith("No recorded change to AR 1 of toy/house-rules")
-    assert result.window.sentence in result.sentence
-    assert (result.window.from_version, result.window.to_version) == ("v1", "v3")
-    assert result.sentence.endswith("returns nothing here.")
-    assert not provision_history(record, HOUSE, "AR 2").sentence.endswith("returns nothing here.")
-
-
 def test_a_touched_provision_lists_its_stored_rows_newest_first(record: Record) -> None:
-    result = provision_history(record, HOUSE, "AR 2")
+    result = _history(record, HOUSE, "AR 2")
     assert [row.row.model_dump(mode="json") for row in result.rows] == _index(HOUSE)["provisions"][
         "AR 2"
     ]
+    assert (result.state, result.resolved, result.related) == ("changed", (), ())
 
 
 def test_find_provisions_matches_names_and_headings_only(record: Record) -> None:
@@ -362,6 +365,21 @@ def test_an_unknown_change_is_said_in_words(record: Record) -> None:
     assert result.disclaimer == DISCLAIMER
 
 
+def test_an_unknown_version_lists_the_newest_versions(record: Record) -> None:
+    (said,) = get_change(record, HOUSE, "v9", "AR 2").unavailable
+    assert said.startswith("the record holds no event of toy/house-rules producing 'v9'")
+    assert said.endswith("; its newest versions are v3, v2")
+
+
+def test_a_sub_provision_of_get_change_is_read_as_its_unit(record: Record) -> None:
+    result = get_change(record, "House Rules of Flat 3B", "v2", "Article 2(1)")
+    assert result.change is not None and result.change.location == "AR 2"
+    assert result.change == get_change(record, HOUSE, "v2", "AR 2").change
+    first, second, third = result.resolved
+    assert "toy/house-rules" in first and second == "'Article 2(1)' read as AR 2 PA 1"
+    assert third.startswith("AR 2 PA 1 lies in AR 2")
+
+
 # --- get_event and list_disputed ------------------------------------------------------------
 
 
@@ -449,3 +467,122 @@ def test_the_methodology_names_no_figure(record: Record) -> None:
     text = methodology(record)
     assert DISCLAIMER in text
     assert not any(character.isdigit() for character in text)
+
+
+# --- provision_history: what an empty history means ----------------------------------------
+
+
+def _text_service(stored: set[str], requests: list[httpx.Request]) -> SearchClient:
+    """A search service whose newest stored version of the house act holds `stored`."""
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        location = request.url.params["location"]
+        found = location in stored
+        page = {"text": "w", "offset": 0, "returned_chars": 1, "total_chars": 9, "next_offset": 1}
+        return httpx.Response(
+            200,
+            json={
+                "corpus": "toy",
+                "act": HOUSE,
+                "location": location,
+                "version": "v3",
+                "version_date": None,
+                "asked_at": None,
+                "pending": False,
+                "heading": None,
+                "page": page if found else None,
+                "parts": [],
+                "authority_url": "",
+                "page_url": "",
+                "authentic": AUTHENTIC,
+                "disclaimer": DISCLAIMER,
+                "unavailable": []
+                if found
+                else [f"version v3 of the act has no provision at {location}"],
+            },
+        )
+
+    return SearchClient("http://search.test", transport=httpx.MockTransport(answer))
+
+
+def _lettered(tmp_path: Path) -> Record:
+    """The fixture with the house act's newest `AR 2` row filed again under `AR 10a` only."""
+    copy = tmp_path / "changelogs"
+    shutil.copytree(CHANGELOGS, copy)
+    path = copy / "toy" / HOUSE / "index.json"
+    index = _raw(path)
+    index["provisions"]["AR 10a"] = [index["provisions"]["AR 2"][0]]
+    path.write_text(json.dumps(index), encoding="utf-8")
+    return Record(copy, CATALOGUE)
+
+
+def test_a_label_and_a_human_location_give_the_canonical_rows(record: Record) -> None:
+    named = _history(record, "house rules", "Article 2")
+    canonical = _history(record, HOUSE, "AR 2")
+    assert named.rows == canonical.rows and named.rows
+    assert named.resolved == (
+        "act 'house rules' read as toy/house-rules, by its alias",
+        "'Article 2' read as AR 2",
+    )
+
+
+def test_an_unchanged_unit_beside_a_lettered_sibling_says_both(tmp_path: Path) -> None:
+    requests: list[httpx.Request] = []
+    result = _history(_lettered(tmp_path), HOUSE, "Article 10", _text_service({"AR 10"}, requests))
+    assert (result.state, result.rows, result.unavailable) == ("unchanged", (), ())
+    assert [(unit.location, unit.newest_version) for unit in result.related] == [("AR 10a", "v3")]
+    assert "No recorded change" not in result.sentence
+    assert "related by numbering only" in result.sentence.casefold()
+    assert result.window is not None and result.window.sentence in result.sentence
+    (asked,) = requests
+    assert dict(asked.url.params) == {
+        "act": f"toy/{HOUSE}",
+        "location": "AR 10",
+        "max_chars": "1",
+    }
+
+
+def test_a_unit_the_act_does_not_have_is_not_a_provision(record: Record) -> None:
+    result = _history(record, HOUSE, "AR 999", _text_service({"AR 9"}, []))
+    assert result.state == "not_a_provision" and result.rows == ()
+    assert result.candidates == ("AR 2", "AR 3", "AR 4", "AR 9", "AN I")
+    assert "No recorded change" not in result.sentence
+    assert result.unavailable == ("version v3 of the act has no provision at AR 999",)
+
+
+def test_without_a_search_service_existence_is_unchecked(record: Record) -> None:
+    result = _history(record, HOUSE, "AR 1")
+    assert result.state == "unchecked" and result.rows == () and result.candidates == ()
+    assert "could not be checked" in result.sentence
+    assert not result.sentence.startswith("No recorded change")
+    assert "search is not configured" in result.unavailable[0]
+
+
+def test_a_service_that_fails_leaves_existence_unchecked(record: Record) -> None:
+    failing = SearchClient(
+        "http://search.test", transport=httpx.MockTransport(lambda _: httpx.Response(500))
+    )
+    result = _history(record, HOUSE, "AR 1", failing)
+    assert result.state == "unchecked" and "status 500" in result.unavailable[0]
+
+
+def test_a_sub_location_keeps_only_the_rows_that_touch_it(tmp_path: Path) -> None:
+    copy = tmp_path / "changelogs"
+    shutil.copytree(CHANGELOGS, copy)
+    path = copy / "toy" / HOUSE / "index.json"
+    index = _raw(path)
+    index["provisions"]["AN I"][1]["changed_within"] = ["AN I", "AN I SLOT 1"]
+    path.write_text(json.dumps(index), encoding="utf-8")
+    result = _history(Record(copy, CATALOGUE), HOUSE, "AN I SLOT 2")
+    assert [row.row.version for row in result.rows] == ["v3"]
+    assert (result.state, result.unit, result.location) == ("changed", "AN I", "AN I SLOT 2")
+    assert "filed under AN I" in result.sentence
+
+
+def test_an_unread_act_or_location_is_said_and_never_guessed(record: Record) -> None:
+    act = _history(record, "attic", "AR 2")
+    assert act.state == "unchecked" and act.window is None
+    assert act.unavailable[0].startswith("the record holds no act 'attic'")
+    place = _history(record, HOUSE, "Article 6 bis")
+    assert place.rows == () and "not a provision reference" in place.unavailable[0]

@@ -21,6 +21,7 @@ from mcp.server import MCPServer
 from pydantic import Field
 
 from emendrix_mcp import DISCLAIMER, __version__
+from emendrix_mcp.resolving import ACT_HELP, LOCATION_HELP
 from emendrix_mcp.resources import register_resources
 from emendrix_mcp.search_client import SearchClient
 from emendrix_mcp.tools import (
@@ -37,14 +38,13 @@ from emendrix_mcp.tools_event import (
     get_event,
     list_disputed,
 )
+from emendrix_mcp.tools_history import HistoryResult, provision_history
 from emendrix_mcp.tools_read import (
     Basis,
     ChangesResult,
-    HistoryResult,
     ProvisionsResult,
     changes_since,
     find_provisions,
-    provision_history,
 )
 from emendrix_mcp.tools_search import register_search
 from emendrix_mcp.tools_substance import FIND_SUBSTANCE, SubstanceAnswer, find_substance
@@ -81,11 +81,15 @@ INSTRUCTIONS: Final = (
     "says only how relevant it is to the query, and a `similar` match is a similarity match, "
     "not a statement that the provision is about the query. It gives no legal advice, does not "
     "interpret law, and decides nothing: it never works out whether, where or how something "
-    "changed, and it resolves no free reference beyond the act-and-provision forms "
-    "`search_provisions` answers first, such as an act's name followed by 'Article 10(9)'. "
-    "Name an act by its key, a provision by its canonical location string (`AR 50`, `AN I`) "
-    "as `list_acts`, `find_provisions` and the search results give them, and hand a CAS or EC "
-    "number to `find_substance`. Say the provenance you relied on.\n\n"
+    "changed, and it resolves no free reference beyond an act's names and the provision forms "
+    "below, which `search_provisions` also answers first when a query is an act's name followed "
+    "by 'Article 10(9)'. Name an act by its key or its label; a provision as `AR 50`, "
+    "`Article 50(7)` or `Annex IV`; every answer says how it read them, in `resolved`. A point "
+    "below a paragraph is left unread and said, never guessed. When `provision_history` has no "
+    "row, its `state` says whether the provision is in the newest stored version "
+    "(`unchanged`), is not (`not_a_provision`, with `candidates`) or could not be checked "
+    "(`unchecked`); `related` names units numbered like it, related by numbering only. Hand a "
+    "CAS or EC number to `find_substance`. Say the provenance you relied on.\n\n"
     f"{WINDOW_SENTENCE} {DISPUTED_SENTENCE} {APPLIES_FROM_SENTENCE} {ONE_SIGNAL_SENTENCE} "
     f"{ENVELOPE_SENTENCE}\n\n{BUDGET_SENTENCE}\n\n{DISCLAIMER}"
 )
@@ -105,10 +109,8 @@ TOOLS: Final = (
     "provision_twins",
 )
 
-Act = Annotated[str, Field(description="The act's key, or `corpus/key`, as `list_acts` gives it.")]
-Location = Annotated[
-    str, Field(description="A canonical location string such as `AR 50`, as the record stores it.")
-]
+Act = Annotated[str, Field(description=ACT_HELP)]
+Location = Annotated[str, Field(description=LOCATION_HELP)]
 Version = Annotated[
     str, Field(description="The version an event produced, or its entry key, as stored.")
 ]
@@ -179,7 +181,9 @@ def build_server(
     )
     def changes_since_tool(
         since: Annotated[date, Field(description="The earliest date, YYYY-MM-DD.")],
-        acts: Annotated[list[str] | None, Field(description="Act keys; all when omitted.")] = None,
+        acts: Annotated[
+            list[str] | None, Field(description=f"Acts; all when omitted. {ACT_HELP}")
+        ] = None,
         basis: Annotated[Basis, Field(description="Which stored date to compare.")] = "updated_on",
         include_disputed: Annotated[bool, Field(description="Keep disputed rows.")] = True,
         limit: Annotated[int, Field(description="At most this many rows, 1 to 500.")] = 50,
@@ -191,12 +195,14 @@ def build_server(
     @tool(
         server,
         "provision_history",
-        "Every recorded change to one top-level provision, newest first, with the window "
-        "the record covers for the act. An empty list means no recorded change to that "
-        "provision in the window, and the result says so in words.",
+        "Every recorded change to one provision, newest first, with the window the record "
+        "covers for the act: rows are filed by top-level unit, and a sub-provision keeps the "
+        "rows whose `changed_within` touches it. With no row, `state` says whether the "
+        "provision exists unchanged, does not exist (with `candidates`) or could not be "
+        "checked; `related` lists units numbered like it, never merged into the rows.",
     )
-    def provision_history_tool(act: Act, location: Location) -> HistoryResult:
-        return provision_history(record, act, location)
+    async def provision_history_tool(act: Act, location: Location) -> HistoryResult:
+        return await provision_history(record, search, act, location)
 
     @tool(
         server,
@@ -206,8 +212,9 @@ def build_server(
         "offset=M]' and paged by `offset`; the cited sentences with their URLs; "
         "`changed_within`; the three signals with their detail; `dispute_reason` and its "
         "sentence; `in_force`; `applies_from` with its reason; amending acts; the gate "
-        "outcome or why it is unexplained. `occurrence` counts repeats of one location "
-        "in one event from 1.",
+        "outcome or why it is unexplained. A sub-provision is read as its top-level unit. "
+        "`occurrence` counts repeats of one location in one event from 1; an unknown "
+        "`version` is answered with the act's newest versions.",
     )
     def get_change_tool(
         act: Act,
@@ -242,7 +249,9 @@ def build_server(
         "recorded change in the window is disputed for that filter.",
     )
     def list_disputed_tool(
-        act: Annotated[str | None, Field(description="One act's key; all when omitted.")] = None,
+        act: Annotated[
+            str | None, Field(description=f"One act; all when omitted. {ACT_HELP}")
+        ] = None,
         reason: Annotated[str | None, Field(description="One `dispute_reason` code.")] = None,
         limit: Annotated[int, Field(description="At most this many rows, 1 to 2000.")] = 200,
         cursor: Cursor = None,

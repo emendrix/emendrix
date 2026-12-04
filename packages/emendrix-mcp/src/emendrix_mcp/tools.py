@@ -7,10 +7,11 @@ states each event's provenance once, in its `events` map. Every address is a val
 the catalogue; without one the field is null and a sentence says why.
 
 The tools themselves are in `tools_acts.py` (the acts), `tools_read.py` (provisions by name,
-one provision's history, changes since a date), `tools_event.py` (one act, one event, the
-disputes) and `tools_text.py` (one change with its paged text), split by the question each
-answers; `paging.py` cuts pages and builds the `events` map, `freshness.py` reads how far the
-poller had read.
+changes since a date), `tools_history.py` (one provision's history), `tools_event.py` (one act,
+one event, the disputes), `tools_text.py` (one change, or one provision, with its paged text)
+and `tools_search.py` (search and twins), split by the question each answers; `resolving.py`
+reads the act and provision a caller named, `paging.py` cuts pages and builds the `events` map,
+`freshness.py` reads how far the poller had read.
 """
 
 from __future__ import annotations
@@ -32,6 +33,7 @@ from emendrix_record.record import Record, entry_key
 __all__ = [
     "APPLIES_FROM_SENTENCE",
     "DISPUTED_SENTENCE",
+    "NO_SERVICE",
     "ONE_SIGNAL_SENTENCE",
     "POINTER",
     "READ_ONLY",
@@ -70,6 +72,7 @@ ONE_SIGNAL_SENTENCE: Final = (
     "(`metadata_only_units`, `instruction_only_units`), never as changes."
 )
 POINTER: Final = "What every answer's fields mean is in the server instructions."
+NO_SERVICE: Final = "search is not configured on this server"
 _NO_SENTENCE: Final = "no sentence is published for this dispute_reason code"
 
 READ_ONLY: Final = ToolAnnotations(

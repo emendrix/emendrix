@@ -20,10 +20,10 @@ from emendrix_mcp import DISCLAIMER
 from emendrix_mcp.search_client import SURFACE_HEADER, SearchClient
 from emendrix_mcp.search_models import AUTHENTIC, ChangeHit, ProvisionHit, SearchAnswer
 from emendrix_mcp.server import build_server
+from emendrix_mcp.tools_history import provision_text
 from emendrix_mcp.tools_search import (
     NO_SERVICE,
     TWIN_SENTENCE,
-    provision_text,
     provision_twins,
     search_changes,
     search_provisions,
@@ -143,23 +143,25 @@ def test_each_search_tool_returns_the_decoded_answer_and_sends_the_surface() -> 
 
     async def main() -> None:
         provisions = await search_provisions(
-            client, "quiet", act="house-rules", in_force_on=date(2026, 1, 1), limit=5
+            client, _record(), "quiet", act="house-rules", in_force_on=date(2026, 1, 1), limit=5
         )
         assert provisions.unavailable == ()
         assert provisions.answer is not None
         assert provisions.answer.model_dump(mode="json") == ANSWERS["/search/v1/provisions"]
-        changes = await search_changes(client, "quiet", cursor="10", sector="Housing")
+        changes = await search_changes(client, _record(), "quiet", cursor="10", sector="Housing")
         assert changes.answer is not None and changes.answer.results[0].disputed
         assert (changes.answer.matches, provisions.answer.results[0].marks) == (11, ((0, 4),))
         assert (changes.answer.nothing_matched, changes.answer.results[0].unit) == (False, "AR 9")
-        text = await provision_text(client, "toy/house-rules", "AR 9", at=date(2026, 2, 1))
-        assert text.model_dump(mode="json") == TEXT
+        text = await provision_text(
+            client, _record(), "toy/house-rules", "AR 9", at=date(2026, 2, 1)
+        )
+        assert text.model_dump(mode="json") == {**TEXT, "resolved": []}
 
     anyio.run(main)
     first, second, third = service.requests
     assert all(each.headers[SURFACE_HEADER[0]] == SURFACE_HEADER[1] for each in service.requests)
     assert str(first.url) == (
-        f"{BASE}/search/v1/provisions?q=quiet&act=house-rules&in_force_on=2026-01-01&limit=5"
+        f"{BASE}/search/v1/provisions?q=quiet&act=toy%2Fhouse-rules&in_force_on=2026-01-01&limit=5"
     )
     assert dict(second.url.params) == {
         "q": "quiet",
@@ -213,9 +215,9 @@ def test_a_provision_answer_reads_its_change_dates() -> None:
 
 def test_no_configured_service_is_unavailable_with_the_disclaimer() -> None:
     async def main() -> None:
-        provisions = await search_provisions(None, "quiet")
-        changes = await search_changes(None, "quiet")
-        text = await provision_text(None, "house-rules", "AR 9")
+        provisions = await search_provisions(None, _record(), "quiet")
+        changes = await search_changes(None, _record(), "quiet")
+        text = await provision_text(None, _record(), "house-rules", "AR 9")
         for result in (provisions, changes, text):
             assert result.unavailable == (NO_SERVICE,)
             assert result.disclaimer == DISCLAIMER
@@ -249,9 +251,9 @@ def test_a_service_that_fails_is_unavailable_with_a_reason(handler: Any, reason:
     client = _client(handler)
 
     async def main() -> None:
-        provisions = await search_provisions(client, "quiet")
-        changes = await search_changes(client, "quiet")
-        text = await provision_text(client, "house-rules", "AR 9")
+        provisions = await search_provisions(client, _record(), "quiet")
+        changes = await search_changes(client, _record(), "quiet")
+        text = await provision_text(client, _record(), "house-rules", "AR 9")
         for result in (provisions, changes, text):
             (said,) = result.unavailable
             assert reason in said
@@ -311,5 +313,32 @@ def test_the_tools_answer_through_the_server() -> None:
     assert changes is not None and changes["answer"]["kind"] == "changes"
     sent = [each.url.params.get("sector") for each in service.requests[:2]]
     assert sent == ["Housing", "Gardens"]
-    assert text == TEXT
+    assert text == {**TEXT, "resolved": []}
     assert twins is not None and twins["answer"]["twins"][0]["twin_unit"] == "AR 1"
+
+
+def test_a_search_act_is_read_by_its_label_and_passed_on_as_corpus_key() -> None:
+    service = Service()
+    client = _client(service)
+
+    async def main() -> None:
+        found = await search_changes(client, _record(), "quiet", act="House Rules of Flat 3B")
+        assert found.answer is not None
+        assert found.resolved == (
+            "act 'House Rules of Flat 3B' read as toy/house-rules, by its label",
+        )
+        text = await provision_text(client, _record(), "house rules", "Article 9")
+        assert text.resolved[1] == "'Article 9' read as AR 9"
+        unknown = await search_provisions(client, _record(), "quiet", act="attic")
+        assert unknown.answer is None and "no act 'attic'" in unknown.unavailable[0]
+
+    anyio.run(main)
+    changes, text = service.requests
+    assert changes.url.params["act"] == "toy/house-rules"
+    assert (text.url.params["act"], text.url.params["location"]) == ("toy/house-rules", "AR 9")
+
+
+def test_a_twin_is_asked_by_label_and_by_a_sub_provision() -> None:
+    found = provision_twins(_record(), TWINS, "toy/alpha", "Article 2(1)")
+    assert found.answer is not None and found.answer.twins[0].twin_unit == "AR 1"
+    assert found.resolved[-1] == "AR 2 PA 1 lies in AR 2; twins pair top-level units"

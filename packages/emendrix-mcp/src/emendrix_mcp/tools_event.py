@@ -5,7 +5,7 @@ counts are the payload's own, and the units only one signal names are listed by 
 as changes. The disputed rows are grouped by the `dispute_reason` code the index stores, each
 group carrying the sentence the site prints beside that code. An event's rows and the disputed
 rows are answered a page at a time, and every result that lists rows states each event they
-name once, in `events`.
+name once, in `events`. An act is read by any of its names, and `resolved` says how.
 """
 
 from __future__ import annotations
@@ -16,6 +16,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from emendrix_mcp import DISCLAIMER
 from emendrix_mcp.paging import Events, NextCursor, events_of, page_rows
+from emendrix_mcp.resolving import Resolved, notes, resolve_act
 from emendrix_mcp.tools import (
     ChangeRow,
     EventRef,
@@ -152,29 +153,36 @@ class EventResult(BaseModel):
     events: Events
     next_cursor: NextCursor
     omitted: int = Field(default=0, ge=0, description="The event's rows after this page.")
+    resolved: Resolved = ()
 
 
-def _no_event(reason: str) -> EventResult:
-    return EventResult(unavailable=(reason,), event=None, events={}, next_cursor=None)
+def _no_event(reason: str, resolved: tuple[str, ...] = ()) -> EventResult:
+    return EventResult(
+        unavailable=(reason,), event=None, events={}, next_cursor=None, resolved=resolved
+    )
 
 
 def get_event(
     record: Record, act: str, version: str, limit: int = 100, cursor: str | None = None
 ) -> EventResult:
     """The event of `act` that produced `version`, named by version or by entry key, paged."""
-    index = record.act(act)
+    named = resolve_act(record, act)
+    resolved = notes(named)
+    if named.key is None:
+        return _no_event(named.unavailable[0], resolved)
+    index = record.act(named.name)
     if isinstance(index, Unavailable):
-        return _no_event(index.reason)
+        return _no_event(index.reason, resolved)
     event = Record.event(index, version)
     if isinstance(event, Unavailable):
-        return _no_event(event.reason)
+        return _no_event(event.reason, resolved)
     links = Links(record, index.corpus, index.key)
     name = event_key(index.corpus, index.key, event.to_version)
     paged = page_rows(
         [row for row in rows_of(index, links) if row.event == name], limit, cursor, EVENT_LIMIT_MAX
     )
     if isinstance(paged, str):
-        return _no_event(paged)
+        return _no_event(paged, resolved)
     read = record.payload(event.path, event.sha256)
     stored = None if isinstance(read, Unavailable) else read
     detail = EventDetail(
@@ -190,6 +198,7 @@ def get_event(
         events=events_of(paged.rows, event_refs(index, links)),
         next_cursor=paged.next_cursor,
         omitted=paged.omitted,
+        resolved=resolved,
     )
 
 
@@ -216,10 +225,13 @@ class DisputesResult(BaseModel):
     events: Events
     next_cursor: NextCursor
     omitted: int = Field(ge=0, description="Disputed rows after this page.")
+    resolved: Resolved = ()
 
 
-def _no_disputes(*reasons: str) -> DisputesResult:
-    return DisputesResult(unavailable=reasons, groups=(), events={}, next_cursor=None, omitted=0)
+def _no_disputes(*reasons: str, resolved: tuple[str, ...] = ()) -> DisputesResult:
+    return DisputesResult(
+        unavailable=reasons, groups=(), events={}, next_cursor=None, omitted=0, resolved=resolved
+    )
 
 
 def list_disputed(
@@ -234,8 +246,12 @@ def list_disputed(
         codes = ", ".join(sorted(REASON_SENTENCES))
         return _no_disputes(f"no dispute_reason {reason!r} is published; the codes are {codes}")
     names: list[str]
-    if act is not None:
-        names = [act]
+    read = None if act is None else resolve_act(record, act)
+    resolved = notes(read)
+    if read is not None:
+        if read.key is None:
+            return _no_disputes(*read.unavailable, resolved=resolved)
+        names = [read.name]
     else:
         root = record.root()
         if isinstance(root, Unavailable):
@@ -258,7 +274,7 @@ def list_disputed(
         )
     paged = page_rows(disputed, limit, cursor, DISPUTED_LIMIT_MAX)
     if isinstance(paged, str):
-        return _no_disputes(*unavailable, paged)
+        return _no_disputes(*unavailable, paged, resolved=resolved)
     kept = paged.rows
     codes_seen = sorted({row.row.dispute_reason for row in kept}, key=lambda code: code or "")
     groups = tuple(
@@ -275,4 +291,5 @@ def list_disputed(
         events=events_of(kept, refs),
         next_cursor=paged.next_cursor,
         omitted=paged.omitted,
+        resolved=resolved,
     )

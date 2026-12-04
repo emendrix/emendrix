@@ -498,8 +498,8 @@ server's `instructions`, which a client reads on `initialize`:
 | `list_acts` | every watched act, one short row each: label, sector, page `url`, whether a change is recorded yet and, if not, why (`unrecorded_reason`), newest version, `updated_on` and counts; beside them `checked_through`, `waiting` and `freshness`; `detail` adds the title, aliases, feed and stored index row |
 | `find_provisions` | the touched provisions of one act whose location or stored heading contains a string |
 | `changes_since` | recorded changes on or after a date, by `updated_on`, `detected_on` or `in_force`, paged, with `checked_through`, `waiting` and `freshness` for the acts asked about |
-| `provision_history` | every recorded change to one top-level provision, newest first |
-| `get_change` | one change in full: the verbatim texts, paged behind a visible marker, its citations, signals and dates |
+| `provision_history` | every recorded change to one provision, newest first; with none, whether the provision is in the newest stored version (`state`), and the units numbered like it (`related`) |
+| `get_change` | one change in full: the verbatim texts, paged behind a visible marker, its citations, signals and dates; a sub-provision is read as its top-level unit |
 | `get_event` | one event of one act: its counts, repairs, stored corroboration and its rows, paged (100 by default, at most 500) |
 | `list_disputed` | disputed changes grouped by `dispute_reason`, with the sentence the site prints for each, paged |
 | `find_substance` | where a CAS or EC number, with or without hyphens, appears: the entries that print it in the newest version of each act the record holds, and every recorded change to them, with the amending acts each change names |
@@ -565,6 +565,39 @@ abridged:
  "next_cursor": "bzox", "omitted": 4}
 ```
 
+**Names and provisions.** Every tool that takes an act (`act`, or `acts` for `changes_since`)
+reads it by its key, `corpus/key`, its label, long name or alias as `list_acts` gives them, or the
+title the record states, with case and runs of whitespace ignored, and only exactly: `house`
+names no act, and a name two acts share is answered in `unavailable` with both, never one of
+them. An act no name matches is answered with up to five watched acts, those whose names share
+the most leading characters with it, then alphabetically: a string rule, not a match. A provision
+is read as `AR 50`, `AR 50 PA 7`, `Article 50(7)`, `Art. 50`, a bare `50(7)`, `AN IV` or
+`Annex 4`; a point below a paragraph (`(a)` in `50(7)(a)`) is spelled two ways in the record, so
+it is left unread and said, never mapped to a code, and `Article 6 bis` or `Recital 12` is
+answered in `unavailable` with the forms that are read. Every result of such a tool carries
+`resolved`, one note for each name that was not given as the record stores it (such as
+`'Art. 10(2)' read as AR 10 PA 2`), and empty when both were. The search tools pass the act on
+as `corpus/key`; an act written `corpus/key` that the record does not hold is passed on as asked,
+for the service or the twin map to answer for itself.
+
+**What an empty history means.** History is filed by top-level unit, so `provision_history` of
+`AR 50 PA 7` reads the rows filed under `AR 50` whose `changed_within` lies under `AR 50 PA 7`,
+with those that name no part (a whole insertion or deletion, or a change with no text), and its
+`sentence` names both. The act index lists only touched provisions, so when there is no row to
+give, one text lookup with `max_chars=1` asks the search service whether the act's newest stored
+version has the provision, and `state` says which of four answers it is: `changed` (rows are
+given), `unchanged` (the provision is in the newest stored version and no recorded change in the
+window touches it), `not_a_provision` (that version has no such provision; `candidates` lists up
+to five stored locations nearest it in document order, and `unavailable` says why) or
+`unchecked` (no search service, or it did not answer, or it holds no version of the act;
+`unavailable` says which, and the sentence says this is not a statement that the provision
+exists unchanged). It never answers a bare "no recorded change" for a provision named
+differently or one the act does not have. `related` lists, beside the rows and never merged into
+them, the touched units numbered like the one asked (`AR 10a` and `AR 10b` beside `AR 10`), each
+with its newest change: related by numbering only, and the sentence says so. `get_change` reads a
+sub-provision as its top-level unit and says so in `resolved`; asked for a version the act has no
+event for, it answers with the act's five newest versions.
+
 **Freshness.** `list_acts` and `changes_since` carry `checked_through`, the end of the last
 window of EU notices the poller had read when the catalogue was built (a position in the
 notices, not the time of the answer), `waiting`, by `corpus/key`, the versions announced for the
@@ -585,10 +618,10 @@ A page address is one the site's `catalogue.json` states, or the result says it 
 **What it will not do.** It gives no legal advice and decides nothing: it never works out whether,
 where or how something changed, never infers a date, and has no model, no diff and no classifier.
 It does not interpret law. It searches the stored texts and the change records, but a ranking
-says only what is relevant to a query, and it resolves no free reference beyond an act's name
-followed by a provision, which `search_provisions` answers first: otherwise an act is named by
-its key and a provision by its canonical location string, as `list_acts`, `find_provisions` and
-the search results give them. It covers only the acts the record holds, and an
+says only what is relevant to a query, and it resolves no free reference beyond an act's names
+and the provision forms above, which `search_provisions` also answers first when a query is an
+act's name followed by a provision. Every reading is a string rule over stored names and keys,
+and `resolved` says what it was. It covers only the acts the record holds, and an
 empty answer means nothing was recorded in the window the record covers, not that nothing happened.
 
 ### Running it yourself
