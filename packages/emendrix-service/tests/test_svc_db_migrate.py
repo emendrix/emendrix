@@ -52,7 +52,7 @@ def test_svc_migrate_upgrades_an_empty_database(
     result = runner.invoke(app, ["migrate"])
     assert result.exit_code == 0, result.output
     last = json.loads(result.stdout.strip().splitlines()[-1])
-    assert last == {"emendrix_service": "migrate", "status": "complete", "head": "0003"}
+    assert last == {"emendrix_service": "migrate", "status": "complete", "head": "0004"}
     assert anyio.run(at_head, empty_url)
     again = runner.invoke(app, ["migrate"])
     assert again.exit_code == 0, again.output
@@ -121,4 +121,33 @@ def test_svc_migrate_brings_a_0002_database_with_items_to_0003(empty_url: str) -
             "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'search'"
         ).fetchone()
     assert items == [("substance", "cas:50-00-0")]
-    assert tables == (11,)
+    assert tables == (12,)
+
+
+def test_svc_migrate_brings_a_0003_database_with_logged_queries_to_0004(empty_url: str) -> None:
+    config = alembic_config(service_settings(empty_url))
+    command.upgrade(config, "0003")
+    execute(
+        empty_url,
+        "INSERT INTO search.queries (day, surface, kind, query, results) VALUES "
+        "('2026-12-01', 'api', 'provisions', 'bins', 2)",
+    )
+    command.upgrade(config, "head")
+    assert anyio.run(at_head, empty_url)
+    execute(
+        empty_url,
+        "INSERT INTO search.usage (day, surface, kind, name, outcome, count) VALUES "
+        "('2026-12-01', 'mcp', 'tool', 'list_acts', 'answered', 3)",
+    )
+    url = make_url(empty_url).set(drivername="postgresql").render_as_string(hide_password=False)
+    with psycopg.connect(url) as connection:
+        queries = connection.execute("SELECT query, results FROM search.queries").fetchall()
+        usage = connection.execute("SELECT name, count FROM search.usage").fetchall()
+        grants = connection.execute(
+            "SELECT privilege_type FROM information_schema.table_privileges "
+            "WHERE grantee = 'emendrix_search_reader' AND table_schema = 'search' "
+            "AND table_name = 'usage' ORDER BY privilege_type"
+        ).fetchall()
+    assert queries == [("bins", 2)]
+    assert usage == [("list_acts", 3)]
+    assert grants == [("INSERT",), ("SELECT",), ("UPDATE",)]

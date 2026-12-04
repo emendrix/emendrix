@@ -1,0 +1,55 @@
+{#- The robots signal is the app's `X-Robots-Tag: noindex` header: the head is the site's shell. -#}
+<h1>How the MCP server is used</h1>
+<p class="lede">Each figure here is a count of requests the Emendrix MCP server answered, kept per
+UTC day. Counted: each tool call, under the tool's name and how it ended (answered, answered with
+nothing found, failed with an error, or refused by the rate limit), and each session a client
+opened, under the name the client gave itself. Never counted: the address a request came from,
+the arguments a tool was given, the words searched for, the acts or provisions asked about, user
+agents, session identifiers, and any time finer than a day.</p>
+
+<section aria-labelledby="by-week">
+<h2 id="by-week">By week, the last {{ weeks_shown }} weeks</h2>
+<table>
+<thead>
+<tr><th scope="col">Week starting</th><th scope="col">Answered tool calls</th><th scope="col">All tool calls</th><th scope="col">Share empty</th><th scope="col">Share limited</th><th scope="col">Client names seen</th></tr>
+</thead>
+<tbody>
+{% for week in weeks %}
+<tr><th scope="row">{{ week.starting.isoformat() }}</th>
+{%- if week.quiet %}<td colspan="5">no requests</td>
+{%- else %}<td>{{ week.answered }}</td><td>{{ week.calls }}</td><td>{{ week.empty_share }}</td><td>{{ week.limited_share }}</td><td>{{ week.clients }}</td>
+{%- endif %}</tr>
+{% endfor %}
+</tbody>
+</table>
+<p>A week starts on Monday, in UTC. <em>Answered tool calls</em> are those that returned
+something; <em>all tool calls</em> adds those that found nothing, failed or were refused.
+<em>Share empty</em> is the part of all tool calls that found nothing or said what could not be
+read; <em>share limited</em> is the part refused because one address asked more often than the
+server allows. <em>Client names seen</em> is the number of distinct names clients gave when
+opening a session that week, with every unnamed client counted once as <code>other</code>.</p>
+</section>
+
+<section aria-labelledby="by-tool">
+<h2 id="by-tool">By tool, the last {{ tool_days }} days</h2>
+{% if tools %}
+<table>
+<thead>
+<tr><th scope="col">Tool</th><th scope="col">Answered</th><th scope="col">Empty</th><th scope="col">Error</th><th scope="col">Limited</th></tr>
+</thead>
+<tbody>
+{% for tool in tools %}
+<tr><th scope="row"><code>{{ tool.name }}</code></th><td>{{ tool.answered }}</td><td>{{ tool.empty }}</td><td>{{ tool.error }}</td><td>{{ tool.limited }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+{% else %}
+<p>no requests</p>
+{% endif %}
+<p>A call of a name the server does not offer is counted as <code>other</code>. A high count for
+one tool says it was called often, not that its answers were useful.</p>
+</section>
+
+<p>These are counts of requests, not of people. A client that sends no name is counted as
+<code>other</code>. Counts held in memory when the server restarts are lost, at most one minute's
+worth.</p>

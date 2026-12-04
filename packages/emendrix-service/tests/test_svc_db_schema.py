@@ -79,18 +79,18 @@ async def test_svc_the_schemas_the_extension_and_every_enum_exist(db: Db) -> Non
     assert {(name, "app") for name in ENUMS} == {(name, schema) for name, schema in enums}
 
 
-async def test_svc_the_database_is_stamped_at_0003(db: Db) -> None:
+async def test_svc_the_database_is_stamped_at_0004(db: Db) -> None:
     async with db.transaction() as tx:
         versions = (await tx.execute(text("SELECT version_num FROM notify.alembic_version"))).all()
-    assert [tuple(row) for row in versions] == [("0003",)]
-    assert head_revisions() == {"0003"}
+    assert [tuple(row) for row in versions] == [("0004",)]
+    assert head_revisions() == {"0004"}
     assert await current_matches_head(db)
 
 
 async def test_svc_every_table_is_in_one_of_the_four_schemas() -> None:
     assert SCHEMAS == ("app", "content", "notify", "search")
     assert {table.schema for table in Base.metadata.sorted_tables} == set(SCHEMAS)
-    assert len(Base.metadata.sorted_tables) == 30
+    assert len(Base.metadata.sorted_tables) == 31
 
 
 async def watch_item(db: Db, **columns: str | None) -> None:

@@ -1,4 +1,5 @@
-"""The app answers its probes and publishes no API description."""
+"""The app answers its probes and publishes no API description, and the usage routes are the
+search process's alone."""
 
 from __future__ import annotations
 
@@ -43,3 +44,11 @@ def test_svc_the_app_carries_what_it_was_given(
     assert app.state.settings is settings
     assert app.state.clock is clock
     assert app.state.mailer is mailer
+
+
+async def test_svc_the_account_service_answers_no_usage_route(
+    settings: ServiceSettings, clock: FixedClock, mailer: RecordingMailer
+) -> None:
+    async with client(settings, clock, mailer) as http:
+        assert (await http.get("/usage/")).status_code == 404
+        assert (await http.post("/internal/v1/usage", json={"rows": []})).status_code == 404

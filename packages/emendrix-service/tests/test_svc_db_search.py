@@ -35,6 +35,7 @@ TABLES = {
     "texts",
     "trees",
     "units",
+    "usage",
     "verbatim",
     "versions",
 }
@@ -68,7 +69,7 @@ async def test_svc_the_vector_extension_is_0_7_0_or_later(db: Db) -> None:
     assert tuple(int(part) for part in version.split(".")[:2]) >= (0, 7)
 
 
-async def test_svc_the_search_schema_holds_its_eleven_tables_and_their_indexes(db: Db) -> None:
+async def test_svc_the_search_schema_holds_its_twelve_tables_and_their_indexes(db: Db) -> None:
     async with db.transaction() as tx:
         tables: set[str] = set(
             (
@@ -162,6 +163,8 @@ async def test_svc_the_reader_role_has_no_login_and_exactly_its_grants(db: Db) -
     assert can_login is False
     expected = {(schema, table, "SELECT") for schema, table in everything}
     expected.add(("search", "queries", "INSERT"))
+    expected.add(("search", "usage", "INSERT"))
+    expected.add(("search", "usage", "UPDATE"))
     assert {tuple(row) for row in grants} == expected
     assert schemas == {"app": False, "content": True, "notify": False, "search": True}
     assert sequence is True
@@ -177,6 +180,8 @@ async def test_svc_the_reader_role_has_no_login_and_exactly_its_grants(db: Db) -
         ("search.texts", "INSERT", False),
         ("search.queries", "INSERT", True),
         ("search.queries", "DELETE", False),
+        ("search.usage", "UPDATE", True),
+        ("search.usage", "DELETE", False),
     ],
 )
 async def test_svc_the_reader_may_read_the_record_and_the_index_only(

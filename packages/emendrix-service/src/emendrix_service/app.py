@@ -22,6 +22,10 @@ may be indexed; a successful answer under `/search/v1/` may be cached publicly f
 every other answer stays `private, no-store`. The page at `/search` says `noindex, follow`
 instead, and answers a 404 until `search_page_open`. Its readiness is the database answering and
 every table it reads being usable by the role it connects as.
+
+The search process also takes the MCP server's usage counts at `POST /internal/v1/usage`, which
+the public proxy never routes and which is outside the search window, and shows them at
+`/usage/`, which counts against it.
 """
 
 from __future__ import annotations
@@ -50,6 +54,8 @@ from emendrix_service.search import routes_page as search_page
 from emendrix_service.search.embedder import Embedder, embedder_for
 from emendrix_service.search.routes_params import Refused, answer_refusal
 from emendrix_service.settings import ServiceSettings
+from emendrix_service.usage import page as usage_page
+from emendrix_service.usage import routes as usage_routes
 from emendrix_service.watch import routes as watch_routes
 
 __all__ = [
@@ -186,6 +192,8 @@ def create_search_app(
     app.add_exception_handler(Refused, answer_refusal)
     app.include_router(search_routes.router)
     app.include_router(search_page.router)
+    app.include_router(usage_routes.router)
+    app.include_router(usage_page.router)
     return app
 
 

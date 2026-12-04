@@ -25,7 +25,20 @@ LINE_CAP = 330
 """The backstop above the house limit of about 300 lines, the same one the pipeline uses."""
 
 PACKAGES = frozenset(
-    {"db", "web", "auth", "load", "mail", "watch", "notify", "leave", "feed", "ops", "search"}
+    {
+        "db",
+        "web",
+        "auth",
+        "load",
+        "mail",
+        "watch",
+        "notify",
+        "leave",
+        "feed",
+        "ops",
+        "search",
+        "usage",
+    }
 )
 """Every feature package of the member. Each exists from the start, so every rule below already
 has the directory it constrains in view."""

@@ -54,6 +54,7 @@ async def test_svc_search_a_first_run_fills_every_keyword_table(
         "embeddings": 0,
         "queries": 0,
         "runs": 1,
+        "usage": 0,
     }
     async with db.transaction() as tx:
         run_row = (await tx.execute(select(IndexRun))).scalar_one()

@@ -5,7 +5,8 @@ one transaction under the index's own advisory lock, so two runs never interleav
 sees either the run before or this one. Embedding comes after it, in a transaction per batch,
 so a long embed holds no lock and a run that stops keeps every vector it was given. With no
 embedder, or one that fails, the keyword half is still complete and the missing vectors are
-counted. The same run purges the query log of days older than `RETENTION_DAYS`, and leaves one
+counted. The same run, in the keyword half's transaction, purges the query log of days older than
+`RETENTION_DAYS` and the usage counts of days older than `USAGE_RETENTION_DAYS`, and leaves one
 row in `search.runs`.
 """
 
@@ -22,16 +23,20 @@ from emendrix_record.texts import MARKER_FILE, TextShelf
 from emendrix_service.clock import Clock
 from emendrix_service.db import Db
 from emendrix_service.db import search_write as store
+from emendrix_service.db.usage_log import purge_usage
 from emendrix_service.search.embedder import Embedder
 from emendrix_service.search.index_changes import index_changes
 from emendrix_service.search.index_embed import EmbedTally, index_embeddings
 from emendrix_service.search.index_store import index_pages, index_store
 from emendrix_service.settings import ServiceSettings
 
-__all__ = ["RETENTION_DAYS", "IndexCounts", "index_once"]
+__all__ = ["RETENTION_DAYS", "USAGE_RETENTION_DAYS", "IndexCounts", "index_once"]
 
 RETENTION_DAYS: Final = 90
 """How long a logged query is kept, counted in whole UTC days."""
+
+USAGE_RETENTION_DAYS: Final = 400
+"""How long a usage count is kept, in whole UTC days: over a year, for a year-on-year reading."""
 
 
 class IndexCounts(BaseModel):
@@ -64,6 +69,7 @@ class IndexCounts(BaseModel):
         default=0, ge=0, description="New documents over the budget, embedded from their opening."
     )
     purged_queries: int = Field(default=0, ge=0, description="Logged queries past retention.")
+    purged_usage: int = Field(default=0, ge=0, description="Usage counts past retention.")
 
 
 async def _keyword_half(
@@ -72,6 +78,7 @@ async def _keyword_half(
     record: Record,
     *,
     purge_before: date,
+    usage_before: date,
     rebuild: bool,
     act: tuple[str, str] | None,
 ) -> IndexCounts:
@@ -84,6 +91,7 @@ async def _keyword_half(
         pages = None if isinstance(catalogue, Unavailable) else await index_pages(tx, catalogue)
         changes = await index_changes(tx, record, act)
         purged = await store.purge_queries(tx, purge_before)
+        purged_usage = await purge_usage(tx, usage_before)
     return IndexCounts(
         status="complete",
         **stored.model_dump(),
@@ -91,6 +99,7 @@ async def _keyword_half(
         pages=pages or 0,
         unread_catalogue=int(pages is None),
         purged_queries=purged,
+        purged_usage=purged_usage,
     )
 
 
@@ -115,9 +124,9 @@ async def index_once(
 ) -> IndexCounts:
     """One run over the text store and the record the settings name.
 
-    `rebuild` empties `search` first, except the query log and the run history; `act` limits
-    the store and the record to one `(corpus, key)`; `embed_limit` bounds the texts sent to
-    the embedder. A store without its marker fails the run with nothing written.
+    `rebuild` empties `search` first, except the query log, the usage counts and the run
+    history; `act` limits the store and the record to one `(corpus, key)`; `embed_limit` bounds
+    the texts sent to the embedder. A store without its marker fails the run with nothing written.
     """
     if settings.text_store is None or settings.changelogs is None:
         return IndexCounts(status="failed", reason="the text store or the changelogs is not set")
@@ -128,9 +137,15 @@ async def index_once(
     record = Record(settings.changelogs, settings.catalogue)
     async with db.transaction() as tx:
         run_id = await store.start_run(tx, clock.now())
-    purge_before = clock.now().date() - timedelta(days=RETENTION_DAYS)
+    today = clock.now().date()
     keyword = await _keyword_half(
-        db, shelf, record, purge_before=purge_before, rebuild=rebuild, act=act
+        db,
+        shelf,
+        record,
+        purge_before=today - timedelta(days=RETENTION_DAYS),
+        usage_before=today - timedelta(days=USAGE_RETENTION_DAYS),
+        rebuild=rebuild,
+        act=act,
     )
     if embedder is None:
         embedded = await _unembedded(db, settings)

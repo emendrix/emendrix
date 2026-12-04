@@ -94,11 +94,11 @@ address, a token or a request body.
 | Command | What it does | Marker counts |
 |---|---|---|
 | `serve` | the web process: `/account/`, `/u/`, `/healthz`, `/readyz` | |
-| `search index [--rebuild] [--act corpus:key] [--embed-limit N]` | fills the search index from the text store, the record, the catalogue and the embedder, incrementally; `--rebuild` empties it first (the query log and run history kept, the vectors not); purges logged queries older than 90 days; leaves a row in `search.runs` | `versions_added`, `trees_added`, `texts_added`, `undated_acts`, `unreadable`, `pages`, `unread_catalogue`, `change_docs`, `skipped_changes`, `embedded`, `left`, `failed`, `truncated`, `purged_queries`, `embedder` |
-| `search serve` | the search process: the JSON API under `/search/v1/`, the `/search` page when `SEARCH_PAGE_OPEN` is `true`, `/healthz`, `/readyz`; no account route | |
+| `search index [--rebuild] [--act corpus:key] [--embed-limit N]` | fills the search index from the text store, the record, the catalogue and the embedder, incrementally; `--rebuild` empties it first (the query log, the usage counts and the run history kept, the vectors not); purges logged queries older than 90 days and usage counts older than 400 days; leaves a row in `search.runs` | `versions_added`, `trees_added`, `texts_added`, `undated_acts`, `unreadable`, `pages`, `unread_catalogue`, `change_docs`, `skipped_changes`, `embedded`, `left`, `failed`, `truncated`, `purged_queries`, `purged_usage`, `embedder` |
+| `search serve` | the search process: the JSON API under `/search/v1/`, the `/search` page when `SEARCH_PAGE_OPEN` is `true`, the MCP usage intake `POST /internal/v1/usage` and the `/usage/` page, `/healthz`, `/readyz`; no account route | |
 | `search measure --out DIR [--on YYYY-MM-DD] [--sample N]` | runs the four proxies over the index as it stands and writes `search-measure.json` and `search-measure.md` into `DIR`; refuses, writing nothing, when a configured embedder does not answer | `embedder`, each proxy's hybrid recall@10 (`p1_heading`, `p2_explanation`, `p3_twin`) and `p4_coordinate`'s rate |
 | `search queries [--days N] [--top N] [--json]` | prints what the anonymous query log holds over the last `N` days (1 to 90, default 30), today included: rows by surface and kind, the `--top` (1 to 200, default 20) most asked queries and those that found nothing, where a search whose words matched nothing counts as finding nothing even when similarity rows were shown (since 2026-11-30), by rows then text, and how many of the most asked name a provision, an act or a CAS or EC number, counted only when search's own resolver reads them that way. It needs no setting beyond those every command needs and runs as the job's login, like `search index`. Its output is reader input: it is printed for the operator and never logged, committed or published, so the marker carries counts only | `rows`, `distinct` |
-| `migrate` | creates or upgrades the four schemas to the current revision (`0003`) | `head` |
+| `migrate` | creates or upgrades the four schemas to the current revision (`0004`) | `head` |
 | `load [--rebuild]` | reads the published record into `content`; `--rebuild` empties it first | `upserted`, `removed`, `skipped`, `unsettled` |
 | `notify` | judges each new event once and writes what it owes each watchlist; queues instant email | `announced`, `eligible`, `deferred`, `matches`, `deliveries`, `failed` |
 | `digest [--now ISO]` | queues the daily, weekly and monthly emails that are due | `daily`, `weekly`, `heartbeat`, `failed` |
@@ -127,6 +127,12 @@ to `search.queries`, and nothing in `app` or `notify`; a login role that is a me
 the deployment's to create. A change's search document goes with the change: deleting an event
 or `load --rebuild` removes it.
 
+Revision `0004` adds `search.usage`, the MCP server's usage counts: a day, a surface, a kind, a
+name, an outcome and a count, and no address, query, argument or time finer than a day. It grants
+`emendrix_search_reader` `INSERT` and `UPDATE` on that table alone, because the search process
+adds counts with an upsert. It creates one table and rewrites nothing, so it is safe on a live
+database; take a dump first all the same, because it has no downgrade.
+
 `tick` needs `CHANGELOGS`, `CATALOGUE`, `LIVE_SINCE` and complete SMTP settings. `/healthz` says
 the process is up; `/readyz` says the database answers, the schema is current and the shell
 reads. Neither is meant to be proxied.
@@ -146,7 +152,17 @@ search, not a text lookup, appends one row to `search.queries`: the day, the sur
 kind, the query
 normalised (NFKC, case-folded, whitespace collapsed, cut at 200) and the number of results on
 the page served. No address, account or other header is kept, and a log that fails never fails
-the search. It may connect as a login role in `emendrix_search_reader`; that role cannot read
+the search.
+
+The search process also answers `POST /internal/v1/usage`, where the MCP server adds its usage
+counts (`{"rows": [...]}`, at most 500 rows, each a `day`, `surface` `mcp`, `kind` `tool` or
+`client`, a `name` of 1 to 40 of `a-z0-9._-`, an `outcome` of `answered`, `empty`, `error` or
+`limited`, and a `count` of 1 to 100,000), answered `204`, a bad batch `422`. It is for the MCP
+server alone: no proxy may route it, a request carrying `CLIENT_IP_HEADER` is refused with `403`,
+and it is not counted against the per-address window. `GET /usage/` shows the counts, per week
+for 26 weeks and per tool for 28 days, `noindex` and with no script, and counts against the
+window. [`docs/search.md`](../../docs/search.md) §"MCP usage counts" is what is counted and what
+never is. It may connect as a login role in `emendrix_search_reader`; that role cannot read
 the migration ledger in `notify`, so its `/readyz` says the database answers and every `content`
 and `search` table is there and usable (and the shell reads), rather than naming the revision.
 
