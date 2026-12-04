@@ -64,9 +64,11 @@ def offenders(pattern: str, allowed: AbstractSet[str] = frozenset()) -> list[str
 def test_the_scan_sees_the_modules() -> None:
     expected = {
         "__init__.py",
+        "certainty.py",
         "identifiers.py",
         "links.py",
         "locations.py",
+        "matching.py",
         "models.py",
         "ordering.py",
         "payload.py",

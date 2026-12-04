@@ -7,6 +7,7 @@ from uuid import UUID
 
 import pytest
 
+from emendrix_record.matching import location_rule
 from emendrix_service.db.enums import ItemKind
 from emendrix_service.notify.facts import ChangeFacts, ItemFacts, RowHit
 from emendrix_service.notify.matching import (
@@ -17,6 +18,7 @@ from emendrix_service.notify.matching import (
     match,
     phrase,
     row_name,
+    rule,
     substance_rule,
 )
 
@@ -68,6 +70,23 @@ def test_svc_notify_the_containment_truth_table(
     changed: ChangeFacts, watched: str | None, expected: list[str]
 ) -> None:
     assert reasons(match(changed, [item(watched)])) == expected
+
+
+@pytest.mark.parametrize(
+    ("changed", "watched"),
+    [
+        (change("AR 6", "AR 6"), "AR 6"),
+        (change("AR 6", "AR 6 PA 1"), "AR 6 PA 1 PTA (a)"),
+        (change("AR 6"), "AR 6 PA 1"),
+        (change("AR 6", "AR 6 PA 2"), "AR 6 PA 1"),
+        (change("AR 60"), "AR 6"),
+    ],
+)
+def test_svc_notify_a_provision_item_matches_as_the_record_rule_says(
+    changed: ChangeFacts, watched: str
+) -> None:
+    expected = location_rule(changed.location, changed.changed_within, watched)
+    assert rule(changed, item(watched)) == expected
 
 
 def test_svc_notify_the_first_rule_wins_for_each_item() -> None:

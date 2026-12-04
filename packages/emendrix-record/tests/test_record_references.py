@@ -9,7 +9,9 @@ from dataclasses import dataclass
 import pytest
 
 from emendrix_record.references import (
+    CitationRead,
     act_names,
+    read_citation,
     read_location,
     read_reference,
     split_act,
@@ -29,6 +31,7 @@ ACTS = (
     Act("32017R0745", "MDR", ("Medical Devices Regulation",)),
     Act("house-rules", "House rules"),
     Act("house", "House"),
+    Act("32024R1689", "AI Act"),
 )
 
 
@@ -128,3 +131,36 @@ def test_the_unread_sentence_names_what_was_left_and_why() -> None:
         "Read as Art. 10(9) of MDR; “(a)” was not read, because a point below a paragraph is "
         "written two ways in the record and is not guessed."
     )
+
+
+def test_a_closing_name_may_follow_of_or_of_the() -> None:
+    assert split_act("Article 6(1) of the AI Act", ACTS, names) == (ACTS[3], "Article 6(1)")
+    assert split_act("Article 6(1) OF MDR", ACTS, names) == (ACTS[0], "Article 6(1)")
+
+
+def test_the_connective_is_dropped_only_before_a_closing_name() -> None:
+    assert split_act("MDR Article 6 of the", ACTS, names) == (ACTS[0], "Article 6 of the")
+    assert split_act("Article 6 of the rules AI Act", ACTS, names) == (
+        ACTS[3],
+        "Article 6 of the rules",
+    )
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Art. 10(9)(a) MDR", CitationRead(ACTS[0], "AR 10 PA 9", "(a)", "prefix")),
+        ("Article 6(1)(a) of the AI Act", CitationRead(ACTS[3], "AR 6 PA 1", "(a)", "prefix")),
+        ("MDR  Art 10", CitationRead(ACTS[0], "AR 10", "", "exact")),
+        ("annex iv of MDR", CitationRead(ACTS[0], "AN IV", "", "exact")),
+        ("32017R0745 AR 10 PA 9", CitationRead(ACTS[0], "AR 10 PA 9", "", "exact")),
+        ("MDR", CitationRead(ACTS[0], None, "", "act_only")),
+        ("Article 10", CitationRead(None, "AR 10", "", "location_only")),
+        ("10(9)(a)", CitationRead(None, "AR 10 PA 9", "(a)", "location_only")),
+        ("Recital 12 MDR", CitationRead(ACTS[0], None, "Recital 12", "not_a_reference")),
+        ("hello", CitationRead(None, None, "hello", "not_a_reference")),
+        ("   ", CitationRead(None, None, "", "not_a_reference")),
+    ],
+)
+def test_a_citation_reads_with_a_status(text: str, expected: CitationRead[Act]) -> None:
+    assert read_citation(text, ACTS, names) == expected

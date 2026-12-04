@@ -3,12 +3,15 @@
 Every rule here is a string rule over names and canonical locations, and nothing else is guessed:
 
 - `split_act` finds the act a reference opens with, or else closes with, by any of its names,
-  case ignored and at a space boundary, the longest name first;
+  case ignored and at a space boundary, the longest name first; a closing name may follow `of`
+  or `of the` (`Article 6(1) of the AI Act`), and that connective is dropped;
 - `read_reference` reads what follows the act through `parse_location`, a leading digit read as
   an article (`10(9)` as `Article 10(9)`), dropping only trailing parenthesised groups until the
   rest is read, and keeps what it dropped as unread;
 - `read_location` reads a provision named without an act, and also accepts `Art`, any case of
-  `article` and `annex`, and a canonical string whose every role is a code of the vocabulary.
+  `article` and `annex`, and a canonical string whose every role is a code of the vocabulary;
+- `read_citation` reads a whole citation, an act and a provision in either order or one of the
+  two alone, and says in its `status` how much of it was read.
 
 A point below a paragraph is spelled two ways in the record (see `locations`), so `(a)` after a
 paragraph is never mapped to a code: it is returned as unread, and `unread_sentence` says so.
@@ -18,12 +21,16 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable, Iterable, Sequence
-from typing import Final
+from dataclasses import dataclass
+from typing import Final, Literal
 
 from emendrix_record.locations import _KNOWN_CODES, _segments, parse_location
 
 __all__ = [
+    "CitationRead",
+    "CitationStatus",
     "act_names",
+    "read_citation",
     "read_location",
     "read_reference",
     "split_act",
@@ -36,6 +43,7 @@ _ARTICLE_WORD: Final = re.compile(r"^(?:article|art\.?) ?(?=\d)", re.IGNORECASE)
 _ANNEX_WORD: Final = re.compile(r"^annex (?=\S)", re.IGNORECASE)
 _TOP_LEVEL: Final = re.compile(r"^(?:AR|AN) ")
 _VALUE: Final = re.compile(r"\([^()\s]+\)|[^()\s]+")
+_CONNECTIVE: Final = re.compile(r"\s+of(?: the)?$", re.IGNORECASE)
 
 
 def unit_of(location: str) -> str:
@@ -56,7 +64,8 @@ def split_act[A](
     `names` gives an act's case-folded names (`act_names`). A name opens the query when the
     query is that name or starts with it and a space, and closes it when the query ends with a
     space and it; the longest opening name wins, and a closing name is tried only when none
-    opens the query.
+    opens the query. A closing name may be preceded by `of` or `of the`, which is dropped from
+    the rest; nothing is dropped anywhere else in the query.
     """
     folded = query.casefold()
     opening: list[tuple[int, A, str]] = []
@@ -66,7 +75,8 @@ def split_act[A](
             if folded == name or folded.startswith(name + " "):
                 opening.append((len(name), act, query[len(name) :].strip()))
             elif folded.endswith(" " + name):
-                closing.append((len(name), act, query[: len(query) - len(name)].strip()))
+                rest = query[: len(query) - len(name)].rstrip()
+                closing.append((len(name), act, _CONNECTIVE.sub("", rest).strip()))
     for found in (opening, closing):
         if found:
             _, act, rest = max(found, key=lambda item: item[0])
@@ -117,6 +127,53 @@ def read_location(text: str) -> tuple[str, str] | None:
     reference = _ARTICLE_WORD.sub("Article ", collapsed, count=1)
     reference = _ANNEX_WORD.sub("Annex ", reference, count=1)
     return read_reference(reference) if reference else None
+
+
+CitationStatus = Literal["exact", "prefix", "act_only", "location_only", "not_a_reference"]
+
+
+@dataclass(frozen=True)
+class CitationRead[A]:
+    """What a citation was read as, and how much of it.
+
+    `status` is `exact` when an act and the whole provision were read, `prefix` when an act and
+    a provision were read with trailing groups left in `unread`, `act_only` when the citation
+    names an act and nothing else, `location_only` when it names a provision and no act was
+    found, and `not_a_reference` when no provision reads, with the act kept if one was found.
+    `unread` is what of the citation was not read: the dropped trailing groups of a `prefix` or
+    a `location_only` read, the whole provision part of a `not_a_reference`, else empty.
+    Whether an act that was not found exists elsewhere is the caller's to say.
+    """
+
+    act: A | None
+    location: str | None
+    unread: str
+    status: CitationStatus
+
+
+def read_citation[A](
+    text: str, acts: Sequence[A], names: Callable[[A], Iterable[str]]
+) -> CitationRead[A]:
+    """An act-and-provision citation read by `split_act`, then `read_location` on the rest.
+
+    Whitespace runs are collapsed first. The provision is read by the same rules as one named
+    without an act, so `Art 10`, `article 10` and `annex iv` read here too.
+    """
+    collapsed = " ".join(text.split())
+    split = split_act(collapsed, acts, names) if collapsed else None
+    if split is None:
+        found = read_location(collapsed)
+        if found is None:
+            return CitationRead(None, None, collapsed, "not_a_reference")
+        return CitationRead(None, found[0], found[1], "location_only")
+    act, rest = split
+    if not rest:
+        return CitationRead(act, None, "", "act_only")
+    found = read_location(rest)
+    if found is None:
+        return CitationRead(act, None, rest, "not_a_reference")
+    location, unread = found
+    return CitationRead(act, location, unread, "prefix" if unread else "exact")
 
 
 def unread_sentence(label: str, act_label: str, unread: str) -> str:

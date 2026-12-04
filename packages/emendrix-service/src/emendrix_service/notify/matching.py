@@ -1,15 +1,9 @@
 """Which watch items a change matches, and how: a set intersection over canonical locations.
 
-An `act` item matches every change of its act. A `provision` item at `L` matches a change by the
-first rule that holds:
-
-1. `at`: the change is at `L` or beneath it;
-2. `inside`: a `changed_within` coordinate lies inside `L`, or `L` inside it;
-3. `container`: the change names no `changed_within` coordinate and `L` lies inside the changed
-   unit, so the record says the unit moved and not which part of it.
-
-Containment is `emendrix_record.locations.within`, token-prefix containment, so `AR 60` is never
-inside `AR 6`. Nothing here reads text or guesses at a coordinate the record does not state.
+An `act` item matches every change of its act. A `provision` item matches a change by the first
+of the three location rules `at`, `inside` and `container`, stated and implemented once in
+`emendrix_record.matching`, so the MCP server and this service answer alike. Nothing here reads
+text or guesses at a coordinate the record does not state.
 
 A `substance` item names a CAS or EC number and no act. It matches a change of any act, by the
 rule `entry`, when a table row the change added, removed or amended carries the number on either
@@ -27,7 +21,8 @@ from uuid import UUID
 from pydantic import BaseModel, ConfigDict, Field
 
 from emendrix_record.identifiers import SCHEME_NAMES
-from emendrix_record.locations import human, within
+from emendrix_record.locations import human
+from emendrix_record.matching import location_rule
 from emendrix_service.db.enums import ItemKind
 from emendrix_service.notify.facts import ChangeFacts, ItemFacts, RowHit
 
@@ -83,14 +78,7 @@ def rule(change: ChangeFacts, item: ItemFacts) -> HitReason | None:
         return "entry" if substance_rule(item, change.table_hits) is not None else None
     if item.kind == ItemKind.ACT or item.location is None:
         return "act"
-    watched = item.location
-    if within(change.location, watched):
-        return "at"
-    if any(within(w, watched) or within(watched, w) for w in change.changed_within):
-        return "inside"
-    if not change.changed_within and within(watched, change.location):
-        return "container"
-    return None
+    return location_rule(change.location, change.changed_within, item.location)
 
 
 def match(change: ChangeFacts, items: Sequence[ItemFacts]) -> tuple[Hit, ...]:
