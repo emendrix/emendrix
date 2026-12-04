@@ -42,12 +42,19 @@ def _with_client[T](use: Callable[[mcp.Client], Awaitable[T]]) -> T:
     return anyio.run(main)
 
 
-def test_the_server_lists_exactly_the_twelve_tools() -> None:
+def test_the_server_lists_exactly_the_sixteen_tools() -> None:
     async def use(client: mcp.Client) -> list[str]:
         return [tool.name for tool in (await client.list_tools()).tools]
 
     assert _with_client(use) == list(TOOLS)
-    assert len(TOOLS) == 12
+    assert len(TOOLS) == 16
+    assert TOOLS[-5:] == (
+        "provision_twins",
+        "changes_to",
+        "resolve_citation",
+        "amending_act",
+        "text_dates",
+    )
 
 
 SHARED = (

@@ -1,13 +1,22 @@
-"""The watermark: an opaque position passed back unchanged, refused in words if it is not."""
+"""The watermark: an opaque position passed back unchanged, refused in words if it is not.
+
+The last tests pass it through `changes_since`, which returns one and takes one back.
+"""
 
 from __future__ import annotations
 
 import base64
 from datetime import date
+from pathlib import Path
+from typing import Any
 
+import anyio
+import mcp
 import pytest
 
 from emendrix_mcp.paging import encode
+from emendrix_mcp.server import build_server
+from emendrix_mcp.tools_read import Basis, changes_since
 from emendrix_mcp.watermark import (
     BAD_WATERMARK,
     Watermark,
@@ -15,6 +24,7 @@ from emendrix_mcp.watermark import (
     encode_watermark,
     position,
 )
+from emendrix_record.record import Record
 
 DAY = date(2026, 8, 10)
 OLDER = date(2026, 8, 6)
@@ -106,3 +116,76 @@ def test_position_takes_exactly_one_of_a_date_and_a_watermark() -> None:
     other_basis = position(None, text, False)
     assert isinstance(other_basis, str) and "`updated_on`" in other_basis
     assert position(None, "nonsense", True) == BAD_WATERMARK.format(watermark="nonsense")
+
+
+# --- through `changes_since` ----------------------------------------------------------------
+
+FIXTURES = Path(__file__).resolve().parents[2] / "emendrix-record" / "tests" / "fixtures"
+EARLY = date(2026, 1, 1)
+
+
+def _record() -> Record:
+    return Record(FIXTURES / "changelogs", FIXTURES / "catalogue.json")
+
+
+def test_changes_since_returns_a_watermark_that_answers_nothing_newer_next_time() -> None:
+    first = changes_since(_record(), EARLY)
+    assert first.rows and first.watermark is not None
+    mark = decode_watermark(first.watermark)
+    assert isinstance(mark, Watermark)
+    newest = max(event.updated_on for event in first.events.values())
+    assert mark.day == newest
+    assert mark.keys == {key for key, event in first.events.items() if event.updated_on == newest}
+    again = changes_since(_record(), None, since_watermark=first.watermark)
+    assert again.rows == () and again.unavailable == () and again.since is None
+    assert again.watermark == first.watermark
+    assert again.sentence.startswith("No recorded change to the acts asked about has an event")
+
+
+def test_an_older_watermark_admits_only_the_newer_events() -> None:
+    whole = changes_since(_record(), EARLY)
+    day = min(event.updated_on for event in whole.events.values())
+    oldest = sorted(key for key, event in whole.events.items() if event.updated_on == day)
+    older = encode_watermark([(day, oldest[0])])
+    assert older is not None
+    newer = changes_since(_record(), None, since_watermark=older)
+    assert newer.rows and all(row.event != oldest[0] for row in newer.rows)
+    assert {row.event for row in newer.rows} < {row.event for row in whole.rows}
+    assert newer.watermark == whole.watermark
+
+
+@pytest.mark.parametrize(
+    ("since", "given", "basis", "said"),
+    [
+        (EARLY, "x", "updated_on", "exactly one"),
+        (None, None, "updated_on", "exactly one"),
+        (None, "nonsense", "updated_on", BAD_WATERMARK.format(watermark="nonsense")),
+        (None, encode_watermark(EVENTS), "in_force", "`updated_on`"),
+    ],
+    ids=["both", "neither", "not-a-watermark", "other-basis"],
+)
+def test_changes_since_refuses_a_position_it_cannot_read_in_words(
+    since: date | None, given: str | None, basis: Basis, said: str
+) -> None:
+    result = changes_since(_record(), since, basis=basis, since_watermark=given)
+    assert result.rows == () and result.watermark is None
+    (why,) = result.unavailable
+    assert said in why and said in result.sentence
+
+
+def test_the_tool_takes_a_watermark_over_the_client() -> None:
+    server = build_server(_record())
+
+    async def main() -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
+        async with mcp.Client(server) as client:
+            first = await client.call_tool("changes_since", {"since": "2026-01-01"})
+            assert first.structured_content is not None
+            given = {"since_watermark": first.structured_content["watermark"]}
+            again = await client.call_tool("changes_since", given)
+            assert not first.is_error and not again.is_error
+            return first.structured_content, again.structured_content
+
+    first, again = anyio.run(main)
+    assert first is not None and again is not None
+    assert first["rows"] and again["rows"] == [] and again["since"] is None
+    assert again["watermark"] == first["watermark"]

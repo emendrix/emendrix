@@ -1,9 +1,11 @@
-"""The MCP server object: twelve read-only tools and four resources over one `Record`.
+"""The MCP server object: sixteen read-only tools and four resources over one `Record`.
 
 Building it opens nothing: no transport and no socket. Every tool is a thin wrapper that hands
 its arguments to the function in `tools_*.py` that answers it, so the descriptions here are the
 only thing a calling model reads that the functions do not already say. The four search tools
-are registered last, by `tools_search.register_search`.
+follow, registered by `tools_search.register_search`, and after them the four tools that answer
+a list of provisions, a citation, an amending act and the dates the texts name, each registered
+by its own module's `register_*` function.
 
 The tools registered here are described to clients by `INSTRUCTIONS`, the site's API page and
 `llms.txt`; `docs/mcp-discovery.md` lists everything else that must change with them. A
@@ -34,6 +36,9 @@ from emendrix_mcp.tools import (
     tool,
 )
 from emendrix_mcp.tools_acts import ActsResult, list_acts
+from emendrix_mcp.tools_amending import register_amending_act
+from emendrix_mcp.tools_dates import register_text_dates
+from emendrix_mcp.tools_digest import register_changes_to
 from emendrix_mcp.tools_event import (
     EVENT_LIMIT,
     DisputesResult,
@@ -49,6 +54,7 @@ from emendrix_mcp.tools_read import (
     changes_since,
     find_provisions,
 )
+from emendrix_mcp.tools_resolve import register_resolve_citation
 from emendrix_mcp.tools_search import register_search
 from emendrix_mcp.tools_substance import FIND_SUBSTANCE, SubstanceAnswer, find_substance
 from emendrix_mcp.tools_text import ChangeResult, get_change
@@ -86,14 +92,17 @@ INSTRUCTIONS: Final = (
     "not a statement that the provision is about the query. It gives no legal advice, does not "
     "interpret law, and decides nothing: it never works out whether, where or how something "
     "changed, and it resolves no free reference beyond an act's names and the provision forms "
-    "below, which `search_provisions` also answers first when a query is an act's name followed "
-    "by 'Article 10(9)'. Name an act by its key or its label; a provision as `AR 50`, "
-    "`Article 50(7)` or `Annex IV`; every answer says how it read them, in `resolved`. A point "
-    "below a paragraph is left unread and said, never guessed. When `provision_history` has no "
-    "row, its `state` says whether the provision is in the newest stored version "
-    "(`unchanged`), is not (`not_a_provision`, with `candidates`) or could not be checked "
-    "(`unchecked`); `related` names units numbered like it, related by numbering only. Hand a "
-    "CAS or EC number to `find_substance`. Say the provenance you relied on.\n\n"
+    "below, which `resolve_citation` reads from citations as written and `search_provisions` "
+    "also answers first when a query is an act's name followed by 'Article 10(9)'. Hand a list "
+    "of provisions to `changes_to` and keep the `watermark` it returns; ask `amending_act` what "
+    "one amending act changed, and `text_dates` which dates the amended texts name. Name an "
+    "act by its key or its label; a provision as `AR 50`, `Article 50(7)` or `Annex IV`; every "
+    "answer says how it read them, in `resolved`. A point below a paragraph is left unread and "
+    "said, never guessed. When `provision_history` has no row, its `state` says whether the "
+    "provision is in the newest stored version (`unchanged`), is not (`not_a_provision`, with "
+    "`candidates`) or could not be checked (`unchecked`); `related` names units numbered like "
+    "it, related by numbering only. Hand a CAS or EC number to `find_substance`. Say the "
+    "provenance you relied on.\n\n"
     f"{WINDOW_SENTENCE} {DISPUTED_SENTENCE} {APPLIES_FROM_SENTENCE} {CERTAINTY_SENTENCE} "
     f"{TEXT_DATES_SENTENCE} {ONE_SIGNAL_SENTENCE} {ENVELOPE_SENTENCE}\n\n{BUDGET_SENTENCE}\n\n"
     f"{DISCLAIMER}"
@@ -112,6 +121,10 @@ TOOLS: Final = (
     "search_changes",
     "provision_text",
     "provision_twins",
+    "changes_to",
+    "resolve_citation",
+    "amending_act",
+    "text_dates",
 )
 
 Act = Annotated[str, Field(description=ACT_HELP)]
@@ -183,10 +196,13 @@ def build_server(
         "repair), `detected_on` (when the run saw the event) or `in_force` (the change's "
         "in-force date; rows without one are left out). Paged by `cursor`. An empty list "
         "means no recorded change in the window has that date, and `sentence` says so with how "
-        "far the poller had read and what is waiting.",
+        "far the poller had read and what is waiting. Give `since_watermark` instead of `since` "
+        "to see only events newer than the `watermark` an earlier answer returned.",
     )
     def changes_since_tool(
-        since: Annotated[date, Field(description="The earliest date, YYYY-MM-DD.")],
+        since: Annotated[
+            date | None, Field(description="The earliest date, YYYY-MM-DD; or `since_watermark`.")
+        ] = None,
         acts: Annotated[
             list[str] | None, Field(description=f"Acts; all when omitted. {ACT_HELP}")
         ] = None,
@@ -194,9 +210,14 @@ def build_server(
         include_disputed: Annotated[bool, Field(description="Keep disputed rows.")] = True,
         limit: Annotated[int, Field(description="At most this many rows, 1 to 500.")] = 50,
         cursor: Cursor = None,
+        since_watermark: Annotated[
+            str | None, Field(description="A `watermark` an earlier answer returned, unchanged.")
+        ] = None,
     ) -> ChangesResult:
         chosen = None if acts is None else tuple(acts)
-        return changes_since(record, since, chosen, basis, include_disputed, limit, cursor)
+        return changes_since(
+            record, since, chosen, basis, include_disputed, limit, cursor, since_watermark
+        )
 
     @tool(
         server,
@@ -276,5 +297,12 @@ def build_server(
         return find_substance(record, identifier)
 
     register_search(server, record, search, twins)
+    for register in (
+        register_changes_to,
+        register_resolve_citation,
+        register_amending_act,
+        register_text_dates,
+    ):
+        register(server, record, search)
     register_resources(server, record)
     return server

@@ -26,7 +26,7 @@ from emendrix_mcp.paging import BAD_CURSOR
 from emendrix_mcp.search_client import SearchClient
 from emendrix_mcp.server import build_server
 from emendrix_mcp.tools import TITLES
-from emendrix_mcp.tools_digest import DigestResult, changes_to, register_changes_to
+from emendrix_mcp.tools_digest import DigestResult, changes_to
 from emendrix_mcp.watermark import BAD_WATERMARK, decode_watermark, encode_watermark
 from emendrix_record.record import Record
 
@@ -329,7 +329,6 @@ def test_the_items_are_not_logged_or_sent_anywhere(
 
 def test_the_tool_answers_through_the_server(record: Record) -> None:
     server = build_server(record)
-    register_changes_to(server, record, None)
 
     async def main() -> tuple[list[mcp.types.Tool], dict[str, Any] | None, str]:
         async with mcp.Client(server) as client:

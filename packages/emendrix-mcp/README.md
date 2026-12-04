@@ -30,6 +30,16 @@ a similarity match that may be unrelated to the query;
 reads the twin maps the changelogs repository publishes under `twins/`: a twin is textually
 similar by a word ratio, not equivalent.
 
+Four tools answer a whole question in one call, each a string rule, a set intersection or a
+grouping over stored fields. `changes_to` checks up to 500 provisions or acts at once and answers
+each with one status (`changed`, `pending`, `no_change_recorded`, `not_watched` or `unread`),
+listing an item's five newest matching rows and counting the rest in `rows_omitted`; it returns a
+`watermark`, which `changes_since` also returns and takes back as `since_watermark`: pass it back
+unchanged to see only what is newer. `resolve_citation` reads up to 50 citations as written into
+act keys and locations by a fixed grammar, says what it left unread and never guesses a point.
+`amending_act` groups the stored attributions of one amending act by the watched act it amended.
+`text_dates` lists the dates the amended texts name, as stored, and never pairs one with another.
+
 It is a separate distribution in the emendrix uv workspace and does not depend on `emendrix`,
 so the server cannot import the pipeline's model stage. It reads the record through
 [`../emendrix-record`](../emendrix-record/README.md), the workspace member that holds the models
@@ -67,7 +77,8 @@ It asks one service, optionally: the search service at `EMENDRIX_MCP_SEARCH_URL`
 `search_client.py`, the one module with an HTTP client, one `GET` per call with a 20-second
 timeout and no retry, sending `X-Emendrix-Surface: mcp`. Without that setting, or when the
 service does not answer, `search_provisions`, `search_changes` and `provision_text` answer
-`unavailable` with the reason and the disclaimer. There is no cache. A clock is read in one
+`unavailable` with the reason and the disclaimer, and `provision_history`, `changes_to` and
+`resolve_citation` say whether a provision exists as `unchecked`. There is no cache. A clock is read in one
 module, `clock.py`, for the request budget and the day a request is counted on, never for an
 answer.
 
@@ -173,16 +184,25 @@ runs it behind the site's nginx, with both volumes read-only.
 | `emendrix_mcp/paging.py` | pages over sorted rows, the opaque cursor, and the `events` map a page carries |
 | `emendrix_mcp/freshness.py` | `checked_through`, `waiting` and the `freshness` sentence, from the catalogue |
 | `emendrix_mcp/tools_acts.py` | `list_acts`: every watched act the catalogue names, a short row each, and the rest only with `detail` |
+| `emendrix_mcp/rows.py` | the row a tool lists, the event it names and the window an act's record covers |
+| `emendrix_mcp/naming.py` | the amending acts a result's rows name, each once |
+| `emendrix_mcp/compact.py` | every answer's compact JSON text beside the same object as structured content |
+| `emendrix_mcp/history_checks.py` | a provision with no row checked for existence and neighbours, through the search service |
+| `emendrix_mcp/watermark.py` | the opaque `watermark` and the position it encodes |
 | `emendrix_mcp/tools_read.py` | `find_provisions`, `changes_since` |
 | `emendrix_mcp/tools_event.py` | `get_event`, `list_disputed` |
 | `emendrix_mcp/tools_history.py` | `provision_history`, with its four states and `related`, and `provision_text` |
 | `emendrix_mcp/tools_text.py` | `get_change`, with each verbatim side paged behind a visible marker |
 | `emendrix_mcp/tools_substance.py` | `find_substance`, where a CAS or EC number appears and every change to those entries |
 | `emendrix_mcp/tools_search.py` | `search_provisions`, `search_changes`, `provision_twins`, and `register_search`, which registers those three and `provision_text` |
+| `emendrix_mcp/tools_digest.py`, `emendrix_mcp/digest_items.py` | `changes_to`, its items read as acts and provisions, and their statuses |
+| `emendrix_mcp/tools_resolve.py` | `resolve_citation` |
+| `emendrix_mcp/tools_amending.py` | `amending_act` |
+| `emendrix_mcp/tools_dates.py` | `text_dates` |
 | `emendrix_mcp/search_client.py` | `SearchClient`, the one outbound connection, to the search service |
 | `emendrix_mcp/search_models.py` | the search service's answers, mirrored field for field |
 | `emendrix_mcp/resources.py` | the four resources |
-| `emendrix_mcp/server.py` | `build_server(record, search=..., twins=...)`: the twelve tools and four resources, no transport |
+| `emendrix_mcp/server.py` | `build_server(record, search=..., twins=...)`: the sixteen tools and four resources, no transport |
 | `emendrix_mcp/settings.py` | `Settings`, and the fixed path `/mcp` |
 | `emendrix_mcp/app.py` | `create_app` and `serve`: the HTTP app, its Host and Origin check, `/healthz`, the budget and the counting wired in front of the SDK |
 | `emendrix_mcp/limits.py` | the request budget: `SlidingWindow`, the client address, the `429` refusal |

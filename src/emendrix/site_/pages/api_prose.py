@@ -139,10 +139,11 @@ MCP: Final = """
 ## mcp The MCP server
 
 The same record, for a model: a read-only MCP server at `/mcp`, answering streamable HTTP with one
-JSON response per request, with no session, no key and no account. Its twelve tools are
+JSON response per request, with no session, no key and no account. Its sixteen tools are
 `list_acts`, `find_provisions`, `changes_since`, `provision_history`, `get_change`, `get_event`,
-`list_disputed`, `find_substance`, `search_provisions`, `search_changes`, `provision_text` and
-`provision_twins`, and its four resources `emendrix://acts`, `emendrix://acts/{act}`,
+`list_disputed`, `find_substance`, `search_provisions`, `search_changes`, `provision_text`,
+`provision_twins`, `changes_to`, `resolve_citation`, `amending_act` and `text_dates`, and its
+four resources `emendrix://acts`, `emendrix://acts/{act}`,
 `emendrix://changes/{act}/{version}/{location}` and `emendrix://methodology`. Every result carries
 the disclaimer and the file each fact was read from, with that file's `sha256`.
 
@@ -160,6 +161,15 @@ free reference beyond an act's names and the provision forms below. Name an act 
 label, long name or alias, as `list_acts` gives them, and a provision as `AR 50`, `Article 50(7)`,
 `Art. 50`, a bare `50(7)`, `AN IV` or `Annex 4`; every answer says how it read them, in
 `resolved`, and a point below a paragraph is left unread and said, never guessed.
+
+Four tools answer a whole question in one call. `changes_to` checks up to 500 provisions or acts
+at once, answers each with one status (`changed`, `pending`, `no_change_recorded`, `not_watched`
+or `unread`) and returns a `watermark`, an opaque value to pass back unchanged next time to see
+only what is newer; `changes_since` takes and returns the same value. `resolve_citation` reads
+citations as written into act keys and locations by a fixed grammar, and says what it left
+unread. `amending_act` lists every stored change attributed to one amending act, grouped by the
+watched act it amended. `text_dates` lists the dates the amended texts name, as stored; a date a
+text names is not, by itself, a date it applies from.
 
 Budget: up to 120 requests a minute from one address; a refusal is a JSON-RPC error with
 `retry_after`. Prefer one call with a larger `limit` over many small ones.

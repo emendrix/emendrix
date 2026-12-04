@@ -509,7 +509,7 @@ endpoint itself answers `405` with a body pointing at the card and `/llms.txt`. 
 server is described to a program, and what must change with a tool, is in
 [`./mcp-discovery.md`](./mcp-discovery.md).
 
-Twelve tools, every one read-only. Each carries a short human `title` and the hints
+Sixteen tools, every one read-only. Each carries a short human `title` and the hints
 `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true` and
 `openWorldHint: false`; its description says only its own purpose. What every answer's fields
 mean (the watch window, `disputed`, `applies_from: unknown`, a row's `certainty`, what
@@ -521,7 +521,7 @@ server's `instructions`, which a client reads on `initialize`:
 |---|---|
 | `list_acts` | every watched act, one short row each: label, page `url`, whether a change is recorded yet and, if not, why (`unrecorded_reason`), newest version, `updated_on` and counts; beside them `checked_through`, `waiting` and `freshness`; `detail` adds the sector, title, aliases, feed, newest in-force date, why a page address is missing and the stored index row |
 | `find_provisions` | the touched provisions of one act whose location or stored heading contains a string |
-| `changes_since` | recorded changes on or after a date, by `updated_on`, `detected_on` or `in_force`, paged, with `checked_through`, `waiting` and `freshness` for the acts asked about |
+| `changes_since` | recorded changes on or after a date, by `updated_on`, `detected_on` or `in_force`, or newer than a `since_watermark` an earlier answer returned, paged, with `checked_through`, `waiting`, `freshness` and a `watermark` for the next call |
 | `provision_history` | every recorded change to one provision, newest first; with none, whether the provision is in the newest stored version (`state`), and the units numbered like it (`related`) |
 | `get_change` | one change in full: the verbatim texts, paged behind a visible marker, its citations, signals and dates; a sub-provision is read as its top-level unit |
 | `get_event` | one event of one act: its counts, repairs, stored corroboration and its rows, paged (20 by default, at most 500) |
@@ -531,6 +531,10 @@ server's `instructions`, which a client reads on `initialize`:
 | `search_changes` | the search service's answer for recorded changes, with `disputed` as stored |
 | `provision_text` | one provision's verbatim text, one provision per call, paged behind the same marker as `get_change` |
 | `provision_twins` | the unit of a sister act that the published twin map pairs with one provision as textually similar, with the ratio, the method and its floor, and the differing passages already published |
+| `changes_to` | up to 500 provisions or acts at once, given as written or as `{act, location}`, each answered with one `status` and its newest matching rows, paged by item, with a `watermark` for the next call |
+| `resolve_citation` | up to 50 citations as written, read by a fixed grammar into the act key and location the other tools take, with what was left unread, whether the provision exists and the call to make next |
+| `amending_act` | every stored change attributed to one amending act, named by its key, number or label, grouped by the watched act it amended, as a summary or as rows, paged |
+| `text_dates` | the dates the amended texts name, added to or removed from a provision's text, and the application dates read from an act's own provision, by date range and act, paged |
 
 `find_substance` reads a typed value by the same check-digit rules the pipeline recognises numbers
 by: a CAS number, an EC number (a remainder of 10 is written `1`) or a CLP Index No, and without
@@ -561,8 +565,50 @@ reason and the disclaimer, never an error. `provision_twins` reads the twin maps
 changelogs repository (see [§"Twins"](#twins)) and nothing else: a twin is textually similar by
 the map's word ratio, not equivalent, and the answer says so.
 
+`changes_to` answers each item with one `status`: `changed` (a row of the item's act matches it
+and is newer than `since` or the watermark; the newest five such rows are listed and
+`rows_omitted` counts the older ones), `pending` (no such row, and the act has a consolidation
+announced and not yet readable, which may or may not touch the item), `no_change_recorded` (no
+such row and nothing waiting, with `exists` saying whether the provision is in the newest stored
+version: `yes`, `no` with `candidates`, or `unchecked`, which is what every check past the first
+100 of a call reads), `not_watched` (the act is not one the record or catalogue names) or `unread`
+(the item could not be read as an act and provision, with the reason). `no_change_recorded` says
+the record holds no change inside its window, not that the law did not change. It pages over
+items, 100 by default and at most 500, and every answer carries `watermark`: pass it back
+unchanged as `since_watermark`, to `changes_to` or to `changes_since`, to see only what is newer.
+It is the same on every page; a value this server did not give is answered in `unavailable`, never
+as an error. Give exactly one of `since` and `since_watermark`; a watermark compares `updated_on`
+only, so a repaired event is reported again.
+
+`resolve_citation` gives each text one `status`: `exact` (an act and the whole provision were
+read), `prefix` (an act and a provision were read, with trailing groups left in `unread` and the
+reason), `act_only` (an act and nothing else), `location_only` (a provision and no act),
+`unknown_act` (an act name the record does not hold, with the nearest names) or
+`not_a_reference` (no provision reads). It never guesses a point below a paragraph: `candidates`
+lists the coordinates the record's change rows name under the read location that end with the
+unread groups, and `candidates_note` says that they are those and not every node of the text.
+`exists` is asked of the search service, and without one, or with `check_exists` off, it reads
+`unchecked`.
+
+`amending_act` reads one instrument by its key (`32026R1744`), number
+(`Regulation (EU) 2026/1744`), label or title, the last three from the site's
+`api/v1/amending.json`. Every answer carries `named_by`: a change is listed because a source
+attributed it to this act, and the amending act's own text is the complete list, which may amend
+acts or provisions the record does not watch. Consolidations announced and not yet readable name
+no amending act, so none are listed. `view` `summary` gives the groups alone; `rows` (the default)
+pages the rows, 100 by default and at most 500.
+
+`text_dates` lists, by date range, act and `kind`, the changes whose `applies_from` was read from
+the act's own application provision, and each date a provision's text names after a change and did
+not before (`added_to_text`), or named before and does not after (`removed_from_text`), as the
+source's date markup reads it. Every answer carries `meaning`, which says that a named date is
+not, by itself, a date anything applies from, and that an added and a removed date on one
+provision are listed side by side, never as one replacing the other. It pages, 100 by default and
+at most 1000.
+
 **Rows, events and pages.** A result that lists change rows (`find_provisions`,
-`changes_since`, `provision_history`, `get_event`, `list_disputed`) states each event once, in
+`changes_since`, `provision_history`, `get_event`, `list_disputed`, `changes_to`,
+`amending_act`, `text_dates`) states each event once, in
 an `events` map keyed `corpus/key@to_version`, and each row names its event by that key rather
 than repeating the event's versions, dates, payload path, `sha256` and page. Within an event,
 rows are in document order: articles before annexes, `AR 2` before `AR 10` before `AR 10a`,

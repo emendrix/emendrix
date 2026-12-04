@@ -30,7 +30,6 @@ from emendrix_mcp.tools_resolve import (
     MAX_TEXTS,
     Citation,
     ResolveResult,
-    register_resolve_citation,
     resolve_citation,
 )
 from emendrix_record.record import Record
@@ -260,8 +259,7 @@ def test_too_few_or_too_many_texts_are_refused_and_nothing_is_read(
 
 
 def test_the_tool_answers_over_the_sdk_client(record: Record, search: SearchClient) -> None:
-    server = build_server(record)
-    register_resolve_citation(server, record, search)
+    server = build_server(record, search=search)
 
     async def main() -> tuple[mcp.types.Tool, mcp.types.CallToolResult]:
         async with mcp.Client(server) as client:

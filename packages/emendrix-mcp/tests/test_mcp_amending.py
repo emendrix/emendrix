@@ -24,7 +24,6 @@ from emendrix_mcp.tools_amending import (
     NOT_PENDING,
     AmendingResult,
     amending_act,
-    register_amending_act,
 )
 from emendrix_record.ordering import location_key
 from emendrix_record.record import Record
@@ -229,7 +228,6 @@ def test_without_the_names_file_a_key_still_works(tmp_path: Path) -> None:
 def test_registered_and_called_over_the_client(tmp_path: Path) -> None:
     record = _record(tmp_path)
     server = build_server(record)
-    register_amending_act(server, record, None)
 
     async def main() -> tuple[Any, dict[str, Any] | None]:
         async with mcp.Client(server) as client:

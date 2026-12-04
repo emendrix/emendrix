@@ -53,13 +53,13 @@ def _call(
     return client.post("/mcp", json=body, headers={**ACCEPT, **headers})
 
 
-def test_tools_list_is_one_json_response_naming_the_twelve_tools(client: TestClient) -> None:
+def test_tools_list_is_one_json_response_naming_the_sixteen_tools(client: TestClient) -> None:
     response = _call(client, "tools/list")
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("application/json")
     assert "mcp-session-id" not in response.headers
     names = [tool["name"] for tool in response.json()["result"]["tools"]]
-    assert names == list(TOOLS) and len(names) == 12
+    assert names == list(TOOLS) and len(names) == 16
 
 
 def test_get_change_over_http_returns_the_stored_change(client: TestClient) -> None:

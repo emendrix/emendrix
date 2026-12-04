@@ -505,7 +505,7 @@ def test_the_documented_tools_are_the_ones_the_server_registers() -> None:
 
 def test_the_api_page_names_the_tools_the_server_registers() -> None:
     """The `/api/` page lists the tools in one sentence, in the order the server registers them."""
-    listed = MCP.split("twelve tools are", 1)[1].split("four resources", 1)[0]
+    listed = MCP.split("sixteen tools are", 1)[1].split("four resources", 1)[0]
     assert re.findall(r"`([a-z_]+)`", listed) == _registered()
 
 

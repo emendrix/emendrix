@@ -21,7 +21,7 @@ import pytest
 from emendrix_mcp import DISCLAIMER
 from emendrix_mcp.server import build_server
 from emendrix_mcp.tools import READ_ONLY, TITLES
-from emendrix_mcp.tools_dates import MEANING, PURPOSE, DatesResult, register_text_dates, text_dates
+from emendrix_mcp.tools_dates import MEANING, PURPOSE, DatesResult, text_dates
 from emendrix_record.record import Record
 
 FIXTURES = Path(__file__).resolve().parents[2] / "emendrix-record" / "tests" / "fixtures"
@@ -221,17 +221,14 @@ def test_the_tool_is_registered_by_its_own_function_and_answers_over_the_client(
 ) -> None:
     server = build_server(record)
 
-    async def main() -> tuple[set[str], Any, Any]:
+    async def main() -> tuple[Any, Any]:
         async with mcp.Client(server) as client:
-            before = {tool.name for tool in (await client.list_tools()).tools}
-            register_text_dates(server, record, None)
             listed = {tool.name: tool for tool in (await client.list_tools()).tools}
             arguments = {"acts": ["house-rules"], "from_date": "2027-12-02", "limit": 1}
             called = await client.call_tool("text_dates", arguments)
-            return before, listed["text_dates"], called
+            return listed["text_dates"], called
 
-    before, listed, called = anyio.run(main)
-    assert "text_dates" not in before
+    listed, called = anyio.run(main)
     assert listed.title == TITLES["text_dates"] and listed.annotations == READ_ONLY
     assert listed.description.startswith(PURPOSE)
     assert listed.output_schema is not None and "disclaimer" in listed.output_schema["properties"]

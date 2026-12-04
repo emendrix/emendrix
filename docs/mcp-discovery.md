@@ -62,7 +62,7 @@ are marked; they are the ones that rot.
 
 | Surface | Written by | Held by |
 |---|---|---|
-| the tool and resource registrations, and `TOOLS` | `packages/emendrix-mcp/src/emendrix_mcp/server.py`, `packages/emendrix-mcp/src/emendrix_mcp/tools_search.py`, `packages/emendrix-mcp/src/emendrix_mcp/resources.py` | `packages/emendrix-mcp/tests/test_mcp_server.py`, `packages/emendrix-mcp/tests/test_mcp_http.py`, `packages/emendrix-mcp/tests/test_mcp_search.py` |
+| the tool and resource registrations, and `TOOLS` | `packages/emendrix-mcp/src/emendrix_mcp/server.py`, `packages/emendrix-mcp/src/emendrix_mcp/tools_search.py`, `packages/emendrix-mcp/src/emendrix_mcp/tools_digest.py`, `packages/emendrix-mcp/src/emendrix_mcp/tools_resolve.py`, `packages/emendrix-mcp/src/emendrix_mcp/tools_amending.py`, `packages/emendrix-mcp/src/emendrix_mcp/tools_dates.py`, `packages/emendrix-mcp/src/emendrix_mcp/resources.py` | `packages/emendrix-mcp/tests/test_mcp_server.py`, `packages/emendrix-mcp/tests/test_mcp_http.py`, `packages/emendrix-mcp/tests/test_mcp_search.py`, `packages/emendrix-mcp/tests/test_mcp_digest.py`, `packages/emendrix-mcp/tests/test_mcp_resolve.py`, `packages/emendrix-mcp/tests/test_mcp_amending.py`, `packages/emendrix-mcp/tests/test_mcp_dates.py` |
 | the search tools' call to the search service, and the mirrors of its answers | `packages/emendrix-mcp/src/emendrix_mcp/search_client.py` (the one module that connects out, to the address in `EMENDRIX_MCP_SEARCH_URL`), `packages/emendrix-mcp/src/emendrix_mcp/search_models.py` | `packages/emendrix-mcp/tests/test_mcp_architecture.py`, `packages/emendrix-mcp/tests/test_mcp_search.py`, `tests/output/test_record_contract.py` |
 | the server's `INSTRUCTIONS`, read by a calling model on `initialize` | `packages/emendrix-mcp/src/emendrix_mcp/server.py` (by hand) | `packages/emendrix-mcp/tests/test_mcp_server.py` |
 | the server card at `/mcp/server-card` | `packages/emendrix-mcp/src/emendrix_mcp/card.py` (generated per request) | `packages/emendrix-mcp/tests/test_mcp_card.py`, `tests/output/test_discovery_surfaces.py` |
@@ -89,10 +89,11 @@ the table in `docs/api.md` and the tool sentence in `api_prose.py`.
 
 **Adding, renaming or removing a tool or resource.**
 
-- the registration in `server.py`, or in `tools_search.py` for a search tool, and its entry in
-  `TOOLS` (resources in `resources.py`);
+- the registration in `server.py`, in `tools_search.py` for a search tool, or in the tool's own
+  module's `register_*` function, which `build_server` calls, and its entry in `TOOLS`
+  (resources in `resources.py`);
 - the tool table under "MCP server" in [`./api.md`](./api.md), in registration order;
-- `MCP` in `src/emendrix/site_/pages/api_prose.py`: the sentence running from "twelve tools are"
+- `MCP` in `src/emendrix/site_/pages/api_prose.py`: the sentence running from "sixteen tools are"
   to "four resources" is split on by tests (`tests/output/test_record_contract.py`,
   `tests/site_/test_llms.py`), so keep both phrases and fix the counts in words in all three;
 - `INSTRUCTIONS` in `server.py`, if it names the tool;
@@ -231,7 +232,8 @@ curl -s  -H 'content-type: application/json' -H 'accept: application/json, text/
      | python3 -c 'import json,sys; print(len(json.load(sys.stdin)["result"]["tools"]))'
 ```
 
-The last line counts the registered tools; it should print the length of `TOOLS`. Counting
+The last line counts the registered tools; it should print the length of `TOOLS`, sixteen for
+the source as it stands. Counting
 `"name"` lines instead overcounts, because a tool's input schema may have a property of that name.
 
 **Verified live on 2026-10-19**, after main image `103aed05` and MCP image `d6402121` (both built

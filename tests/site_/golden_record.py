@@ -1456,4 +1456,14 @@ gaining the `/api/v1/amending.json` row after the catalogue's, linked under the 
 schemas sentence an `amending` link between `catalogue` and `substance`. **No `id=` is new or
 gone**, no `<title>` or description moved, the tree holds 97 HTML files as before, the
 stylesheet and the script did not move, `_LARGEST_PAGE` did not, and no measured figure moved.
+
+Read again on 2026-12-04, when the MCP server registered four more tools, `changes_to`,
+`resolve_citation`, `amending_act` and `text_dates`, after `provision_twins`. Two files moved
+and none was added: the API page, by 960 bytes (19 456 to 20 416), and `llms.txt`, by 789 (5 942
+to 6 731), both carrying the MCP section, whose tool sentence now names sixteen tools ending with
+`changes_to`, `resolve_citation`, `amending_act` and `text_dates`, and which gains one paragraph
+on what those four answer and the `watermark` that `changes_to` and `changes_since` return, all
+in words and code spans with no new link. **No `id=` is new or gone**, no `<title>` or
+description moved, the tree holds 97 HTML files as before, the stylesheet and the script did not
+move, and no measured figure moved.
 """

@@ -117,10 +117,10 @@ def test_the_mcp_section_links_the_connect_page_in_prose(page: str) -> None:
     assert len(_PRE.findall(section)) == 2
 
 
-def test_the_mcp_section_names_the_twin_tool_last(page: str) -> None:
+def test_the_mcp_section_names_the_dates_tool_last(page: str) -> None:
     section = _mcp_section(page)
-    assert "Its twelve tools are" in section
-    assert "<code>provision_text</code> and <code>provision_twins</code>" in section
+    assert "Its sixteen tools are" in section
+    assert "<code>amending_act</code> and <code>text_dates</code>" in section
 
 
 def test_the_page_names_no_mcp_address_but_its_own(page: str) -> None:
