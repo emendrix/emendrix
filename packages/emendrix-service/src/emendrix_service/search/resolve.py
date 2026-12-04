@@ -24,7 +24,14 @@ from typing import Final
 
 from pydantic import BaseModel, ConfigDict
 
-from emendrix_record.locations import parse_location, site_label
+from emendrix_record.locations import site_label
+from emendrix_record.references import (
+    act_names,
+    read_reference,
+    split_act,
+    unit_of,
+    unread_sentence,
+)
 from emendrix_service.db import Tx
 from emendrix_service.db import search_read as read
 from emendrix_service.search.models import Resolved
@@ -44,7 +51,6 @@ _FROZEN = ConfigDict(frozen=True)
 
 CAS: Final = re.compile(r"(?:cas[\s:]*)?(\d{2,7}-\d{2}-\d)", re.IGNORECASE)
 EC: Final = re.compile(r"(?:ec[\s:]*)?(\d{3}-\d{3}-\d)", re.IGNORECASE)
-_LAST_GROUP: Final = re.compile(r"\([^()]+\)$")
 
 
 class Resolution(BaseModel):
@@ -63,11 +69,6 @@ class Resolution(BaseModel):
     """The parenthesised groups dropped from the end of a provision reference to read it."""
 
 
-def unit_of(location: str) -> str:
-    """The top-level unit a canonical location lies in: its first role and value."""
-    return " ".join(location.split(" ")[:2])
-
-
 def identifier(query: str) -> str | None:
     """`cas:<n>` or `ec:<n>` when the whole query is one such number, else `None`."""
     for scheme, pattern in (("cas", CAS), ("ec", EC)):
@@ -78,43 +79,7 @@ def identifier(query: str) -> str | None:
 
 
 def _names(act: ActName) -> tuple[str, ...]:
-    return tuple(name.casefold() for name in (act.label, act.act_key, *act.aliases) if name)
-
-
-def _split(query: str, acts: tuple[ActName, ...]) -> tuple[ActName, str] | None:
-    """The act a query opens with, or else closes with, and the rest of the query."""
-    folded = query.casefold()
-    opening: list[tuple[int, ActName, str]] = []
-    closing: list[tuple[int, ActName, str]] = []
-    for act in acts:
-        for name in _names(act):
-            if folded == name or folded.startswith(name + " "):
-                opening.append((len(name), act, query[len(name) :].strip()))
-            elif folded.endswith(" " + name):
-                closing.append((len(name), act, query[: len(query) - len(name)].strip()))
-    for found in (opening, closing):
-        if found:
-            _, act, rest = max(found, key=lambda item: item[0])
-            return act, rest
-    return None
-
-
-def _reference(rest: str) -> tuple[str, str] | None:
-    """The canonical location `rest` names, and the trailing groups dropped to read it.
-
-    A point below a paragraph is spelled two ways in the record, so it is never mapped to one;
-    the reference is read to its paragraph instead, and only a trailing `(…)` is ever dropped.
-    """
-    reference = f"Article {rest}" if rest[:1].isdigit() else rest
-    dropped = ""
-    while True:
-        location = parse_location(reference)
-        if location is not None:
-            return location, dropped
-        group = _LAST_GROUP.search(reference)
-        if group is None:
-            return None
-        reference, dropped = reference[: group.start()], group.group() + dropped
+    return act_names(act.label, act.act_key, act.aliases)
 
 
 def act_named(act: ActFilter, acts: tuple[ActName, ...]) -> ActName | None:
@@ -168,7 +133,7 @@ async def resolve(tx: Tx, query: str, *, act: ActFilter | None = None) -> Resolu
         changes = tuple((hit.event_key, hit.location, hit.occurrence) for hit in hits)
         return Resolution(resolved=resolved, units=units, changes=changes)
     acts = await read.act_names(tx)
-    split = _split(query, acts)
+    split = split_act(query, acts, _names)
     if split is None and act is not None:
         named = act_named(act, acts)
         split = None if named is None else (named, query)
@@ -177,7 +142,7 @@ async def resolve(tx: Tx, query: str, *, act: ActFilter | None = None) -> Resolu
     found, rest = split
     if not rest:
         return Resolution(resolved=_act(found, None))
-    reference = _reference(rest)
+    reference = read_reference(rest)
     if reference is None:
         return None
     location, unread = reference
@@ -192,8 +157,4 @@ def unread_note(resolution: Resolution | None) -> str | None:
     if resolution is None or not resolution.unread:
         return None
     found = resolution.resolved
-    return (
-        f"Read as {found.label} of {found.act_label}; “{resolution.unread}” was not "
-        "read, because a point below a paragraph is written two ways in the record and is not "
-        "guessed."
-    )
+    return unread_sentence(found.label or "", found.act_label or "", resolution.unread)
