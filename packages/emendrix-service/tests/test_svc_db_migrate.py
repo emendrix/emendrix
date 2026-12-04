@@ -52,7 +52,7 @@ def test_svc_migrate_upgrades_an_empty_database(
     result = runner.invoke(app, ["migrate"])
     assert result.exit_code == 0, result.output
     last = json.loads(result.stdout.strip().splitlines()[-1])
-    assert last == {"emendrix_service": "migrate", "status": "complete", "head": "0004"}
+    assert last == {"emendrix_service": "migrate", "status": "complete", "head": "0005"}
     assert anyio.run(at_head, empty_url)
     again = runner.invoke(app, ["migrate"])
     assert again.exit_code == 0, again.output
@@ -124,7 +124,7 @@ def test_svc_migrate_brings_a_0002_database_with_items_to_0003(empty_url: str) -
     assert tables == (12,)
 
 
-def test_svc_migrate_brings_a_0003_database_with_logged_queries_to_0004(empty_url: str) -> None:
+def test_svc_migrate_brings_a_0003_database_with_logged_queries_to_head(empty_url: str) -> None:
     config = alembic_config(service_settings(empty_url))
     command.upgrade(config, "0003")
     execute(
@@ -151,3 +151,30 @@ def test_svc_migrate_brings_a_0003_database_with_logged_queries_to_0004(empty_ur
     assert queries == [("bins", 2)]
     assert usage == [("list_acts", 3)]
     assert grants == [("INSERT",), ("SELECT",), ("UPDATE",)]
+
+
+def test_svc_migrate_brings_a_0004_database_with_usage_counts_to_0005(empty_url: str) -> None:
+    config = alembic_config(service_settings(empty_url))
+    command.upgrade(config, "0004")
+    execute(
+        empty_url,
+        "INSERT INTO search.usage (day, surface, kind, name, outcome, count) VALUES "
+        "('2026-12-01', 'mcp', 'client', 'claude-code', 'answered', 2)",
+    )
+    command.upgrade(config, "head")
+    assert anyio.run(at_head, empty_url)
+    execute(
+        empty_url,
+        "INSERT INTO search.usage (day, surface, kind, name, outcome, count) VALUES "
+        "('2026-12-01', 'mcp', 'request', 'ping', 'limited', 5)",
+    )
+    url = make_url(empty_url).set(drivername="postgresql").render_as_string(hide_password=False)
+    with psycopg.connect(url) as connection:
+        usage = connection.execute(
+            "SELECT kind, name, count FROM search.usage ORDER BY kind"
+        ).fetchall()
+        checks = connection.execute(
+            "SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname = 'ck_usage_kind'"
+        ).fetchall()
+    assert usage == [("client", "claude-code", 2), ("request", "ping", 5)]
+    assert len(checks) == 1 and "'request'" in checks[0][0]

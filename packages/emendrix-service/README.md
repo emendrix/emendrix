@@ -98,7 +98,7 @@ address, a token or a request body.
 | `search serve` | the search process: the JSON API under `/search/v1/`, the `/search` page when `SEARCH_PAGE_OPEN` is `true`, the MCP usage intake `POST /internal/v1/usage` and the `/usage/` page, `/healthz`, `/readyz`; no account route | |
 | `search measure --out DIR [--on YYYY-MM-DD] [--sample N]` | runs the four proxies over the index as it stands and writes `search-measure.json` and `search-measure.md` into `DIR`; refuses, writing nothing, when a configured embedder does not answer | `embedder`, each proxy's hybrid recall@10 (`p1_heading`, `p2_explanation`, `p3_twin`) and `p4_coordinate`'s rate |
 | `search queries [--days N] [--top N] [--json]` | prints what the anonymous query log holds over the last `N` days (1 to 90, default 30), today included: rows by surface and kind, the `--top` (1 to 200, default 20) most asked queries and those that found nothing, where a search whose words matched nothing counts as finding nothing even when similarity rows were shown (since 2026-11-30), by rows then text, and how many of the most asked name a provision, an act or a CAS or EC number, counted only when search's own resolver reads them that way. It needs no setting beyond those every command needs and runs as the job's login, like `search index`. Its output is reader input: it is printed for the operator and never logged, committed or published, so the marker carries counts only | `rows`, `distinct` |
-| `migrate` | creates or upgrades the four schemas to the current revision (`0004`) | `head` |
+| `migrate` | creates or upgrades the four schemas to the current revision (`0005`) | `head` |
 | `load [--rebuild]` | reads the published record into `content`; `--rebuild` empties it first | `upserted`, `removed`, `skipped`, `unsettled` |
 | `notify` | judges each new event once and writes what it owes each watchlist; queues instant email | `announced`, `eligible`, `deferred`, `matches`, `deliveries`, `failed` |
 | `digest [--now ISO]` | queues the daily, weekly and monthly emails that are due | `daily`, `weekly`, `heartbeat`, `failed` |
@@ -132,6 +132,12 @@ name, an outcome and a count, and no address, query, argument or time finer than
 `emendrix_search_reader` `INSERT` and `UPDATE` on that table alone, because the search process
 adds counts with an upsert. It creates one table and rewrites nothing, so it is safe on a live
 database; take a dump first all the same, because it has no downgrade.
+
+Revision `0005` admits a third usage kind, `request`: a message the MCP server refused under its
+request budget that was not a tool call, kept as a day, a method name from a fixed list (else
+`other`) and a count, with the outcome `limited` and no address, argument or request id. It
+replaces one check constraint with a wider one and rewrites nothing, so it is safe on a live
+database; take a dump first all the same.
 
 `tick` needs `CHANGELOGS`, `CATALOGUE`, `LIVE_SINCE` and complete SMTP settings. `/healthz` says
 the process is up; `/readyz` says the database answers, the schema is current and the shell

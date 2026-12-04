@@ -94,10 +94,12 @@ async def test_svc_usage_page_shows_the_counts_after_an_intake(http: AsyncClient
          "outcome": "limited", "count": 1},
         {"day": today, "surface": "mcp", "kind": "client", "name": "claude-code",
          "outcome": "answered", "count": 4},
+        {"day": today, "surface": "mcp", "kind": "request", "name": "ping",
+         "outcome": "limited", "count": 3},
     ]  # fmt: skip
     assert (await http.post("/internal/v1/usage", json={"rows": rows})).status_code == 204
     table = cells(main(await http.get(PAGE)))
-    assert [today, "6", "8", "12.5%", "12.5%", "1"] in table
+    assert [today, "6", "8", "12.5%", "12.5%", "3", "1"] in table
     assert ["changes_since", "6", "0", "0", "0"] in table
     assert ["list_acts", "0", "1", "0", "1"] in table
 
@@ -136,3 +138,18 @@ def test_svc_usage_week_lines_are_the_last_26_iso_weeks_newest_first() -> None:
     assert [line.starting for line in lines[:2]] == [date(2026, 11, 30), date(2026, 11, 23)]
     assert lines[-1].starting == date(2026, 6, 8)
     assert (lines[0].quiet, lines[1].quiet, lines[1].answered) == (True, False, 2)
+
+
+async def test_svc_usage_page_shows_a_week_with_only_refused_requests(http: AsyncClient) -> None:
+    today = TODAY.isoformat()
+    rows = [
+        {"day": today, "surface": "mcp", "kind": "request", "name": "initialize",
+         "outcome": "limited", "count": 2},
+    ]  # fmt: skip
+    assert (await http.post("/internal/v1/usage", json={"rows": rows})).status_code == 204
+    content = main(await http.get(PAGE))
+    assert [today, "0", "0", "no tool calls", "no tool calls", "2", "0"] in cells(content)
+    text = words(content)
+    assert "refused requests that were not tool calls" in text
+    assert "by day and method name only" in text
+    assert "initialize" not in text

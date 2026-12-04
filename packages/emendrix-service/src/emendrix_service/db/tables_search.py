@@ -61,8 +61,9 @@ SURFACES: Final = ("site", "api", "mcp")
 KINDS: Final = ("provisions", "changes", "text")
 """What a logged query asked for."""
 
-USAGE_KINDS: Final = ("tool", "client")
-"""What a usage row counts: calls of one tool, or sessions opened by one named client."""
+USAGE_KINDS: Final = ("tool", "client", "request")
+"""What a usage row counts: calls of one tool, sessions opened by one named client, or requests
+refused under the budget that were not tool calls, by method name."""
 
 USAGE_OUTCOMES: Final = ("answered", "empty", "error", "limited")
 """How a counted request ended."""

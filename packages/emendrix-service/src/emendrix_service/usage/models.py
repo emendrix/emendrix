@@ -25,7 +25,7 @@ class UsageRow(BaseModel):
 
     day: date
     surface: Literal["mcp"]
-    kind: Literal["tool", "client"]
+    kind: Literal["tool", "client", "request"]
     name: str = Field(pattern=NAME_PATTERN)
     outcome: Literal["answered", "empty", "error", "limited"]
     count: int = Field(ge=1, le=MAX_COUNT)
@@ -34,6 +34,12 @@ class UsageRow(BaseModel):
     def _client_rows_are_answered(self) -> Self:
         if self.kind == "client" and self.outcome != "answered":
             raise ValueError("a client row counts opened sessions, whose outcome is answered")
+        return self
+
+    @model_validator(mode="after")
+    def _request_rows_are_limited(self) -> Self:
+        if self.kind == "request" and self.outcome != "limited":
+            raise ValueError("a request row counts refused requests, whose outcome is limited")
         return self
 
 
@@ -46,7 +52,8 @@ class UsageBatch(BaseModel):
 
 
 class Week(BaseModel):
-    """One ISO week's tool calls by outcome, and how many distinct client names opened one."""
+    """One ISO week's tool calls by outcome, the refused requests that were not tool calls, and
+    how many distinct client names opened a session."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -55,6 +62,7 @@ class Week(BaseModel):
     empty: int = 0
     error: int = 0
     limited: int = 0
+    refused_requests: int = 0
     clients: int = 0
 
     @property

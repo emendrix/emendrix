@@ -35,7 +35,7 @@ def row(
     count: int = 1,
     *,
     day: date = MONDAY,
-    kind: Literal["tool", "client"] = "tool",
+    kind: Literal["tool", "client", "request"] = "tool",
     outcome: Outcome = "answered",
 ) -> UsageRow:
     return UsageRow(day=day, surface="mcp", kind=kind, name=name, outcome=outcome, count=count)
@@ -127,6 +127,40 @@ async def test_svc_usage_weekly_sums_tool_calls_by_outcome_and_counts_client_nam
         Week(starting=MONDAY, answered=7, empty=1, limited=4, clients=3),
     )
     assert weeks[1].calls == 12
+
+
+async def test_svc_usage_weekly_counts_refused_requests_apart_from_tool_calls_and_clients(
+    db: Db,
+) -> None:
+    async with db.transaction() as tx:
+        await add_counts(
+            tx,
+            [
+                row(count=2),
+                row(count=1, outcome="limited"),
+                row("claude-code", 1, kind="client"),
+                row("ping", 5, kind="request", outcome="limited"),
+                row("initialize", 2, kind="request", outcome="limited"),
+                row(
+                    "tools.list",
+                    3,
+                    kind="request",
+                    outcome="limited",
+                    day=MONDAY - timedelta(days=1),
+                ),
+            ],
+        )
+    async with db.transaction() as tx:
+        weeks = await weekly(tx, MONDAY - timedelta(weeks=1))
+    assert weeks == (
+        Week(starting=MONDAY - timedelta(weeks=1), refused_requests=3),
+        Week(starting=MONDAY, answered=2, limited=1, refused_requests=7, clients=1),
+    )
+    assert [week.calls for week in weeks] == [0, 3]
+    async with db.transaction() as tx:
+        assert await by_tool(tx, MONDAY - timedelta(weeks=1)) == (
+            ToolUsage(name="list_acts", answered=2, limited=1),
+        )
 
 
 async def test_svc_usage_by_tool_counts_each_outcome_most_called_first(db: Db) -> None:

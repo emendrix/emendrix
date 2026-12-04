@@ -78,6 +78,19 @@ async def test_svc_usage_a_valid_batch_is_added_and_answered_204(http: AsyncClie
     }
 
 
+async def test_svc_usage_a_refused_request_row_is_added(http: AsyncClient, db: Db) -> None:
+    rows = [
+        usage_row(kind="request", name="ping", outcome="limited", count=5),
+        usage_row(kind="request", name="tools.list", outcome="limited", count=1),
+    ]
+    response = await http.post(INTAKE, json={"rows": rows})
+    assert response.status_code == 204
+    assert await counted(db) == {
+        ("request", "ping", "limited"): 5,
+        ("request", "tools.list", "limited"): 1,
+    }
+
+
 @pytest.mark.parametrize(
     "body",
     [
@@ -90,6 +103,9 @@ async def test_svc_usage_a_valid_batch_is_added_and_answered_204(http: AsyncClie
         {"rows": [usage_row(surface="api")]},
         {"rows": [usage_row(outcome="refused")]},
         {"rows": [usage_row(kind="client", outcome="error")]},
+        {"rows": [usage_row(kind="request", name="ping", outcome="answered")]},
+        {"rows": [usage_row(kind="request", name="ping", outcome="error")]},
+        {"rows": [usage_row(kind="session", name="ping", outcome="limited")]},
         {"rows": [usage_row(query="bins")]},
         {"rows": [usage_row(day="yesterday")]},
         {"items": []},

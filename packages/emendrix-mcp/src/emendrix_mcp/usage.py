@@ -1,11 +1,14 @@
 """What the server answered, counted per UTC day, and nothing about who asked.
 
 A count is keyed by day, kind, name and outcome. The kind is `tool`, named by the tool called
-(a name the server does not register counts as `other`), or `client`, named by the
-`clientInfo.name` an `initialize` request sends, normalised. The outcome is `answered`, `empty`
-(a result that holds nothing, or says what it could not read), `error` (a JSON-RPC error or a
-result marked `isError`) or `limited` (refused by the request budget). No address, argument,
-query text, user agent or session id is read into a count, and no time finer than a day.
+(a name the server does not register counts as `other`), `client`, named by the
+`clientInfo.name` an `initialize` request sends, normalised, or `request`, a message refused by
+the request budget that was not a tool call, named by its method from `REQUEST_METHODS` (`/`
+written `.`) else `other`; a `request` is counted only when refused. The outcome is `answered`,
+`empty` (a result that holds nothing, or says what it could not read), `error` (a JSON-RPC error
+or a result marked `isError`) or `limited` (refused by the request budget). No address, argument,
+query text, user agent, request id or session id is read into a count, and no time finer than a
+day.
 
 The counts are held in memory and handed to the search service's intake by `flush`; a flush that
 fails keeps them for the next one, and a restart loses at most what was not yet flushed.
@@ -32,18 +35,31 @@ __all__ = [
     "MAX_KEYS",
     "MAX_ROWS",
     "OTHER",
+    "REQUEST_METHODS",
     "Call",
     "Tally",
     "UsageRow",
     "client_name",
     "flush",
     "observe_request",
+    "request_name",
 ]
 
-Kind = Literal["tool", "client"]
+Kind = Literal["tool", "client", "request"]
 Outcome = Literal["answered", "empty", "error", "limited"]
 
 OTHER: Final = "other"
+REQUEST_METHODS: Final = (
+    "initialize",
+    "ping",
+    "tools/list",
+    "resources/list",
+    "resources/read",
+    "prompts/list",
+    "prompts/get",
+)
+"""The methods a refused `request` row is named by; any other method counts as `other`."""
+
 MAX_KEYS: Final = 10_000
 """Distinct counts held between flushes; past it a new name is counted as `other`."""
 
@@ -73,9 +89,10 @@ class UsageRow(BaseModel):
 
 @dataclass(frozen=True)
 class Call:
-    """One request in a body that is counted: its JSON-RPC `id`, kind and counted name."""
+    """One message in a body that is counted: its JSON-RPC `id` (none for a notification), kind
+    and counted name."""
 
-    id: str | int
+    id: str | int | None
     kind: Kind
     name: str
 
@@ -89,6 +106,11 @@ def client_name(raw: object) -> str:
     return kept if 0 < len(kept) <= _NAME_LENGTH else OTHER
 
 
+def request_name(method: str) -> str:
+    """`method` with `/` written `.` when it is one of `REQUEST_METHODS`, else `other`."""
+    return method.replace("/", ".") if method in REQUEST_METHODS else OTHER
+
+
 def _tool_name(raw: object) -> str:
     return raw if isinstance(raw, str) and raw in TOOLS else OTHER
 
@@ -96,19 +118,22 @@ def _tool_name(raw: object) -> str:
 def _call(message: object) -> Call | None:
     if not isinstance(message, dict):
         return None
+    method = message.get("method")
+    if not isinstance(method, str):
+        return None
     request_id = message.get("id")
-    if isinstance(request_id, bool) or not isinstance(request_id, str | int):
+    if isinstance(request_id, bool) or not isinstance(request_id, str | int | None):
         return None
     params = message.get("params")
     params = params if isinstance(params, dict) else {}
-    if message.get("method") == "tools/call":
+    if request_id is not None and method == "tools/call":
         return Call(request_id, "tool", _tool_name(params.get("name")))
-    if message.get("method") == "initialize":
+    if request_id is not None and method == "initialize":
         info = params.get("clientInfo")
         return Call(
             request_id, "client", client_name(info.get("name") if isinstance(info, dict) else None)
         )
-    return None
+    return Call(request_id, "request", request_name(method))
 
 
 def _messages(body: bytes) -> list[object]:
@@ -162,16 +187,22 @@ class Tally:
         self._counts[key] = self._counts.get(key, 0) + count
 
     def limited(self, calls: Iterable[Call]) -> None:
-        """Count each tool call in a refused request as `limited`; a refused `initialize`
-        opened nothing, so it is not counted."""
+        """Count each call in a refused request as `limited`: a tool call by its tool, anything
+        else as a `request` by its method. A refused `initialize` opened no session, so it is a
+        `request` and never a `client`."""
         day = self._clock.today()
         for call in calls:
             if call.kind == "tool":
                 self._add(day, "tool", call.name, "limited")
+            elif call.kind == "client":
+                self._add(day, "request", request_name("initialize"), "limited")
+            else:
+                self._add(day, "request", call.name, "limited")
 
     def observe_response(self, calls: Sequence[Call], body: bytes) -> None:
         """Count each call by the response with its `id`; a call with none is not counted,
-        unless the body is an error answering no `id`, which failed them all."""
+        unless the body is an error answering no `id`, which failed them all. An answered
+        `request` is not counted."""
         if not calls:
             return
         answers: dict[str | int, dict[str, object]] = {}
@@ -186,6 +217,8 @@ class Tally:
                 failed_all = True
         day = self._clock.today()
         for call in calls:
+            if call.kind == "request" or call.id is None:
+                continue
             response = answers.get(call.id)
             if response is None:
                 if failed_all and call.kind == "tool":

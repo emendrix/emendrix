@@ -1,4 +1,5 @@
-"""The request budget: a sliding window per client address, and the refusal an MCP client reads.
+"""The request budget: a sliding window per client address, the refusal an MCP client reads, and
+what a burst past it leaves in the usage counts.
 
 Time is a `FixedClock` moved by hand, so nothing here sleeps.
 """
@@ -6,11 +7,17 @@ Time is a `FixedClock` moved by hand, so nothing here sleeps.
 from __future__ import annotations
 
 import json
+import threading
 from datetime import date
+from pathlib import Path
+from typing import Any
 
+import httpx
 import pytest
+from starlette.testclient import TestClient
 from starlette.types import Scope
 
+from emendrix_mcp.app import create_app
 from emendrix_mcp.clock import FixedClock
 from emendrix_mcp.limits import (
     CALLS_PER_MINUTE,
@@ -21,6 +28,8 @@ from emendrix_mcp.limits import (
     refusal_body,
     request_id,
 )
+from emendrix_mcp.search_client import USAGE_ROUTE, SearchClient
+from emendrix_record.record import Record
 
 HEADER = "X-Emendrix-Client-IP"
 
@@ -125,3 +134,55 @@ def test_the_refusal_is_the_json_rpc_error(sent_id: object) -> None:
 )
 def test_the_refusal_echoes_the_id_of_one_readable_message(body: bytes, expected: object) -> None:
     assert request_id(body) == expected
+
+
+FIXTURES = Path(__file__).resolve().parents[2] / "emendrix-record" / "tests" / "fixtures"
+HOST = "mcp.example.org"
+ACCEPT = {"accept": "application/json, text/event-stream"}
+
+
+def test_a_burst_of_125_pings_leaves_five_limited_request_rows() -> None:
+    posted: list[dict[str, Any]] = []
+    arrived = threading.Event()
+
+    def intake(request: httpx.Request) -> httpx.Response:
+        assert request.url.path == USAGE_ROUTE
+        posted.append(json.loads(request.content))
+        arrived.set()
+        return httpx.Response(204)
+
+    clock = FixedClock(date(2026, 12, 4))
+    app = create_app(
+        Record(FIXTURES / "changelogs", FIXTURES / "catalogue.json"),
+        allowed_hosts=(HOST,),
+        search=SearchClient("http://search.example.org", transport=httpx.MockTransport(intake)),
+        clock=clock,
+    )
+    with TestClient(app, base_url=f"http://{HOST}") as served:
+        statuses = [
+            served.post(
+                "/mcp", json={"jsonrpc": "2.0", "id": n, "method": "ping"}, headers=ACCEPT
+            ).status_code
+            for n in range(125)
+        ]
+        clock.advance(60)
+        pong = served.post(
+            "/mcp", json={"jsonrpc": "2.0", "id": 0, "method": "ping"}, headers=ACCEPT
+        )
+        assert arrived.wait(5)
+    assert statuses == [200] * 120 + [429] * 5
+    assert pong.status_code == 200
+    assert posted == [
+        {
+            "rows": [
+                {
+                    "day": "2026-12-04",
+                    "surface": "mcp",
+                    "kind": "request",
+                    "name": "ping",
+                    "outcome": "limited",
+                    "count": 5,
+                }
+            ]
+        }
+    ]

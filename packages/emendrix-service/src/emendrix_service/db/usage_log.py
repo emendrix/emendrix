@@ -52,9 +52,9 @@ async def purge_usage(tx: Tx, before: date) -> int:
     return len(result.all())
 
 
-def _tool_calls(outcome: str) -> ColumnElement[int]:
-    """The week's tool calls with one outcome, as a `bigint` where Postgres sums to `numeric`."""
-    wanted = and_(UsageCount.kind == "tool", UsageCount.outcome == outcome)
+def _summed(outcome: str, kind: str = "tool") -> ColumnElement[int]:
+    """The week's counts of one kind and outcome, as a `bigint` where Postgres sums to `numeric`."""
+    wanted = and_(UsageCount.kind == kind, UsageCount.outcome == outcome)
     return func.coalesce(cast(func.sum(UsageCount.count).filter(wanted), BigInteger), 0)
 
 
@@ -65,10 +65,11 @@ async def weekly(tx: Tx, since: date) -> tuple[Week, ...]:
     rows = await tx.execute(
         select(
             week,
-            _tool_calls("answered"),
-            _tool_calls("empty"),
-            _tool_calls("error"),
-            _tool_calls("limited"),
+            _summed("answered"),
+            _summed("empty"),
+            _summed("error"),
+            _summed("limited"),
+            _summed("limited", kind="request"),
             clients,
         )
         .where(UsageCount.day >= since)
@@ -76,8 +77,8 @@ async def weekly(tx: Tx, since: date) -> tuple[Week, ...]:
         .order_by(week)
     )
     return tuple(
-        Week(starting=s, answered=a, empty=e, error=r, limited=lim, clients=c)
-        for s, a, e, r, lim, c in rows
+        Week(starting=s, answered=a, empty=e, error=r, limited=lim, refused_requests=q, clients=c)
+        for s, a, e, r, lim, q, c in rows
     )
 
 

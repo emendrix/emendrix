@@ -18,11 +18,14 @@ from emendrix_mcp.usage import (
     MAX_COUNT,
     MAX_KEYS,
     MAX_ROWS,
+    REQUEST_METHODS,
+    Call,
     Tally,
     UsageRow,
     client_name,
     flush,
     observe_request,
+    request_name,
 )
 
 DAY = date(2026, 12, 4)
@@ -114,10 +117,60 @@ def test_a_batch_counts_each_call() -> None:
     }
 
 
-def test_a_notification_and_an_unreadable_body_count_nothing() -> None:
-    assert observe_request(_bytes({"jsonrpc": "2.0", "method": "notifications/initialized"})) == []
+def test_an_unreadable_body_and_a_response_hold_no_call() -> None:
     assert observe_request(b"{not json") == []
-    assert observe_request(_bytes(_request("tools/list", {}))) == []
+    assert observe_request(_bytes({"jsonrpc": "2.0", "id": 1, "result": {}})) == []
+    assert observe_request(_bytes({"jsonrpc": "2.0", "id": True, "method": "ping"})) == []
+
+
+def test_a_message_that_is_not_a_tool_call_is_observed_as_a_request() -> None:
+    assert observe_request(_bytes(_request("tools/list", {}))) == [Call(1, "request", "tools.list")]
+    notification = {"jsonrpc": "2.0", "method": "notifications/initialized"}
+    assert observe_request(_bytes(notification)) == [Call(None, "request", "other")]
+
+
+def test_a_request_name_is_a_listed_method_with_dots_else_other() -> None:
+    assert [request_name(method) for method in REQUEST_METHODS] == [
+        "initialize",
+        "ping",
+        "tools.list",
+        "resources.list",
+        "resources.read",
+        "prompts.list",
+        "prompts.get",
+    ]
+    assert request_name("tools/call") == "other"
+    assert request_name("Tools/List") == "other"
+    assert request_name("x" * 400) == "other"
+
+
+def _refused(request: object) -> list[tuple[str, str, str, int]]:
+    tally = _tally()
+    tally.limited(observe_request(_bytes(request)))
+    return [(row.kind, row.name, row.outcome, row.count) for row in tally.drain()]
+
+
+def test_a_refused_ping_counts_one_limited_request() -> None:
+    assert _refused(_request("ping", {})) == [("request", "ping", "limited", 1)]
+
+
+def test_a_refused_initialize_counts_a_request_and_no_client() -> None:
+    initialize = _request("initialize", {"clientInfo": {"name": "Claude AI"}})
+    assert _refused(initialize) == [("request", "initialize", "limited", 1)]
+
+
+def test_a_refused_unknown_method_and_notification_count_as_other() -> None:
+    notification = {"jsonrpc": "2.0", "method": "notifications/initialized"}
+    assert _refused([_request("sampling/whatever", {}), notification]) == [
+        ("request", "other", "limited", 2)
+    ]
+
+
+def test_an_answered_request_that_is_not_a_tool_call_counts_nothing() -> None:
+    pong = {"jsonrpc": "2.0", "id": 1, "result": {}}
+    assert _counted(_request("ping", {}), pong) == set()
+    failed = {"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "bad"}}
+    assert _counted(_request("tools/list", {}), failed) == set()
 
 
 def test_no_argument_reaches_a_row() -> None:
@@ -131,11 +184,14 @@ def test_no_argument_reaches_a_row() -> None:
     assert all(SECRET not in row.model_dump_json() for row in rows)
 
 
-def test_a_refused_request_counts_its_tool_calls_limited_and_no_client() -> None:
+def test_a_refused_batch_counts_its_tool_calls_and_its_other_requests() -> None:
     tally = _tally()
-    tally.limited(observe_request(_bytes([_tool("list_acts"), _request("initialize", {})])))
+    batch = [_tool("list_acts"), _request("initialize", {}, 2), _request("ping", {}, 3)]
+    tally.limited(observe_request(_bytes(batch)))
     assert [(row.kind, row.name, row.outcome) for row in tally.drain()] == [
-        ("tool", "list_acts", "limited")
+        ("request", "initialize", "limited"),
+        ("request", "ping", "limited"),
+        ("tool", "list_acts", "limited"),
     ]
 
 

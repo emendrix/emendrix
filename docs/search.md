@@ -322,7 +322,7 @@ needs the `vector` extension (pgvector 0.7.0 or later; the reference image is
 `pgvector/pgvector:pg17`). Twelve tables: `versions`, `units`, `trees`, `texts`, `verbatim`,
 `anchors`, `pages`, `change_docs`, `embeddings` (halfvec of 768 dimensions with an HNSW cosine
 index), `queries` (the query log), `usage` (the MCP server's usage counts, added by migration
-`0004`) and `runs` (one row per index run).
+`0004`, its third kind admitted by `0005`) and `runs` (one row per index run).
 
 **It is derived and never backed up.** Every row but the query log, the usage counts and the run
 history is rebuilt
@@ -399,16 +399,21 @@ client opened under the name the client gave in its `initialize` request, case-f
 characters `a-z`, `0-9`, `.`, `_` and `-` and to 40 of them, else `other`. A call ends `answered`,
 `empty` (it succeeded and its answer says something is unavailable, or every list or object in it
 is empty), `error` (a JSON-RPC error or `isError`) or `limited` (refused by the server's rate
-limit); a client row is always `answered`. **Never counted**: the address a request came from,
-the arguments a tool was given, the words searched for, the acts or provisions asked about, user
-agents, session identifiers, and any time finer than a day.
+limit); a client row is always `answered`. A message the rate limit refuses that is not a tool
+call (a client refused while connecting, pinging or listing tools) is counted as a `request` row,
+kept as the day, the method name (`initialize`, `ping`, `tools.list`, `resources.list`,
+`resources.read`, `prompts.list` or `prompts.get`, else `other`) and a count, always `limited`
+(from migration `0005`); an answered one is not counted. **Never counted**: the address a request
+came from, the arguments a tool was given, the words searched for, the acts or provisions asked
+about, user agents, session identifiers, request ids, and any time finer than a day.
 
 The server holds the counts in memory and, at most once a minute, posts them to the search
 process at `POST /internal/v1/usage`, a body of `{"rows": [...]}` of at most 500 rows, each with
-`day`, `surface` (`mcp`), `kind` (`tool` or `client`), `name`, `outcome` and a `count` from 1 to
-100,000. The process adds each count to `search.usage` with an upsert and answers `204`; a body
-that is not such a batch is a `422` with one sentence and the disclaimer, and a name is validated
-as sent, never normalised again, so a client that sends a bad one is refused rather than merged.
+`day`, `surface` (`mcp`), `kind` (`tool`, `client` or `request`), `name`, `outcome` and a `count`
+from 1 to 100,000; a `request` row whose outcome is not `limited` is refused. The process adds
+each count to `search.usage` with an upsert and answers `204`; a body that is not such a batch
+is a `422` with one sentence and the disclaimer, and a name is validated as sent, never
+normalised again, so a client that sends a bad one is refused rather than merged.
 Counts held in memory when the server restarts are lost, at most one minute's worth. **The route
 is internal.** nginx does not route it, and a request carrying the configured client-address
 header (`CLIENT_IP_HEADER`, which only the public proxy sets) is refused with `403`; it is not
@@ -422,10 +427,11 @@ and are not backed up.
 `GET /usage/` on the search process shows them: a server-rendered page in the site's shell,
 `noindex`, with no script, counting against the same 60-a-minute window as the search page. It
 shows, per ISO week for the last 26 weeks, the answered tool calls, all tool calls, the share of
-them that was empty and the share that was limited (each to one decimal place of a percentage)
-and the number of distinct client names seen, and per tool for the last 28 days the calls by
-outcome. A week with nothing counted says "no requests". Every figure is a count as stored: it
-counts requests, not people, and a client that sends no name is counted as `other`.
+them that was empty and the share that was limited (each to one decimal place of a percentage),
+the refused requests that were not tool calls and the number of distinct client names seen, and
+per tool for the last 28 days the calls by outcome. A week with nothing counted says "no
+requests". Every figure is a count as stored: it counts requests, not people, and a client that
+sends no name is counted as `other`.
 
 ## Measuring it: the proxies
 

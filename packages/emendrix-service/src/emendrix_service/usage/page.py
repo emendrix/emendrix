@@ -64,6 +64,7 @@ class WeekLine(BaseModel):
     calls: int
     empty_share: str
     limited_share: str
+    refused_requests: int
     clients: int
 
 
@@ -85,11 +86,12 @@ def week_lines(today: date, weeks: tuple[Week, ...]) -> tuple[WeekLine, ...]:
         lines.append(
             WeekLine(
                 starting=starting,
-                quiet=week.calls == 0 and week.clients == 0,
+                quiet=week.calls == 0 and week.refused_requests == 0 and week.clients == 0,
                 answered=week.answered,
                 calls=week.calls,
                 empty_share=share(week.empty, week.calls),
                 limited_share=share(week.limited, week.calls),
+                refused_requests=week.refused_requests,
                 clients=week.clients,
             )
         )

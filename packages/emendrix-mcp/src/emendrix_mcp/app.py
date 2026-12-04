@@ -200,7 +200,7 @@ class _Metered:
         if not self._window.hit(key):
             self._count(lambda: self._tally.limited(calls))
             await send_refusal(send, request_id(body), self._window.retry_after(key))
-        elif calls:
+        elif any(call.kind != "request" for call in calls):
             await self._answer_counted(scope, _replay(body, complete, receive), send, calls)
         else:
             await self._app(scope, _replay(body, complete, receive), send)
