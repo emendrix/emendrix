@@ -19,7 +19,7 @@ from emendrix_mcp import DISCLAIMER
 from emendrix_mcp.freshness import WaitingView, freshness
 from emendrix_mcp.paging import Events, NextCursor, Page, events_of, page_rows
 from emendrix_mcp.resolving import Resolved, notes, resolve_act
-from emendrix_mcp.tools import ChangeRow, EventRef, Links, event_refs, rows_of
+from emendrix_mcp.rows import ChangeRow, EventRef, Links, event_refs, rows_of
 from emendrix_record.models import ActIndex, EventRow
 from emendrix_record.ordering import location_key
 from emendrix_record.reads import Unavailable

@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 
 from emendrix_mcp.paging import BAD_CURSOR, decode, encode, page_rows
-from emendrix_mcp.tools import ChangeRow, EventRef
+from emendrix_mcp.rows import ChangeRow, EventRef
 from emendrix_mcp.tools_event import EVENT_LIMIT_MAX, get_event, list_disputed
 from emendrix_mcp.tools_read import LIMIT_MAX, changes_since
 from emendrix_record.record import Record

@@ -3,8 +3,10 @@
 The root index lists only acts holding at least one recorded change; the catalogue lists every
 watched act. An act the catalogue names and the index does not is a row with `recorded` false,
 never left out. The default row is small on purpose, so that a client with an output limit
-still receives every act's page address; the long names, the feed and the stored index row
-come only when asked for.
+still receives every act's page address; the sector, the long names, the feed, the newest
+in-force date, why a page address is missing and the stored index row come only when asked
+for, and `domain` still filters without them. A missing page address is said in `unavailable`:
+once for the whole roster without a catalogue, else once for each act the catalogue omits.
 """
 
 from __future__ import annotations
@@ -44,20 +46,16 @@ class ActSummary(BaseModel):
     corpus: str = Field(description="The act's corpus namespace.")
     key: str = Field(description="The act's key within its corpus.")
     label: str | None = Field(description="The catalogue's label; null without a catalogue.")
-    domain: str | None = Field(description="The catalogue's sector; null without a catalogue.")
     url: str | None = Field(
-        description="The act's page from the catalogue; the link to give when listing acts."
+        description="The act's page from the catalogue; the link to give when listing acts. "
+        "Null without a catalogue entry, and `unavailable` says why."
     )
-    url_unavailable: str | None = Field(description="Why `url` is null; null when it is given.")
     recorded: bool = Field(
         description="True when the record holds a change for the act; false when it is "
         "watched and no change is recorded yet."
     )
     newest_version: str | None = Field(
         description="The newest event's `to_version`; null when nothing is recorded."
-    )
-    newest_in_force: date | None = Field(
-        description="The newest event's latest in-force date; null when unknown or unrecorded."
     )
     updated_on: date | None = Field(
         description="The latest `updated_on` over the act's events; null when nothing is recorded."
@@ -77,6 +75,11 @@ class ActDetail(BaseModel):
 
     corpus: str = Field(description="The act's corpus namespace.")
     key: str = Field(description="The act's key within its corpus.")
+    domain: str | None = Field(description="The catalogue's sector; null without a catalogue.")
+    url_unavailable: str | None = Field(description="Why `url` is null; null when it is given.")
+    newest_in_force: date | None = Field(
+        description="The newest event's latest in-force date; null when unknown or unrecorded."
+    )
     title: str | None = Field(
         description="The root index row's title; null when nothing is recorded."
     )
@@ -125,12 +128,9 @@ def _entry(
         corpus=corpus,
         key=key,
         label=None if listing is None else listing.label,
-        domain=None if listing is None else listing.domain,
         url=None if listing is None else listing.url,
-        url_unavailable=why if listing is None else None,
         recorded=row is not None,
         newest_version=None if row is None else row.newest_version,
-        newest_in_force=None if row is None else row.newest_in_force,
         updated_on=None if row is None else row.updated_on,
         changes=0 if row is None else row.changes,
         disputed=0 if row is None else row.disputed,
@@ -141,6 +141,9 @@ def _entry(
     detail = ActDetail(
         corpus=corpus,
         key=key,
+        domain=None if listing is None else listing.domain,
+        url_unavailable=why if listing is None else None,
+        newest_in_force=None if row is None else row.newest_in_force,
         title=None if row is None else row.title,
         long_name=None if listing is None else listing.long_name,
         aliases=() if listing is None else listing.aliases,
@@ -206,15 +209,17 @@ def list_acts(
         entries = [e for e in entries if any(wanted in _fold(name) for name in _names(e))]
     if domain:
         unavailable.extend(
-            f"{summary.corpus}/{summary.key} has no sector here: {summary.url_unavailable}"
-            for summary, _ in entries
-            if summary.domain is None
+            f"{summary.corpus}/{summary.key} has no sector here: {more.url_unavailable}"
+            for summary, more in entries
+            if more.domain is None
         )
         entries = [
             (summary, more)
             for summary, more in entries
-            if summary.domain is not None and _fold(summary.domain) == _fold(domain)
+            if more.domain is not None and _fold(more.domain) == _fold(domain)
         ]
+    if not isinstance(catalogue, Unavailable):
+        unavailable.extend(more.url_unavailable for _, more in entries if more.url_unavailable)
     listed = freshness_of(catalogue, [f"{summary.corpus}/{summary.key}" for summary, _ in entries])
     return ActsResult(
         unavailable=tuple(unavailable),

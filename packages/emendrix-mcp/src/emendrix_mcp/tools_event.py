@@ -17,7 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from emendrix_mcp import DISCLAIMER
 from emendrix_mcp.paging import Events, NextCursor, events_of, page_rows
 from emendrix_mcp.resolving import Resolved, notes, resolve_act
-from emendrix_mcp.tools import (
+from emendrix_mcp.rows import (
     ChangeRow,
     EventRef,
     Links,
@@ -35,6 +35,8 @@ from emendrix_record.reasons import REASON_SENTENCES
 from emendrix_record.record import Record
 
 __all__ = [
+    "EVENT_LIMIT",
+    "EVENT_LIMIT_MAX",
     "ActDetail",
     "DisputeGroup",
     "DisputesResult",
@@ -50,6 +52,7 @@ _FROZEN = ConfigDict(frozen=True)
 
 DISPUTED_LIMIT_MAX: Final = 2000
 EVENT_LIMIT_MAX: Final = 500
+EVENT_LIMIT: Final = 25
 
 
 class EventView(BaseModel):
@@ -163,7 +166,7 @@ def _no_event(reason: str, resolved: tuple[str, ...] = ()) -> EventResult:
 
 
 def get_event(
-    record: Record, act: str, version: str, limit: int = 100, cursor: str | None = None
+    record: Record, act: str, version: str, limit: int = EVENT_LIMIT, cursor: str | None = None
 ) -> EventResult:
     """The event of `act` that produced `version`, named by version or by entry key, paged."""
     named = resolve_act(record, act)

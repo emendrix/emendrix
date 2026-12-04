@@ -21,9 +21,9 @@ from pydantic import BaseModel
 
 from emendrix_mcp import DISCLAIMER
 from emendrix_mcp.resources import methodology
+from emendrix_mcp.rows import ChangeRow, EventRef
 from emendrix_mcp.search_client import SearchClient
 from emendrix_mcp.search_models import AUTHENTIC
-from emendrix_mcp.tools import ChangeRow, EventRef
 from emendrix_mcp.tools_acts import NOT_GIVEN, list_acts
 from emendrix_mcp.tools_event import describe_act, get_event, list_disputed
 from emendrix_mcp.tools_history import HistoryResult, provision_history
@@ -432,10 +432,23 @@ def test_without_a_catalogue_every_permalink_is_unavailable() -> None:
         assert row.provision_url_unavailable == PERMALINK_UNAVAILABLE
         assert event.url_unavailable == PERMALINK_UNAVAILABLE
     act = list_acts(blind).acts[0]
-    assert act.url is None and act.url_unavailable == PERMALINK_UNAVAILABLE
-    assert act.label is None and act.recorded
-    assert list_acts(blind, detail=True).details[0].title == "Garden Rules of Flat 3B"
+    assert act.url is None and act.label is None and act.recorded
+    assert NOT_GIVEN in list_acts(blind).unavailable
+    detail = list_acts(blind, detail=True).details[0]
+    assert detail.url_unavailable == PERMALINK_UNAVAILABLE
+    assert detail.title == "Garden Rules of Flat 3B"
     assert PERMALINK_UNAVAILABLE in methodology(blind)
+
+
+def test_an_act_the_catalogue_omits_says_so_in_the_default_roster(tmp_path: Path) -> None:
+    catalogue = json.loads(CATALOGUE.read_text(encoding="utf-8"))
+    catalogue["acts"] = [act for act in catalogue["acts"] if act["key"] != GARDEN]
+    partial = tmp_path / "catalogue.json"
+    partial.write_text(json.dumps(catalogue), encoding="utf-8")
+    result = list_acts(Record(CHANGELOGS, partial))
+    garden = next(act for act in result.acts if act.key == GARDEN)
+    assert garden.url is None
+    assert result.unavailable == (f"permalink unavailable: the catalogue lists no toy/{GARDEN}",)
 
 
 def test_every_result_carries_the_disclaimer_and_stored_rows(record: Record) -> None:

@@ -416,7 +416,7 @@ first, as `best` does, then the rest of the same kept results by in-force date, 
 the undated last; it reorders that pool rather than searching by date, so `matches` counts the
 same results under either order. For every change since a date, use `changes_since` or the feeds.
 Any other `order` is refused with a `422`. `sector` keeps only the acts
-whose watchlist domain (the `domain` the catalogue and `list_acts` give) is exactly that string; one
+whose watchlist domain (the `domain` the catalogue and `list_acts` with `detail` give) is exactly that string; one
 no act carries finds nothing and is not refused. A provision result carries the act, its `location`
 and `unit`, a `label` written the way the site's pages write that location (`Art. 6(1)`,
 `Annex IV`), the heading, an `excerpt` of at most 300 characters marked `[…]` where
@@ -518,12 +518,12 @@ server's `instructions`, which a client reads on `initialize`:
 
 | Tool | Answers |
 |---|---|
-| `list_acts` | every watched act, one short row each: label, sector, page `url`, whether a change is recorded yet and, if not, why (`unrecorded_reason`), newest version, `updated_on` and counts; beside them `checked_through`, `waiting` and `freshness`; `detail` adds the title, aliases, feed and stored index row |
+| `list_acts` | every watched act, one short row each: label, page `url`, whether a change is recorded yet and, if not, why (`unrecorded_reason`), newest version, `updated_on` and counts; beside them `checked_through`, `waiting` and `freshness`; `detail` adds the sector, title, aliases, feed, newest in-force date, why a page address is missing and the stored index row |
 | `find_provisions` | the touched provisions of one act whose location or stored heading contains a string |
 | `changes_since` | recorded changes on or after a date, by `updated_on`, `detected_on` or `in_force`, paged, with `checked_through`, `waiting` and `freshness` for the acts asked about |
 | `provision_history` | every recorded change to one provision, newest first; with none, whether the provision is in the newest stored version (`state`), and the units numbered like it (`related`) |
 | `get_change` | one change in full: the verbatim texts, paged behind a visible marker, its citations, signals and dates; a sub-provision is read as its top-level unit |
-| `get_event` | one event of one act: its counts, repairs, stored corroboration and its rows, paged (100 by default, at most 500) |
+| `get_event` | one event of one act: its counts, repairs, stored corroboration and its rows, paged (25 by default, at most 500) |
 | `list_disputed` | disputed changes grouped by `dispute_reason`, with the sentence the site prints for each, paged |
 | `find_substance` | where a CAS or EC number, with or without hyphens, appears: the entries that print it in the newest version of each act the record holds, and every recorded change to them, with the amending acts each change names |
 | `search_provisions` | the search service's answer for provisions (see [§"Search"](#search)): coordinates, excerpts, why each matched, and links, never the text itself |
@@ -566,7 +566,7 @@ an `events` map keyed `corpus/key@to_version`, and each row names its event by t
 than repeating the event's versions, dates, payload path, `sha256` and page. Within an event,
 rows are in document order: articles before annexes, `AR 2` before `AR 10` before `AR 10a`,
 annexes by their Roman numerals; `find_provisions` lists provisions in the same order.
-`changes_since` (50 rows by default, at most 500), `get_event` (100, at most 500) and
+`changes_since` (50 rows by default, at most 500), `get_event` (25, at most 500) and
 `list_disputed` (200, at most 2000) take `limit` and `cursor` and answer `next_cursor`, an opaque
 value to pass back unchanged as `cursor` for the next page, null on the last, and `omitted`, the
 rows after this page. Pages are cut from the sorted rows, so they are stable for as long as the
@@ -654,6 +654,27 @@ service every 60 seconds, which keeps them for 400 days and shows them as stored
 counts not yet posted when the server restarts are lost, and a server with no search service
 counts nothing. The site's `/privacy/` page says the same for a reader, and `/terms/` states the
 budget and that provision text comes one provision per call, by design.
+
+**Answer size.** A tool's answer carries the result twice, as MCP asks: as `structuredContent`,
+a JSON object the tool's `outputSchema` describes, and as one text block for a client that reads
+only text. The text is the same object as compact JSON, with no indentation and no space after a
+separator, so it costs no more than the structured copy; nothing is left out of it, so every page
+address is in both. A client such as Claude Code sizes a result by the structured copy written
+compactly, which is how the figures here are measured.
+
+`list_acts` keeps its default row to what a roster needs: the label, the page `url`, whether a
+change is recorded, the newest version, `updated_on` and the counts. The sector, the newest
+in-force date and the reason a page address is missing moved to `detail` on 2026-12-04, with the
+title, aliases, feed and stored index row; `domain` still filters without `detail`. A missing
+page address is said in `unavailable`: once for the whole roster without a catalogue, else once
+for each act the catalogue omits. Over a roster built at the hosted record's
+size (86 watched acts, 72 with a recorded change), the default answer measured 31,561 characters
+with the earlier row and 25,481 with this one on 2026-12-04, and a test holds it to 27,000.
+
+`get_event` returns 25 rows by default since 2026-12-04, where it returned 100. Over an event
+built at the shape of the largest hosted one (281 rows, every field filled, the corroboration
+naming every unit under two signals), the default page measured 27,423 characters on that date,
+and 100 rows 89,828; a test holds the default page to 30,000. Pass `limit` up to 500 for more.
 
 Every result carries the disclaimer and the file each fact was read from, with that file's
 `sha256`, so an answer can be checked against the files above. Every fact is returned as stored.

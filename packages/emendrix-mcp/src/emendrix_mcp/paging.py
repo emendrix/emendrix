@@ -15,7 +15,7 @@ from typing import Annotated, Final
 
 from pydantic import Field
 
-from emendrix_mcp.tools import ChangeRow, EventRef
+from emendrix_mcp.rows import ChangeRow, EventRef
 
 __all__ = [
     "BAD_CURSOR",

@@ -5,10 +5,13 @@ change, with labels, names and addresses at least as long as the real ones, and 
 waiting (7 with no English text, 6 awaiting consolidation), as many as the deployment's
 waiting rows on 2026-09-11. Claude Code sizes a tool result by its `structuredContent`
 serialised compactly: the 61,475 characters it reported for the old answer on 2026-12-01 are
-exactly that serialisation of the hosted answer. That copy is held to 30,000 characters here.
-Measured on 2026-12-04 over this shape, with the freshness fields, it is 29,411 characters by
-default and 94,600 with `detail` on. Every act's page address must be in the text content too,
-so that a client reading the text sees the links.
+exactly that serialisation of the hosted answer. The hosted default answer measured 30,840
+characters on 2026-12-04, so the labels here were lengthened until the row of that day
+measured more than that on this shape: 31,561. With the sector, the newest in-force date and
+`url_unavailable` moved to `detail`, the default measures 25,481 on 2026-12-04 and is held
+to 27,000; with `detail` on it is 96,750. The text content is the same object as compact
+JSON, and every act's page address must be in it, so that a client reading the text sees the
+links.
 """
 
 from __future__ import annotations
@@ -29,7 +32,8 @@ HOST = "mcp.example.org"
 ACCEPT = {"accept": "application/json, text/event-stream"}
 WATCHED = 86
 RECORDED = 72
-LIMIT = 30_000
+LIMIT = 27_000
+DETAIL_ONLY = {"domain", "newest_in_force", "url_unavailable"}
 
 
 def _key(n: int) -> str:
@@ -65,7 +69,7 @@ def _listing(n: int) -> dict[str, Any]:
     return {
         "corpus": "eu",
         "key": key,
-        "label": f"Medical Devices Regulation {n}",
+        "label": f"Medical Devices and In Vitro Diagnostics Regulation {n}",
         "long_name": f"Regulation on medical devices and in vitro diagnostics, number {n:04d} "
         f"{'y' * 40}"[:90],
         "aliases": [f"MDR {n}", f"Medical Devices {n}", f"Regulation (EU) 2017/{n}"],
@@ -142,6 +146,7 @@ def test_the_default_roster_fits_and_carries_every_link(client: TestClient) -> N
     acts = result["structuredContent"]["acts"]
     assert len(acts) == WATCHED
     assert sum(act["recorded"] for act in acts) == RECORDED
+    assert all(not DETAIL_ONLY & act.keys() for act in acts)
     text = "".join(part["text"] for part in result["content"] if part["type"] == "text")
     assert all(_url(n) in text for n in range(WATCHED))
 
@@ -151,3 +156,12 @@ def test_detail_is_real_and_larger(client: TestClient) -> None:
     full = _list_acts(client, {"detail": True})
     assert _measured(full) > _measured(slim)
     assert len(full["structuredContent"]["details"]) == WATCHED
+
+
+def test_the_sector_filter_still_reads_the_catalogue(client: TestClient) -> None:
+    health = _list_acts(client, {"domain": "health"})["structuredContent"]
+    assert len(health["acts"]) == WATCHED and health["details"] == []
+    assert _list_acts(client, {"domain": "energy"})["structuredContent"]["acts"] == []
+    details = _list_acts(client, {"detail": True})["structuredContent"]["details"]
+    assert {detail["domain"] for detail in details} == {"Health"}
+    assert details[0].keys() >= DETAIL_ONLY

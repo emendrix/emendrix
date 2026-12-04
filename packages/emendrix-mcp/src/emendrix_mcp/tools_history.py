@@ -22,9 +22,10 @@ from pydantic import BaseModel, ConfigDict, Field
 from emendrix_mcp import DISCLAIMER
 from emendrix_mcp.paging import Events, events_of
 from emendrix_mcp.resolving import Resolved, notes, pass_on, resolve_act, resolve_location
+from emendrix_mcp.rows import ChangeRow, Links, Window, event_refs, rows_of, window
 from emendrix_mcp.search_client import Params, SearchClient
 from emendrix_mcp.search_models import AUTHENTIC, ProvisionText
-from emendrix_mcp.tools import NO_SERVICE, ChangeRow, Links, Window, event_refs, rows_of, window
+from emendrix_mcp.tools import NO_SERVICE
 from emendrix_record.locations import within
 from emendrix_record.models import ActIndex
 from emendrix_record.ordering import location_key

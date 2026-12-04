@@ -33,6 +33,7 @@ from emendrix_mcp.tools import (
 )
 from emendrix_mcp.tools_acts import ActsResult, list_acts
 from emendrix_mcp.tools_event import (
+    EVENT_LIMIT,
     DisputesResult,
     EventResult,
     get_event,
@@ -133,7 +134,7 @@ def build_server(
     @tool(
         server,
         "list_acts",
-        "List every act Emendrix watches: its label, sector, page `url`, whether a change "
+        "List every act Emendrix watches: its label, page `url`, whether a change "
         "is recorded yet (`recorded`), its newest version, `updated_on` and its change and "
         "disputed counts, and the versions announced for it that are `waiting`. An act watched "
         "with no change recorded yet is listed with `recorded` false, null versions and "
@@ -148,7 +149,8 @@ def build_server(
         detail: Annotated[
             bool,
             Field(
-                description="Also return each act's title, aliases, feed and stored index row. "
+                description="Also return each act's sector, title, aliases, feed, newest "
+                "in-force date and stored index row. "
                 "Leave it off for a roster: the default answer stays small enough for every "
                 "client."
             ),
@@ -231,12 +233,15 @@ def build_server(
         "get_event",
         "One event of one act: its counts, repairs and stored corroboration (each signal's "
         "units, the pairwise agreements and disagreements), the units only the metadata or "
-        "only the instruction parse names, and its rows in document order, paged by `cursor`.",
+        "only the instruction parse names, and its rows in document order, paged by `cursor`, "
+        "25 rows by default.",
     )
     def get_event_tool(
         act: Act,
         version: Version,
-        limit: Annotated[int, Field(description="At most this many rows, 1 to 500.")] = 100,
+        limit: Annotated[
+            int, Field(description="At most this many rows, 1 to 500; 25 by default.")
+        ] = EVENT_LIMIT,
         cursor: Cursor = None,
     ) -> EventResult:
         return get_event(record, act, version, limit, cursor)

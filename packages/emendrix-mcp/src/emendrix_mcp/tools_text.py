@@ -21,7 +21,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from emendrix_mcp import DISCLAIMER
 from emendrix_mcp.resolving import Resolved, notes, resolve_act, resolve_location
-from emendrix_mcp.tools import EventRef, Links, reason_sentence
+from emendrix_mcp.rows import EventRef, Links, reason_sentence
 from emendrix_record.models import ProvisionRow
 from emendrix_record.payload import (
     ActRef,

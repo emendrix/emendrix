@@ -69,7 +69,8 @@ def test_what_every_answer_means_is_said_once_in_the_instructions() -> None:
 
 def test_every_tool_has_its_title_and_the_read_only_hints() -> None:
     tools = _tools()
-    assert {tool.name: tool.title for tool in tools} == dict(TITLES)
+    assert set(TOOLS) <= set(TITLES)
+    assert {tool.name: tool.title for tool in tools} == {name: TITLES[name] for name in TOOLS}
     for tool in tools:
         assert tool.annotations == READ_ONLY, tool.name
         hints = tool.annotations.model_dump()

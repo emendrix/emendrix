@@ -13,7 +13,7 @@ from typing import Any
 
 import pytest
 
-from emendrix_mcp.resolving import pass_on, resolve_act, resolve_location
+from emendrix_mcp.resolving import pass_on, read_citation, resolve_act, resolve_location
 from emendrix_record.record import Record
 
 FIXTURES = Path(__file__).resolve().parents[2] / "emendrix-record" / "tests" / "fixtures"
@@ -129,3 +129,54 @@ def test_what_the_grammar_does_not_read_is_unavailable(asked: str) -> None:
     assert read.location is None and read.unit is None
     (said,) = read.unavailable
     assert "not a provision reference" in said and "`Article 50(7)`" in said
+
+
+@pytest.mark.parametrize(
+    ("asked", "location", "unread", "status", "part", "how"),
+    [
+        ("Art. 10(9)(a) house rules", "AR 10 PA 9", "(a)", "prefix", "house rules", "alias"),
+        (
+            "Article 2 of the House Rules of Flat 3B",
+            "AR 2",
+            "",
+            "exact",
+            "House Rules of Flat 3B",
+            "label",
+        ),
+        ("toy/house-rules AR 2", "AR 2", "", "exact", "toy/house-rules", None),
+        ("house-rules", None, "", "act_only", "house-rules", None),
+    ],
+)
+def test_a_citation_reads_its_act_by_any_name_and_its_provision_by_the_grammar(
+    record: Record,
+    asked: str,
+    location: str | None,
+    unread: str,
+    status: str,
+    part: str,
+    how: str | None,
+) -> None:
+    read = read_citation(record, asked)
+    assert (read.location, read.unread, read.status) == (location, unread, status)
+    assert read.act is not None
+    assert (read.act.corpus, read.act.key, read.act.unavailable) == ("toy", "house-rules", ())
+    assert read.act.asked == part
+    expected = (
+        None if how is None else f"act {read.act.asked!r} read as toy/house-rules, by its {how}"
+    )
+    assert read.act.resolved_from == expected
+
+
+def test_a_citation_without_a_known_act_keeps_the_provision_and_names_no_act(
+    record: Record,
+) -> None:
+    read = read_citation(record, "Art. 10(9)(a) MDR")
+    assert read.act is None
+    assert read.status == "not_a_reference"
+    located = read_citation(record, "Article 10(9)(a)")
+    assert (located.act, located.location, located.unread, located.status) == (
+        None,
+        "AR 10 PA 9",
+        "(a)",
+        "location_only",
+    )

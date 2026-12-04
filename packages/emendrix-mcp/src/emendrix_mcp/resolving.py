@@ -6,7 +6,8 @@ answered with both, never one of them. A provision is read by the reference gram
 `emendrix_record.references` (`Article 10`, `Art. 10(2)`, `AR 10 PA 2`, `Annex 4`, a bare
 `10(9)`); a point below a paragraph is kept as unread and said, never mapped to a code. Every
 rule is a string rule over stored names and keys: nothing here checks that a provision exists,
-and nothing ranks by meaning.
+and nothing ranks by meaning. A citation that names both, in either order, is split by the same
+names and read by the same grammar.
 """
 
 from __future__ import annotations
@@ -18,7 +19,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from emendrix_record.reads import Unavailable
 from emendrix_record.record import Record
-from emendrix_record.references import read_location, unit_of
+from emendrix_record.references import CitationRead, read_location, unit_of
+from emendrix_record.references import read_citation as read_reference_citation
 
 __all__ = [
     "ACT_HELP",
@@ -29,6 +31,7 @@ __all__ = [
     "Resolved",
     "notes",
     "pass_on",
+    "read_citation",
     "resolve_act",
     "resolve_location",
 ]
@@ -206,6 +209,36 @@ def pass_on(record: Record, text: str) -> ActRead:
     if read.key is None and not named and ("/" in text or not acts):
         return read.model_copy(update={"unavailable": ()})
     return read
+
+
+def _named(act: _Act, collapsed: str) -> tuple[str, str | None]:
+    """The part of `collapsed` that names `act`, and by which of its names, opening first."""
+    folded = collapsed.casefold()
+    names = [(how, _fold(name)) for how, name in (("key", f"{act.corpus}/{act.key}"), *act.names)]
+    opening = [(how, n) for how, n in names if n and (folded == n or folded.startswith(n + " "))]
+    closing = [(how, n) for how, n in names if n and folded.endswith(" " + n)]
+    how, name = max(opening or closing, key=lambda pair: len(pair[1]))
+    part = collapsed[: len(name)] if opening else collapsed[len(collapsed) - len(name) :]
+    return part, None if part in (act.key, f"{act.corpus}/{act.key}") else how
+
+
+def read_citation(record: Record, text: str) -> CitationRead[ActRead]:
+    """`text` read as an act and a provision, the act as `resolve_act` would answer for it.
+
+    An act no name of which opens or closes the citation is left null, and whether the citation
+    names an act the record does not hold is the caller's to say.
+    """
+    acts = _watched(record)
+
+    def names(act: _Act) -> list[str]:
+        every = (f"{act.corpus}/{act.key}", *(name for _, name in act.names))
+        return [_fold(name) for name in every if name]
+
+    found = read_reference_citation(text, acts, names)
+    if found.act is None:
+        return CitationRead(None, found.location, found.unread, found.status)
+    part, how = _named(found.act, " ".join(text.split()))
+    return CitationRead(_read(part, found.act, how), found.location, found.unread, found.status)
 
 
 def resolve_location(text: str) -> LocationRead:
