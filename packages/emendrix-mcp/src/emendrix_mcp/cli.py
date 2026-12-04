@@ -28,6 +28,8 @@ VARIABLES: Final = {
     "catalogue": "EMENDRIX_MCP_CATALOGUE",
     "allowed_hosts": "EMENDRIX_MCP_ALLOWED_HOSTS",
     "search_url": "EMENDRIX_MCP_SEARCH_URL",
+    "client_ip_header": "EMENDRIX_MCP_CLIENT_IP_HEADER",
+    "count_usage": "EMENDRIX_MCP_COUNT_USAGE",
     "bind": "EMENDRIX_MCP_BIND",
     "port": "EMENDRIX_MCP_PORT",
 }
@@ -41,11 +43,19 @@ _HELP: Final = {
     "'mcp.example.org,mcp:8000'; there is no default",
     "search_url": "optional: the base address of the search service, scheme, host and port; "
     "without it the search tools and provision_text are reported unavailable",
+    "client_ip_header": "optional: the request header the proxy in front sets to the client's "
+    "address, such as X-Emendrix-Client-IP; without it each request is limited by the address "
+    "of its peer, which behind a proxy is the proxy",
+    "count_usage": "optional: count answered requests per day, tool and outcome, and hand the "
+    "counts to the search service, default on; the variable's '0' or 'false' turns it off",
     "bind": f"optional: the address to listen on, default {DEFAULT_BIND}",
     "port": f"optional: the port to listen on, default {DEFAULT_PORT}",
 }
 
 _REQUIRED: Final = ("changelogs", "allowed_hosts")
+
+_SWITCHES: Final = frozenset({"count_usage"})
+"""Settings given on the command line as a flag and its `--no-` form rather than a value."""
 
 
 def _flag(name: str) -> str:
@@ -62,7 +72,12 @@ def parser() -> argparse.ArgumentParser:
         "the flag wins.",
     )
     for name, variable in VARIABLES.items():
-        described.add_argument(_flag(name), dest=name, help=f"{_HELP[name]} [{variable}]")
+        described.add_argument(
+            _flag(name),
+            dest=name,
+            help=f"{_HELP[name]} [{variable}]",
+            action=argparse.BooleanOptionalAction if name in _SWITCHES else "store",
+        )
     return described
 
 
@@ -80,7 +95,10 @@ def settings_from(argv: Sequence[str], environ: Mapping[str, str]) -> Settings:
     flags = vars(parser().parse_args(list(argv)))
     chosen: dict[str, str] = {}
     for name, variable in VARIABLES.items():
-        value = flags[name] if flags[name] is not None else environ.get(variable, "")
+        flag = flags[name]
+        if isinstance(flag, bool):
+            flag = "true" if flag else "false"
+        value = flag if flag is not None else environ.get(variable, "")
         if value.strip():
             chosen[name] = value.strip()
         elif name in _REQUIRED:

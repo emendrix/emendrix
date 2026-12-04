@@ -43,5 +43,17 @@ class Settings(BaseModel):
         description="The base address of the search service; without it the search tools and "
         "`provision_text` are reported unavailable.",
     )
+    client_ip_header: str | None = Field(
+        default=None,
+        min_length=1,
+        pattern=r"^[A-Za-z0-9-]+$",
+        description="The request header whose first value is the client's address, set by the "
+        "proxy in front; without it each request is limited by its peer's address.",
+    )
+    count_usage: bool = Field(
+        default=True,
+        description="Whether answered requests are counted and the counts handed to the "
+        "search service; without a search service nothing is counted.",
+    )
     bind: str = Field(default=DEFAULT_BIND, description="The address to listen on.")
     port: int = Field(default=DEFAULT_PORT, ge=1, le=65535, description="The port to listen on.")

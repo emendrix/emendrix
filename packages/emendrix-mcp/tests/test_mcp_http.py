@@ -8,16 +8,22 @@ header, which is what stateless means to a client.
 from __future__ import annotations
 
 import json
+import threading
 from collections.abc import Iterator
+from datetime import date
 from pathlib import Path
 from typing import Any
 
+import httpx
 import httpx2
 import pytest
 from starlette.testclient import TestClient
 
 from emendrix_mcp import DISCLAIMER
 from emendrix_mcp.app import create_app
+from emendrix_mcp.clock import FixedClock
+from emendrix_mcp.limits import CALLS_PER_MINUTE
+from emendrix_mcp.search_client import USAGE_ROUTE, SearchClient
 from emendrix_mcp.server import TOOLS
 from emendrix_mcp.tools_text import get_change
 from emendrix_record.record import Record
@@ -181,3 +187,101 @@ def test_the_probe_fails_when_the_record_cannot_be_read(tmp_path: Path) -> None:
         response = served.get("/healthz")
     assert response.status_code == 503
     assert "index.json" in response.text
+
+
+CLIENT_HEADER = "X-Emendrix-Client-IP"
+ADDRESS = "203.0.113.77"
+
+
+class _Intake:
+    """The search service's usage intake, in process: every body it is posted, kept."""
+
+    def __init__(self) -> None:
+        self.posted: list[dict[str, Any]] = []
+        self.arrived = threading.Event()
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        assert request.method == "POST" and request.url.path == USAGE_ROUTE
+        assert CLIENT_HEADER.lower() not in request.headers
+        self.posted.append(json.loads(request.content))
+        self.arrived.set()
+        return httpx.Response(204)
+
+
+def _metered(intake: _Intake, clock: FixedClock, *, count_usage: bool = True) -> TestClient:
+    search = SearchClient("http://search.example.org", transport=httpx.MockTransport(intake))
+    app = create_app(
+        _record(),
+        allowed_hosts=(HOST,),
+        search=search,
+        clock=clock,
+        client_ip_header=CLIENT_HEADER,
+        count_usage=count_usage,
+    )
+    return TestClient(app, base_url=f"http://{HOST}")
+
+
+def _from(client: TestClient, address: str, request_id: int = 1) -> httpx2.Response:
+    body = {
+        "jsonrpc": "2.0",
+        "id": request_id,
+        "method": "tools/call",
+        "params": {"name": "list_acts", "arguments": {"query": "house"}},
+    }
+    return client.post("/mcp", json=body, headers={**ACCEPT, CLIENT_HEADER: address})
+
+
+def test_the_121st_request_in_a_minute_is_a_429_json_rpc_error() -> None:
+    clock = FixedClock(date(2026, 12, 4))
+    with _metered(_Intake(), clock) as served:
+        for n in range(CALLS_PER_MINUTE):
+            assert _from(served, ADDRESS, n).status_code == 200
+        refused = _from(served, ADDRESS, 999)
+        assert _from(served, "198.51.100.1").status_code == 200
+        clock.advance(60)
+        assert _from(served, ADDRESS).status_code == 200
+    assert refused.status_code == 429
+    assert refused.headers["retry-after"] == "60"
+    assert refused.headers["content-type"] == "application/json"
+    body = refused.json()
+    assert body["id"] == 999
+    assert body["error"]["code"] == -32029
+    assert body["error"]["data"] == {"retry_after": 60, "limit_per_minute": 120}
+
+
+def test_after_a_minute_one_request_posts_the_counts_once_and_no_address() -> None:
+    clock, intake = FixedClock(date(2026, 12, 4)), _Intake()
+    with _metered(intake, clock) as served:
+        initialize = {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": {
+                "protocolVersion": "2025-06-18",
+                "capabilities": {},
+                "clientInfo": {"name": "Claude AI", "version": "1.0"},
+            },
+        }
+        assert served.post("/mcp", json=initialize, headers=ACCEPT).status_code == 200
+        assert _from(served, ADDRESS).status_code == 200
+        assert not intake.posted
+        clock.advance(60)
+        assert _from(served, ADDRESS).status_code == 200
+        assert intake.arrived.wait(5)
+        assert _from(served, ADDRESS).status_code == 200
+    assert len(intake.posted) == 1
+    rows = {(r["kind"], r["name"], r["outcome"], r["count"]) for r in intake.posted[0]["rows"]}
+    assert rows == {("client", "claudeai", "answered", 1), ("tool", "list_acts", "answered", 2)}
+    assert {r["day"] for r in intake.posted[0]["rows"]} == {"2026-12-04"}
+    sent = json.dumps(intake.posted)
+    assert ADDRESS not in sent and "testclient" not in sent and "house" not in sent
+
+
+def test_counting_switched_off_posts_nothing() -> None:
+    clock, intake = FixedClock(date(2026, 12, 4)), _Intake()
+    with _metered(intake, clock, count_usage=False) as served:
+        clock.advance(60)
+        assert _from(served, ADDRESS).status_code == 200
+        clock.advance(60)
+        assert _from(served, ADDRESS).status_code == 200
+    assert intake.posted == []

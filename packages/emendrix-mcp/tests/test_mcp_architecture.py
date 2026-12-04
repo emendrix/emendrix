@@ -1,13 +1,13 @@
 """What the server must never do, checked over its source rather than promised.
 
 The server sits beside the pipeline: it reads published files and hands them to a calling
-model, and it can change nothing about what changed. So it imports nothing of `emendrix`, reads
-no clock, calls no model and writes no file. It opens one outbound connection, to the search
-service, from `search_client.py`. Exactly one module may listen (`app.py`), exactly one may
-read the environment (`cli.py`) and exactly one may connect out, so each side effect is in one
-place a reader can find. No module carries an address, because the host is the
-deployment's. Each test fails the moment one of these appears anywhere else, including in
-modules not yet written.
+model, and it can change nothing about what changed. So it imports nothing of `emendrix`, calls
+no model and writes no file. It opens one outbound connection, to the search service, from
+`search_client.py`. Exactly one module may listen (`app.py`), exactly one may read the
+environment (`cli.py`), exactly one may connect out and exactly one may read a clock
+(`clock.py`), so each side effect is in one place a reader can find. No module carries an
+address, because the host is the deployment's. Each test fails the moment one of these appears
+anywhere else, including in modules not yet written.
 """
 
 from __future__ import annotations
@@ -33,6 +33,11 @@ CONFIGURATION = "cli.py"
 
 SEARCH_CLIENT = "search_client.py"
 """The one module allowed to import an HTTP client: it asks the search service, nothing else."""
+
+CLOCK = "clock.py"
+"""The one module allowed to read a clock: for the rate window and the day a request is counted."""
+
+CLOCK_READ = r"datetime\.now|date\.today|\btime\.time\b|time\.monotonic|perf_counter|utcnow"
 
 HTTP_CLIENTS = ("httpx", "httpx2", "requests", "urllib.request", "aiohttp")
 
@@ -77,6 +82,8 @@ def test_the_scan_sees_the_modules() -> None:
         "__main__.py",
         "app.py",
         "cli.py",
+        "clock.py",
+        "limits.py",
         "resources.py",
         "search_client.py",
         "search_models.py",
@@ -89,6 +96,7 @@ def test_the_scan_sees_the_modules() -> None:
         "tools_search.py",
         "tools_substance.py",
         "tools_text.py",
+        "usage.py",
     }
     assert expected <= {path for path, _ in modules()}
 
@@ -142,11 +150,20 @@ def test_no_model_is_called() -> None:
     assert importers(("anthropic", "openai")) == []
 
 
-def test_no_clock_is_read() -> None:
-    """Dates come from the record. A clock would let an answer depend on when it was asked."""
-    clock = r"datetime\.now|date\.today|\btime\.time\b|time\.monotonic|perf_counter|utcnow"
-    assert offenders(clock) == []
-    assert importers(("time",)) == []
+def test_only_the_clock_module_reads_a_clock() -> None:
+    """The clock is read only for the rate window and the day a request is counted on, never
+    for an answer: every date in an answer comes from the record, so no answer depends on when
+    it was asked."""
+    assert offenders(CLOCK_READ, {CLOCK}) == []
+    assert importers(("time",), {CLOCK}) == []
+    assert offenders(CLOCK_READ) == [CLOCK]
+
+
+def test_the_clock_scan_sees_a_second_reader(monkeypatch: pytest.MonkeyPatch) -> None:
+    sources = [*modules(), ("tools_extra.py", "import time\nnow = time.monotonic()\n")]
+    monkeypatch.setitem(globals(), "modules", lambda: iter(sources))
+    assert offenders(CLOCK_READ, {CLOCK}) == ["tools_extra.py"]
+    assert importers(("time",), {CLOCK}) == ["tools_extra.py"]
 
 
 def test_only_the_app_listens() -> None:

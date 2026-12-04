@@ -67,7 +67,9 @@ It asks one service, optionally: the search service at `EMENDRIX_MCP_SEARCH_URL`
 `search_client.py`, the one module with an HTTP client, one `GET` per call with a 20-second
 timeout and no retry, sending `X-Emendrix-Surface: mcp`. Without that setting, or when the
 service does not answer, `search_provisions`, `search_changes` and `provision_text` answer
-`unavailable` with the reason and the disclaimer. There is no cache and no clock.
+`unavailable` with the reason and the disclaimer. There is no cache. A clock is read in one
+module, `clock.py`, for the request budget and the day a request is counted on, never for an
+answer.
 
 ## Describing the server to clients
 
@@ -95,6 +97,40 @@ absent or `https`; anything else is refused before the SDK sees it, and so is an
 `POST` on `/mcp`. `GET /healthz` answers `ok` when the root index can be read, whatever the
 `Host`, for a container's probes.
 
+## Budget and counting
+
+**The budget.** Each client address may send up to 120 requests a minute, over a sliding
+window held in memory. The 121st is answered HTTP `429` with `Retry-After`, the seconds until
+the oldest request in the window ages out (at least 1), and a JSON-RPC error body an MCP client
+reads in its own protocol, echoing the request's `id` (`null` for a batch or an unreadable body):
+
+```json
+{"jsonrpc":"2.0","id":7,"error":{"code":-32029,"message":"rate limited: at most 120 requests a minute from one address; retry after 12 s","data":{"retry_after":12,"limit_per_minute":120}}}
+```
+
+A refused request does not use up the window, so a client that waits is let in as soon as its
+earlier requests age out. The address is the first value of the header named by
+`EMENDRIX_MCP_CLIENT_IP_HEADER`, which the proxy in front sets, when that is configured and sent,
+and the connection's peer otherwise; behind a proxy with no header configured every request
+shares the proxy's window. Addresses are held only as window keys in memory: never logged,
+counted or written, and forgotten on a restart.
+
+**The counts.** Per UTC day the server counts, in memory, each tool call by tool name and
+outcome, and each `initialize` by the client's `clientInfo.name`. The outcome is `answered`,
+`empty` (a result naming what it could not read in `unavailable`, or whose every list and object
+is empty), `error` (a JSON-RPC error or a result marked `isError`) or `limited` (refused by the
+budget). A tool the server does not register counts as `other`; a client name is casefolded and
+keeps only `a-z`, `0-9`, `.`, `_` and `-`, and one left empty or longer than 40 characters counts
+as `other`. Nothing else is read into a count: no address, argument, search text, act or
+provision named, user agent, session id or time finer than the day.
+
+Every 60 seconds, on the next request after the interval, the counts are posted to the search
+service's internal intake, `POST /internal/v1/usage`, at most 500 rows a request, from a task the
+request does not wait for. A post that fails keeps the counts for the next one, at most 10 000
+distinct keys, past which a new name counts as `other`; a restart loses at most what was not yet
+posted. Counting never fails a request. Without `EMENDRIX_MCP_SEARCH_URL` nothing is counted,
+and `EMENDRIX_MCP_COUNT_USAGE=false` turns counting off; the budget holds either way.
+
 ## Settings
 
 Each comes from its environment variable, and a flag of the same name wins over it. A required
@@ -107,6 +143,8 @@ anything is read or bound. `--help` lists them all.
 | `EMENDRIX_MCP_CATALOGUE` | `--catalogue` | no | a site build's `api/v1/catalogue.json`; `find_substance` reads the substance files beside it; without it every permalink and every substance answer is reported unavailable |
 | `EMENDRIX_MCP_ALLOWED_HOSTS` | `--allowed-hosts` | yes | comma-separated `Host` values to answer, spaces trimmed; there is no default |
 | `EMENDRIX_MCP_SEARCH_URL` | `--search-url` | no | the base address of the search service, scheme, host and port; without it the three search tools answer `unavailable` |
+| `EMENDRIX_MCP_CLIENT_IP_HEADER` | `--client-ip-header` | no | the request header the proxy in front sets to the client's address, whose first value keys the request budget; without it the budget is kept per connection peer |
+| `EMENDRIX_MCP_COUNT_USAGE` | `--count-usage`, `--no-count-usage` | no | count answered requests and post the counts to the search service, default on; `0` or `false` turns it off, and without a search service nothing is counted |
 | `EMENDRIX_MCP_BIND` | `--bind` | no | the address to listen on, default `0.0.0.0` |
 | `EMENDRIX_MCP_PORT` | `--port` | no | the port to listen on, default `8000` |
 
@@ -140,17 +178,20 @@ runs it behind the site's nginx, with both volumes read-only.
 | `emendrix_mcp/resources.py` | the four resources |
 | `emendrix_mcp/server.py` | `build_server(record, search=..., twins=...)`: the twelve tools and four resources, no transport |
 | `emendrix_mcp/settings.py` | `Settings`, and the fixed path `/mcp` |
-| `emendrix_mcp/app.py` | `create_app` and `serve`: the HTTP app, its Host and Origin check, `/healthz` |
+| `emendrix_mcp/app.py` | `create_app` and `serve`: the HTTP app, its Host and Origin check, `/healthz`, the budget and the counting wired in front of the SDK |
+| `emendrix_mcp/limits.py` | the request budget: `SlidingWindow`, the client address, the `429` refusal |
+| `emendrix_mcp/usage.py` | the usage counts: what a request and its answer add, and `flush` to the search service |
+| `emendrix_mcp/clock.py` | `Clock`, `SystemClock` and `FixedClock`: the one place a clock is read |
 | `emendrix_mcp/cli.py` | the settings from the environment and the command line |
 | `emendrix_mcp/__main__.py` | `python -m emendrix_mcp`, the image's entry point |
 
 The models, `Record` and the dispute-reason sentences are in `emendrix_record`.
 
 `tests/test_mcp_architecture.py` checks over the source that no module imports `emendrix` or a
-model SDK, declares a model of a published file, reads a clock, writes a file or mentions stdio;
-that only `search_client.py` may import an HTTP client, only `app.py` may listen and only
-`cli.py` may read the environment; that no string in the source is an address; and that every
-module stays under the line cap.
+model SDK, declares a model of a published file, writes a file or mentions stdio; that only
+`search_client.py` may import an HTTP client, only `app.py` may listen, only `cli.py` may read
+the environment and only `clock.py` may read a clock; that no string in the source is an
+address; and that every module stays under the line cap.
 
 ## The SDK it is built on
 

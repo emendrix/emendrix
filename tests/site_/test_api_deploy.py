@@ -107,6 +107,7 @@ def test_the_mcp_location_proxies_uncached_and_repeats_its_headers() -> None:
     for directive in (
         "proxy_pass http://mcp:8000/mcp;",
         "proxy_buffering off;",
+        "proxy_set_header X-Emendrix-Client-IP $remote_addr;",
         "expires off;",
         "client_max_body_size 64k;",
         'add_header X-Content-Type-Options "nosniff" always;',
@@ -122,6 +123,7 @@ def test_the_mcp_service_reads_both_volumes_and_publishes_no_port() -> None:
     assert "read_only: true" in mcp
     assert "ports:" not in mcp
     assert "EMENDRIX_MCP_CATALOGUE: /srv/site/api/v1/catalogue.json" in mcp
+    assert "EMENDRIX_MCP_CLIENT_IP_HEADER: X-Emendrix-Client-IP" in mcp
 
 
 def test_one_variable_names_the_deployments_host() -> None:

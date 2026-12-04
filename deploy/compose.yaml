@@ -118,6 +118,9 @@ services:
       # The search process the search tools ask; it runs under the profile `accounts`, and
       # without it those tools answer that search is unavailable.
       EMENDRIX_MCP_SEARCH_URL: http://search:8000
+      # The header `web` sets to the reader's address on `/mcp`, by which the server keeps its
+      # request budget per address. The addresses are window keys in memory only.
+      EMENDRIX_MCP_CLIENT_IP_HEADER: X-Emendrix-Client-IP
     volumes:
       - changelogs:/srv/changelogs:ro
       - site:/srv/site:ro
