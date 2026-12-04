@@ -4,9 +4,11 @@ The tools themselves are in `tools_acts.py` (the acts), `tools_read.py` (provisi
 changes since a date), `tools_history.py` (one provision's history), `tools_event.py` (one act,
 one event, the disputes), `tools_text.py` (one change, or one provision, with its paged text)
 and `tools_search.py` (search and twins), split by the question each answers; `rows.py` holds
-the rows they list and the events those rows name, `resolving.py` reads the act and provision a
-caller named, `paging.py` cuts pages and builds the `events` map, `freshness.py` reads how far
-the poller had read, and `compact.py` writes every answer's text as compact JSON.
+the rows they list and the events those rows name, `naming.py` names the amending acts those
+rows cite, `history_checks.py` checks a provision that has no history, `resolving.py` reads the
+act and provision a caller named, `paging.py` cuts pages and builds the `events` map,
+`freshness.py` reads how far the poller had read, and `compact.py` writes every answer's text as
+compact JSON.
 """
 
 from __future__ import annotations
@@ -21,11 +23,13 @@ from emendrix_mcp.compact import compact
 
 __all__ = [
     "APPLIES_FROM_SENTENCE",
+    "CERTAINTY_SENTENCE",
     "DISPUTED_SENTENCE",
     "NO_SERVICE",
     "ONE_SIGNAL_SENTENCE",
     "POINTER",
     "READ_ONLY",
+    "TEXT_DATES_SENTENCE",
     "TITLES",
     "WINDOW_SENTENCE",
     "describe",
@@ -45,6 +49,14 @@ DISPUTED_SENTENCE: Final = (
 APPLIES_FROM_SENTENCE: Final = (
     "`applies_from: unknown` means no application date could be read deterministically, "
     "never that no date applies."
+)
+CERTAINTY_SENTENCE: Final = (
+    "`certainty` is a label over the three signals' stored statuses, never a probability; a row "
+    "that is not `agreed` carries the sentence to repeat, in `certainty_say`."
+)
+TEXT_DATES_SENTENCE: Final = (
+    "`dates_added` and `dates_removed` are dates the provision's text names after or before the "
+    "change only; they are not, by themselves, dates it applies from."
 )
 ONE_SIGNAL_SENTENCE: Final = (
     "Units named by only one signal are listed by name on their event "

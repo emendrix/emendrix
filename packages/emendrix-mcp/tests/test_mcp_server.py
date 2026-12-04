@@ -17,10 +17,12 @@ from emendrix_mcp.resources import ACT, ACTS, CHANGE, METHODOLOGY
 from emendrix_mcp.server import BUDGET_SENTENCE, INSTRUCTIONS, TOOLS, build_server
 from emendrix_mcp.tools import (
     APPLIES_FROM_SENTENCE,
+    CERTAINTY_SENTENCE,
     DISPUTED_SENTENCE,
     ONE_SIGNAL_SENTENCE,
     POINTER,
     READ_ONLY,
+    TEXT_DATES_SENTENCE,
     TITLES,
     WINDOW_SENTENCE,
 )
@@ -48,7 +50,14 @@ def test_the_server_lists_exactly_the_twelve_tools() -> None:
     assert len(TOOLS) == 12
 
 
-SHARED = (WINDOW_SENTENCE, DISPUTED_SENTENCE, APPLIES_FROM_SENTENCE, ONE_SIGNAL_SENTENCE)
+SHARED = (
+    WINDOW_SENTENCE,
+    DISPUTED_SENTENCE,
+    APPLIES_FROM_SENTENCE,
+    CERTAINTY_SENTENCE,
+    TEXT_DATES_SENTENCE,
+    ONE_SIGNAL_SENTENCE,
+)
 
 
 def _tools() -> list[mcp.types.Tool]:

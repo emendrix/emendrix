@@ -15,11 +15,13 @@ from typing import Final
 from pydantic import BaseModel, ConfigDict, Field
 
 from emendrix_mcp import DISCLAIMER
+from emendrix_mcp.naming import Amending, amending_of
 from emendrix_mcp.paging import Events, NextCursor, events_of, page_rows
 from emendrix_mcp.resolving import Resolved, notes, resolve_act
 from emendrix_mcp.rows import (
     ChangeRow,
     EventRef,
+    EventView,
     Links,
     Window,
     event_key,
@@ -28,7 +30,6 @@ from emendrix_mcp.rows import (
     rows_of,
     window,
 )
-from emendrix_record.models import EventRow
 from emendrix_record.payload import Corroboration
 from emendrix_record.reads import Unavailable
 from emendrix_record.reasons import REASON_SENTENCES
@@ -52,25 +53,7 @@ _FROZEN = ConfigDict(frozen=True)
 
 DISPUTED_LIMIT_MAX: Final = 2000
 EVENT_LIMIT_MAX: Final = 500
-EVENT_LIMIT: Final = 25
-
-
-class EventView(BaseModel):
-    """One event's index row as stored, with its page."""
-
-    model_config = _FROZEN
-
-    event: EventRow = Field(
-        description="The act index's event row as stored: versions, dates, `path`, `sha256`, "
-        "counts, repairs, `metadata_only_units` and `instruction_only_units`."
-    )
-    url: str | None = Field(description="The event's page from the catalogue; null if unknown.")
-    url_unavailable: str | None = Field(description="Why `url` is null; null when it is given.")
-
-    @classmethod
-    def of(cls, event: EventRow, links: Links) -> EventView:
-        url, why = links.event(event)
-        return cls(event=event, url=url, url_unavailable=why)
+EVENT_LIMIT: Final = 20
 
 
 class ActDetail(BaseModel):
@@ -154,6 +137,7 @@ class EventResult(BaseModel):
     unavailable: tuple[str, ...] = Field(description="What could not be read, in words.")
     event: EventDetail | None = Field(description="The event; null when it could not be read.")
     events: Events
+    amending: Amending = {}
     next_cursor: NextCursor
     omitted: int = Field(default=0, ge=0, description="The event's rows after this page.")
     resolved: Resolved = ()
@@ -195,10 +179,12 @@ def get_event(
         corroboration=None if stored is None else stored.payload.corroboration,
         rows=paged.rows,
     )
+    amending, unnamed = amending_of(record, paged.rows)
     return EventResult(
-        unavailable=(read.reason,) if isinstance(read, Unavailable) else (),
+        unavailable=((read.reason,) if isinstance(read, Unavailable) else ()) + unnamed,
         event=detail,
         events=events_of(paged.rows, event_refs(index, links)),
+        amending=amending,
         next_cursor=paged.next_cursor,
         omitted=paged.omitted,
         resolved=resolved,
@@ -226,6 +212,7 @@ class DisputesResult(BaseModel):
         description="This page's rows, one group per reason code, by code."
     )
     events: Events
+    amending: Amending = {}
     next_cursor: NextCursor
     omitted: int = Field(ge=0, description="Disputed rows after this page.")
     resolved: Resolved = ()
@@ -288,10 +275,12 @@ def list_disputed(
         )
         for code in codes_seen
     )
+    amending, unnamed = amending_of(record, kept)
     return DisputesResult(
-        unavailable=tuple(unavailable),
+        unavailable=(*unavailable, *unnamed),
         groups=groups,
         events=events_of(kept, refs),
+        amending=amending,
         next_cursor=paged.next_cursor,
         omitted=paged.omitted,
         resolved=resolved,

@@ -20,6 +20,7 @@ from typing import Final
 from pydantic import BaseModel, ConfigDict, Field
 
 from emendrix_mcp import DISCLAIMER
+from emendrix_mcp.naming import Amending, named
 from emendrix_mcp.resolving import Resolved, notes, resolve_act, resolve_location
 from emendrix_mcp.rows import EventRef, Links, reason_sentence
 from emendrix_record.models import ProvisionRow
@@ -149,6 +150,7 @@ class ChangeResult(BaseModel):
     disclaimer: str = Field(default=DISCLAIMER, description="Not legal advice.")
     unavailable: tuple[str, ...] = Field(description="What could not be read, in words.")
     change: ChangeDetail | None = Field(description="The change; null when it could not be read.")
+    amending: Amending = {}
     resolved: Resolved = ()
 
 
@@ -232,4 +234,5 @@ def get_change(
         unexplained=read.change.unexplained,
         unexplained_kind=read.change.unexplained_kind,
     )
-    return ChangeResult(unavailable=(), change=detail, resolved=resolved)
+    amending, unnamed = named(record, (act.key for act in stored.amending_acts))
+    return ChangeResult(unavailable=unnamed, change=detail, amending=amending, resolved=resolved)

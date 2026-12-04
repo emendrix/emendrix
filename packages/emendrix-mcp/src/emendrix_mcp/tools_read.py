@@ -17,6 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from emendrix_mcp import DISCLAIMER
 from emendrix_mcp.freshness import WaitingView, freshness
+from emendrix_mcp.naming import Amending, amending_of
 from emendrix_mcp.paging import Events, NextCursor, Page, events_of, page_rows
 from emendrix_mcp.resolving import Resolved, notes, resolve_act
 from emendrix_mcp.rows import ChangeRow, EventRef, Links, event_refs, rows_of
@@ -70,6 +71,7 @@ class ProvisionsResult(BaseModel):
     unavailable: tuple[str, ...] = Field(description="What could not be read, in words.")
     provisions: tuple[ProvisionMatch, ...] = Field(description="Matches, in document order.")
     events: Events
+    amending: Amending = {}
     resolved: Resolved = ()
 
 
@@ -116,11 +118,13 @@ def find_provisions(record: Record, act: str, query: str) -> ProvisionsResult:
                 newest=ChangeRow.of(index, events[newest.version], location, newest, links),
             )
         )
-    refs = event_refs(index, links)
+    shown = [match.newest for match in matches]
+    amending, unnamed = amending_of(record, shown)
     return ProvisionsResult(
-        unavailable=tuple(unreadable),
+        unavailable=(*unreadable, *unnamed),
         provisions=tuple(matches),
-        events=events_of([match.newest for match in matches], refs),
+        events=events_of(shown, event_refs(index, links)),
+        amending=amending,
         resolved=resolved,
     )
 
@@ -148,6 +152,7 @@ class ChangesResult(BaseModel):
         description="This page of matching rows, newest first, each event's rows in document order."
     )
     events: Events
+    amending: Amending = {}
     next_cursor: NextCursor
     omitted: int = Field(ge=0, description="Matching rows after this page.")
     resolved: Resolved = ()
@@ -191,8 +196,9 @@ def changes_since(
         unavailable: tuple[str, ...], sentence: str, paged: Page[ChangeRow] | None = None
     ) -> ChangesResult:
         rows = () if paged is None else paged.rows
+        amending, unnamed = amending_of(record, rows)
         return ChangesResult(
-            unavailable=unavailable,
+            unavailable=(*unavailable, *unnamed),
             basis=basis,
             since=since,
             checked_through=fresh.checked_through,
@@ -201,6 +207,7 @@ def changes_since(
             sentence=sentence,
             rows=rows,
             events=events_of(rows, refs),
+            amending=amending,
             next_cursor=None if paged is None else paged.next_cursor,
             omitted=0 if paged is None else paged.omitted,
             resolved=resolved,

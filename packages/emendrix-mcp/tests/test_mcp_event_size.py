@@ -3,11 +3,13 @@
 The act is built at the shape of the largest hosted event, the Capital Requirements
 Regulation's: one event of 281 rows, each with every `ProvisionRow` field filled, three
 `changed_within` coordinates and two amending acts, every row disputed so that each carries its
-reason's sentence, and a payload whose corroboration names all 281 units under two signals.
-Claude Code sizes a tool result by its `structuredContent` serialised compactly, so that is
-what is measured. A page of 100 rows of the hosted event measured 101,000 characters on
-2026-12-04, and 89,828 on this shape the same day; the default page of 25 rows measures 27,423
-here on 2026-12-04 and is held to 30,000.
+reason's sentence and its certainty sentence, a payload whose corroboration names all 281 units
+under two signals, and an `amending.json` naming both amending acts with their long official
+titles. Claude Code sizes a tool result by its `structuredContent` serialised compactly, so
+that is what is measured. A page of 100 rows of the hosted event measured 101,000 characters on
+2026-12-04. On this shape the same day, once every row carried its certainty fields and the
+result its `amending` map, 100 rows measured 104,966, 25 rows 31,911 and the default page of 20
+rows 27,041, which is held to 30,000.
 """
 
 from __future__ import annotations
@@ -103,6 +105,45 @@ def _payload() -> bytes:
     return json.dumps(payload).encode()
 
 
+AMENDING = {
+    "32024R1623": (
+        "Regulation (EU) 2024/1623",
+        "Regulation (EU) 2024/1623 of the European Parliament and of the Council of 31 May 2024 "
+        "amending Regulation (EU) No 575/2013 as regards requirements for credit risk, credit "
+        "valuation adjustment risk, operational risk, market risk and the output floor (Text "
+        "with EEA relevance)",
+    ),
+    "32025R0001": (
+        "Regulation (EU) 2025/1",
+        "Regulation (EU) 2025/1 of the European Parliament and of the Council amending "
+        "Regulation (EU) No 575/2013 as regards the requirements for credit institutions (Text "
+        "with EEA relevance)",
+    ),
+}
+
+
+def _amending() -> dict[str, Any]:
+    """The site build's amending-act names, each with a long official title."""
+    acts = [
+        {
+            "key": key,
+            "number": number,
+            "title": title,
+            "label": "",
+            "eurlex_url": f"https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:{key}",
+            "url": f"https://example.org/amendments/{key.lower()}/",
+            "amends": [f"eu/{KEY}"],
+        }
+        for key, (number, title) in AMENDING.items()
+    ]
+    return {
+        "amending_schema": "1.0",
+        "disclaimer": DISCLAIMER,
+        "provenance": "A test's names.",
+        "acts": acts,
+    }
+
+
 def _index(sha256: str) -> dict[str, Any]:
     event = {
         "to_version": VERSION,
@@ -180,6 +221,7 @@ def client(tmp_path_factory: pytest.TempPathFactory) -> Iterator[TestClient]:
     }
     catalogue_path = root / "catalogue.json"
     catalogue_path.write_text(json.dumps(catalogue), encoding="utf-8")
+    (root / "amending.json").write_text(json.dumps(_amending()), encoding="utf-8")
     app = create_app(Record(changelogs, catalogue_path), allowed_hosts=(HOST,))
     with TestClient(app, base_url=f"http://{HOST}") as served:
         yield served
@@ -209,9 +251,11 @@ def test_the_default_page_of_a_large_event_fits(client: TestClient) -> None:
     structured = result["structuredContent"]
     assert structured["unavailable"] == []
     assert structured["event"]["corroboration"] is not None
-    assert len(structured["event"]["rows"]) == EVENT_LIMIT == 25
-    assert structured["omitted"] == ROWS - EVENT_LIMIT == 256
+    assert len(structured["event"]["rows"]) == EVENT_LIMIT == 20
+    assert structured["omitted"] == ROWS - EVENT_LIMIT == 261
     assert structured["next_cursor"] is not None
+    assert list(structured["amending"]) == list(AMENDING)
+    assert all(row["certainty_say"] for row in structured["event"]["rows"])
     assert _measured(result) <= LIMIT
 
 

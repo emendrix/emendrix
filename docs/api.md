@@ -512,8 +512,9 @@ server is described to a program, and what must change with a tool, is in
 Twelve tools, every one read-only. Each carries a short human `title` and the hints
 `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true` and
 `openWorldHint: false`; its description says only its own purpose. What every answer's fields
-mean (the watch window, `disputed`, `applies_from: unknown`, the units only one signal names, the
-`events` map, paging, freshness), the request budget and the disclaimer are said once, in the
+mean (the watch window, `disputed`, `applies_from: unknown`, a row's `certainty`, what
+`dates_added` and `dates_removed` are, the units only one signal names, the `events` and
+`amending` maps, paging, freshness), the request budget and the disclaimer are said once, in the
 server's `instructions`, which a client reads on `initialize`:
 
 | Tool | Answers |
@@ -523,7 +524,7 @@ server's `instructions`, which a client reads on `initialize`:
 | `changes_since` | recorded changes on or after a date, by `updated_on`, `detected_on` or `in_force`, paged, with `checked_through`, `waiting` and `freshness` for the acts asked about |
 | `provision_history` | every recorded change to one provision, newest first; with none, whether the provision is in the newest stored version (`state`), and the units numbered like it (`related`) |
 | `get_change` | one change in full: the verbatim texts, paged behind a visible marker, its citations, signals and dates; a sub-provision is read as its top-level unit |
-| `get_event` | one event of one act: its counts, repairs, stored corroboration and its rows, paged (25 by default, at most 500) |
+| `get_event` | one event of one act: its counts, repairs, stored corroboration and its rows, paged (20 by default, at most 500) |
 | `list_disputed` | disputed changes grouped by `dispute_reason`, with the sentence the site prints for each, paged |
 | `find_substance` | where a CAS or EC number, with or without hyphens, appears: the entries that print it in the newest version of each act the record holds, and every recorded change to them, with the amending acts each change names |
 | `search_provisions` | the search service's answer for provisions (see [§"Search"](#search)): coordinates, excerpts, why each matched, and links, never the text itself |
@@ -566,7 +567,7 @@ an `events` map keyed `corpus/key@to_version`, and each row names its event by t
 than repeating the event's versions, dates, payload path, `sha256` and page. Within an event,
 rows are in document order: articles before annexes, `AR 2` before `AR 10` before `AR 10a`,
 annexes by their Roman numerals; `find_provisions` lists provisions in the same order.
-`changes_since` (50 rows by default, at most 500), `get_event` (25, at most 500) and
+`changes_since` (50 rows by default, at most 500), `get_event` (20, at most 500) and
 `list_disputed` (200, at most 2000) take `limit` and `cursor` and answer `next_cursor`, an opaque
 value to pass back unchanged as `cursor` for the next page, null on the last, and `omitted`, the
 rows after this page. Pages are cut from the sorted rows, so they are stable for as long as the
@@ -575,7 +576,9 @@ One row of `changes_since` over the record package's toy test fixture, with its 
 abridged:
 
 ```json
-{"rows": [{"corpus": "toy", "key": "house-rules", "location": "AR 2",
+{"rows": [{"certainty": "agreed", "certainty_say": null,
+           "in_force_note": "no in-force date is stored for this change",
+           "corpus": "toy", "key": "house-rules", "location": "AR 2",
            "row": {"version": "v3", "change_type": "MODIFIED", "disputed": false, "occurrence": 1},
            "reason_sentence": null, "event": "toy/house-rules@v3",
            "provision_url": "https://example.org/acts/house-rules/ar-2/",
@@ -585,8 +588,37 @@ abridged:
    "updated_on": "2026-08-10", "path": "toy/house-rules/changes/v3.json",
    "sha256": "4d061c9bada0cea4d3981b2900ff1e8b9ab5cea33d914bdf0de8bef9ff2ddb1e",
    "url": "https://example.org/acts/house-rules/v3/", "url_unavailable": null}},
+ "amending": {},
  "next_cursor": "bzox", "omitted": 4}
 ```
+
+**Certainty, and what to repeat.** Every row opens with three fields, placed first so that the
+sentence a summary must keep comes before the facts it qualifies. `certainty` is a label over
+the three signals' stored statuses, never a probability and never a score: it is read off the
+stored row by the first rule that holds, and it never overrides what was stored, so a row stored
+undisputed is never called disputed by it.
+
+| Stored on the row | `certainty` | `certainty_say` |
+|---|---|---|
+| no text on either side (`text: none`) and a `dispute_reason` starting `textless_` | `textless` | "A source names a change here but no text was compared; do not describe what changed." |
+| `disputed: true` | `disputed` | "The sources disagree about this change; report it as disputed, with its reason." |
+| exactly one signal `observed` and none `absent` | `single_source` | "Only one source could read this change; no other source confirms or contradicts it." |
+| anything else | `agreed` | null |
+
+`certainty_say` is the sentence to repeat wherever the row is relayed. `in_force_note` says "no
+in-force date is stored for this change" when the stored `in_force` is null, and is null when a
+date is given; `in_force` itself stays null, and is never filled from the event. The
+`dates_added` and `dates_removed` a row stores are dates the provision's text names after or
+before the change only; they are not, by themselves, dates it applies from.
+
+**Amending acts, named once.** A row stores each amending act as its key (`32026R1744`). Every
+result that lists rows, and `get_change`, carries an `amending` map built from exactly the rows
+it returns (for `get_change`, the change's own amending acts): each key once, in the order the
+rows first name it, with `number`, `label`, `title`, `url` (its page on the site) and
+`eurlex_url`, read from the site build's `api/v1/amending.json` and null wherever that file has
+no value. A key the file does not list is answered with its key and nothing else. When the file
+cannot be read, every key is answered with its key alone and `unavailable` says once why; a
+result whose rows name no amending act has an empty map and says nothing about the file.
 
 **Names and provisions.** Every tool that takes an act (`act`, or `acts` for `changes_since`)
 reads it by its key, `corpus/key`, its label, long name or alias as `list_acts` gives them, or the
@@ -671,10 +703,13 @@ for each act the catalogue omits. Over a roster built at the hosted record's
 size (86 watched acts, 72 with a recorded change), the default answer measured 31,561 characters
 with the earlier row and 25,481 with this one on 2026-12-04, and a test holds it to 27,000.
 
-`get_event` returns 25 rows by default since 2026-12-04, where it returned 100. Over an event
-built at the shape of the largest hosted one (281 rows, every field filled, the corroboration
-naming every unit under two signals), the default page measured 27,423 characters on that date,
-and 100 rows 89,828; a test holds the default page to 30,000. Pass `limit` up to 500 for more.
+`get_event` returns 20 rows by default since 2026-12-04, where it returned 100. Over an event
+built at the shape of the largest hosted one (281 rows, every field filled and every row
+disputed, the corroboration naming every unit under two signals, two amending acts named with
+their long official titles), the default page measured 27,041 characters on that date once
+every row carried its certainty fields and the result its `amending` map; 25 rows measured
+31,911 and 100 rows 104,966. A test holds the default page to 30,000. Pass `limit` up to 500
+for more.
 
 Every result carries the disclaimer and the file each fact was read from, with that file's
 `sha256`, so an answer can be checked against the files above. Every fact is returned as stored.

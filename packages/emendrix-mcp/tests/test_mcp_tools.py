@@ -36,6 +36,7 @@ from emendrix_mcp.tools_text import (
     get_change,
     page,
 )
+from emendrix_record import certainty
 from emendrix_record.reads import PERMALINK_UNAVAILABLE
 from emendrix_record.reasons import REASON_SENTENCES
 from emendrix_record.record import Record
@@ -474,6 +475,11 @@ def test_every_result_carries_the_disclaimer_and_stored_rows(record: Record) -> 
             assert row.reason_sentence == (
                 REASON_SENTENCES[dumped["dispute_reason"]] if dumped["disputed"] else None
             )
+            assert row.certainty == certainty.level(row.row)
+            assert row.certainty_say == certainty.say(row.row)
+            assert row.in_force_note == certainty.in_force_note(row.row)
+        if "amending" in type(result).model_fields:
+            assert vars(result)["amending"] == {}
 
 
 def test_the_methodology_names_no_figure(record: Record) -> None:

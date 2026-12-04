@@ -26,8 +26,10 @@ from emendrix_mcp.resources import register_resources
 from emendrix_mcp.search_client import SearchClient
 from emendrix_mcp.tools import (
     APPLIES_FROM_SENTENCE,
+    CERTAINTY_SENTENCE,
     DISPUTED_SENTENCE,
     ONE_SIGNAL_SENTENCE,
+    TEXT_DATES_SENTENCE,
     WINDOW_SENTENCE,
     tool,
 )
@@ -59,10 +61,11 @@ NAME: Final = "emendrix"
 ENVELOPE_SENTENCE: Final = (
     "A result that lists rows states each event once, in its `events` map, and each row names "
     "its event there by key (`corpus/key@to_version`); rows within an event are in document "
-    "order. A listing that pages returns `next_cursor`, an opaque value to pass back unchanged "
-    "as `cursor`, and `omitted`, the rows after the page. `checked_through` is how far the "
-    "poller had read the EU's notices, not the time of the answer, and `waiting` names "
-    "announced versions not yet readable."
+    "order. `amending` names each amending act the rows cite, once. A listing that pages "
+    "returns `next_cursor`, an opaque value to pass back unchanged as `cursor`, and `omitted`, "
+    "the rows after the page. `checked_through` is how far the poller had read the EU's "
+    "notices, not the time of the answer, and `waiting` names announced versions not yet "
+    "readable."
 )
 
 BUDGET_SENTENCE: Final = (
@@ -91,8 +94,9 @@ INSTRUCTIONS: Final = (
     "(`unchanged`), is not (`not_a_provision`, with `candidates`) or could not be checked "
     "(`unchecked`); `related` names units numbered like it, related by numbering only. Hand a "
     "CAS or EC number to `find_substance`. Say the provenance you relied on.\n\n"
-    f"{WINDOW_SENTENCE} {DISPUTED_SENTENCE} {APPLIES_FROM_SENTENCE} {ONE_SIGNAL_SENTENCE} "
-    f"{ENVELOPE_SENTENCE}\n\n{BUDGET_SENTENCE}\n\n{DISCLAIMER}"
+    f"{WINDOW_SENTENCE} {DISPUTED_SENTENCE} {APPLIES_FROM_SENTENCE} {CERTAINTY_SENTENCE} "
+    f"{TEXT_DATES_SENTENCE} {ONE_SIGNAL_SENTENCE} {ENVELOPE_SENTENCE}\n\n{BUDGET_SENTENCE}\n\n"
+    f"{DISCLAIMER}"
 )
 
 TOOLS: Final = (
@@ -234,13 +238,13 @@ def build_server(
         "One event of one act: its counts, repairs and stored corroboration (each signal's "
         "units, the pairwise agreements and disagreements), the units only the metadata or "
         "only the instruction parse names, and its rows in document order, paged by `cursor`, "
-        "25 rows by default.",
+        f"{EVENT_LIMIT} rows by default.",
     )
     def get_event_tool(
         act: Act,
         version: Version,
         limit: Annotated[
-            int, Field(description="At most this many rows, 1 to 500; 25 by default.")
+            int, Field(description=f"At most this many rows, 1 to 500; {EVENT_LIMIT} by default.")
         ] = EVENT_LIMIT,
         cursor: Cursor = None,
     ) -> EventResult:

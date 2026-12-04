@@ -14,6 +14,8 @@ from typing import Final
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from emendrix_record import certainty
+from emendrix_record.certainty import CertaintyLevel
 from emendrix_record.models import ActIndex, ActRow, CatalogueAct, EventRow, ProvisionRow
 from emendrix_record.ordering import location_key
 from emendrix_record.reads import Unavailable
@@ -23,6 +25,7 @@ from emendrix_record.record import Record, entry_key
 __all__ = [
     "ChangeRow",
     "EventRef",
+    "EventView",
     "Links",
     "Window",
     "event_key",
@@ -105,16 +108,45 @@ class EventRef(BaseModel):
         )
 
 
+class EventView(BaseModel):
+    """One event's index row as stored, with its page."""
+
+    model_config = _FROZEN
+
+    event: EventRow = Field(
+        description="The act index's event row as stored: versions, dates, `path`, `sha256`, "
+        "counts, repairs, `metadata_only_units` and `instruction_only_units`."
+    )
+    url: str | None = Field(description="The event's page from the catalogue; null if unknown.")
+    url_unavailable: str | None = Field(description="Why `url` is null; null when it is given.")
+
+    @classmethod
+    def of(cls, event: EventRow, links: Links) -> EventView:
+        url, why = links.event(event)
+        return cls(event=event, url=url, url_unavailable=why)
+
+
 def event_key(corpus: str, key: str, to_version: str) -> str:
     """The key a row names its event by, in a result's `events` map."""
     return f"{corpus}/{key}@{to_version}"
 
 
 class ChangeRow(BaseModel):
-    """One index row, whole, with its event's key, its page and its reason code's sentence."""
+    """One index row, whole, with its event's key, its page and its reason code's sentence.
+
+    The certainty fields come first, so the sentence a relay must keep precedes the facts it
+    qualifies in the serialised row.
+    """
 
     model_config = _FROZEN
 
+    certainty: CertaintyLevel = Field(
+        description="A label over the signals' stored statuses, never a probability."
+    )
+    certainty_say: str | None = Field(
+        description="The sentence to repeat with this row; null when `agreed`."
+    )
+    in_force_note: str | None = Field(description="Why `in_force` is null; null when it is given.")
     corpus: str = Field(description="The act's corpus namespace.")
     key: str = Field(description="The act's key within its corpus.")
     location: str = Field(description="The canonical top-level location the row is filed under.")
@@ -138,6 +170,9 @@ class ChangeRow(BaseModel):
     ) -> ChangeRow:
         url, why = links.provision(location)
         return cls(
+            certainty=certainty.level(row),
+            certainty_say=certainty.say(row),
+            in_force_note=certainty.in_force_note(row),
             corpus=index.corpus,
             key=index.key,
             location=location,
