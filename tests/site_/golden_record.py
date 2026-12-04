@@ -1466,4 +1466,18 @@ on what those four answer and the `watermark` that `changes_to` and `changes_sin
 in words and code spans with no new link. **No `id=` is new or gone**, no `<title>` or
 description moved, the tree holds 97 HTML files as before, the stylesheet and the script did not
 move, and no measured figure moved.
+
+Read again on 2026-12-04, when the MCP server became `0.5.0` and the site's words about it moved
+with it. Four files moved and none was added. The API page, by 478 bytes (20 416 to 20 894), and
+`llms.txt`, by 387 (6 731 to 7 118), both carrying the MCP section, which now opens with the
+line "A verified change record for EU law, for people and their AI." and gains, after the
+resources sentence, one paragraph naming the three prompts, the Claude Code plugin's two install
+commands and a "Cite as" sentence, all in words and code spans with no new link; the tool
+sentence is untouched. The connect page, by 281 bytes (14 562 to 14 843): the Claude Code panel
+offers the plugin in one line before the sentence for any agent, and "It won't" gains "Know
+about directives (NIS2, CSRD) or national law". The privacy page, by 163 bytes (5 946 to 6 109):
+the counting paragraph says the server also counts, by day and method name only, the requests
+the budget refused that were not tool calls. **No `id=` is new or gone**, no `<title>` or
+description moved, the tree holds 97 HTML files as before, the stylesheet and the script did not
+move, and no measured figure moved.
 """

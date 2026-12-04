@@ -12,4 +12,4 @@ from emendrix_record import DISCLAIMER
 
 __all__ = ["DISCLAIMER", "__version__"]
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"

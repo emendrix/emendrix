@@ -126,6 +126,8 @@ def test_the_instructions_say_what_the_server_is_and_is_not() -> None:
 
     instructions = _with_client(use)
     assert instructions is not None
+    assert instructions.startswith("Call this server when a user asks what changed")
+    assert "Cite each fact you relay by the page address" in instructions
     assert DISCLAIMER in instructions
     assert "decides nothing" in instructions and "no legal advice" in instructions
     for form in ("its label", "`AR 50`", "`Article 50(7)`", "`Annex IV`", "`resolved`"):

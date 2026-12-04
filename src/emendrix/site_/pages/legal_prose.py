@@ -51,7 +51,9 @@ PAGES: Final = (
 COUNTS: Final = (
     "The MCP server at `/mcp` counts the requests it answers, per day: each tool call by the "
     "name of the tool and its outcome (answered, empty, an error, or refused by the budget), and "
-    "each client that connects by the name the client gives itself. Nothing else goes into a "
+    "each client that connects by the name the client gives itself. It also counts, by day and "
+    "method name only, the requests the budget refused that were not tool calls, such as "
+    "`initialize` or `tools/list`. Nothing else goes into a "
     "count: no address, no argument, no search text, no act or provision asked about, no user "
     "agent, no session and no time finer than the day."
 )

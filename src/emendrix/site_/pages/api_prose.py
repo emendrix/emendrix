@@ -138,6 +138,8 @@ have preinstalled.
 MCP: Final = """
 ## mcp The MCP server
 
+A verified change record for EU law, for people and their AI.
+
 The same record, for a model: a read-only MCP server at `/mcp`, answering streamable HTTP with one
 JSON response per request, with no session, no key and no account. Its sixteen tools are
 `list_acts`, `find_provisions`, `changes_since`, `provision_history`, `get_change`, `get_event`,
@@ -146,6 +148,11 @@ JSON response per request, with no session, no key and no account. Its sixteen t
 four resources `emendrix://acts`, `emendrix://acts/{act}`,
 `emendrix://changes/{act}/{version}/{location}` and `emendrix://methodology`. Every result carries
 the disclaimer and the file each fact was read from, with that file's `sha256`.
+
+Three prompts, `what_changed`, `dependency_check` and `omnibus_overview`, package the common
+jobs; the Claude Code plugin adds the same server and a skill:
+`/plugin marketplace add emendrix/emendrix`, then `/plugin install emendrix@emendrix`. Cite as:
+Emendrix record, <act> <provision>, version <version>, <page address>.
 
 Use it for questions about what changed in a provision of an EU act it watches, when it changed,
 and where the sources differ about it; `list_acts` names every act it watches. It covers only

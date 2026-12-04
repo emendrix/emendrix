@@ -746,8 +746,11 @@ out (at least 1), and a JSON-RPC error that echoes the request's `id`:
 ```
 
 A refused request does not use up the window. Per UTC day the server counts each tool call by
-tool name and outcome (`answered`, `empty`, `error` or `limited`) and each `initialize` by the
-client's `clientInfo.name`, and nothing else: no address, argument, search text, act or provision
+tool name and outcome (`answered`, `empty`, `error` or `limited`), each `initialize` by the
+client's `clientInfo.name`, and each request the budget refused that was not a tool call as a
+`request` by its method name, `/` written `.` (`initialize`, `ping`, `tools.list`,
+`resources.list`, `resources.read`, `prompts.list`, `prompts.get`, else `other`), always
+`limited`; and nothing else: no address, argument, search text, act or provision
 named, user agent, session id or time finer than the day. It posts the counts to the search
 service every 60 seconds, which keeps them for 400 days and shows them as stored at `/usage/`;
 counts not yet posted when the server restarts are lost, and a server with no search service

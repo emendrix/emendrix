@@ -143,10 +143,15 @@ shares the proxy's window. Addresses are held only as window keys in memory: nev
 counted or written, and forgotten on a restart.
 
 **The counts.** Per UTC day the server counts, in memory, each tool call by tool name and
-outcome, and each `initialize` by the client's `clientInfo.name`. The outcome is `answered`,
+outcome, each `initialize` by the client's `clientInfo.name`, and each refused request that was
+not a tool call by its method name. The outcome is `answered`,
 `empty` (a result naming what it could not read in `unavailable`, or whose every list and object
 is empty), `error` (a JSON-RPC error or a result marked `isError`) or `limited` (refused by the
-budget). A tool the server does not register counts as `other`; a client name is casefolded and
+budget). A request the budget refused that was not a tool call counts as a `request`, always
+`limited`, by its method name with `/` written `.` (`initialize`, `ping`, `tools.list`,
+`resources.list`, `resources.read`, `prompts.list`, `prompts.get`, else `other`); a refused
+`initialize` opened no session and is a `request`, not a client. A tool the server does not
+register counts as `other`; a client name is casefolded and
 keeps only `a-z`, `0-9`, `.`, `_` and `-`, and one left empty or longer than 40 characters counts
 as `other`. Nothing else is read into a count: no address, argument, search text, act or
 provision named, user agent, session id or time finer than the day.

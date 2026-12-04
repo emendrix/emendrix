@@ -102,6 +102,18 @@ def test_the_install_line_and_the_tools_are_the_api_pages_own(site: Path) -> Non
     assert "## mcp " not in text
 
 
+def test_the_mcp_section_opens_with_the_positioning_line_and_offers_the_plugin(
+    site: Path,
+) -> None:
+    text = _text(site)
+    section = text.split("## The MCP server\n\n", 1)[1]
+    assert section.startswith("A verified change record for EU law, for people and their AI.\n")
+    flat = " ".join(section.split())
+    plugin = "`/plugin marketplace add emendrix/emendrix`, then `/plugin install emendrix@emendrix`"
+    assert plugin in flat
+    assert "Cite as: Emendrix record, <act> <provision>, version <version>, <page address>." in flat
+
+
 def test_two_builds_of_one_input_write_identical_bytes(
     site: Path, tmp_path: Path, changelog_repo: Path
 ) -> None:

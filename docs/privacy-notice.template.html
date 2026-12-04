@@ -20,7 +20,8 @@
 acts and provisions, and the personal feed. It also covers the search service, which sets no
 cookie: what you search for is kept without your address or account, in an anonymous log, for
 90 days. And it covers the MCP server, which counts the requests it answers per day, by tool and
-by the name a client gives itself, with no address. The rest of the site sets no cookie and
+by the name a client gives itself, and the other requests it refuses, by method name, with no
+address. The rest of the site sets no cookie and
 stores nothing about its readers.</p>
 
 <h2>Who is responsible</h2>
@@ -48,7 +49,9 @@ stores nothing about its readers.</p>
   <li>When an assistant calls the MCP server: per day, how many calls each tool answered and how
     they ended (answered, empty, an error, or refused because one address sent more than 120
     requests in a minute), and how many times each client name connected (the name the
-    assistant's software gives itself, such as its product name). Nothing else: not your address,
+    assistant's software gives itself, such as its product name), and how many requests that
+    were not tool calls it refused because of that limit, by the name of the request's method
+    only (such as <code>initialize</code> or <code>tools/list</code>). Nothing else: not your address,
     not what was asked, no act or provision, no user agent and no time finer than the day. To keep
     the limit of 120 requests a minute, the server holds each address in memory as the key of its
     one-minute window, and never logs, counts or writes it; a restart forgets it. The counts are

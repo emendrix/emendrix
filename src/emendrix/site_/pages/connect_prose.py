@@ -152,7 +152,14 @@ CLIENTS: Final = (
             Step(text="Run this once in a terminal:", value="claude"),
             Step(text="Start **claude** and ask one of the questions below."),
         ),
-        then=(Step(text="Or hand any agent this one sentence:", value="llms"),),
+        then=(
+            Step(
+                text="Or add the Emendrix plugin, which brings the same server and a skill: "
+                "inside **claude**, run `/plugin marketplace add emendrix/emendrix`, then "
+                "`/plugin install emendrix@emendrix`."
+            ),
+            Step(text="Or hand any agent this one sentence:", value="llms"),
+        ),
     ),
     Client(
         slug="cursor",
@@ -244,6 +251,7 @@ WONT: Final = (
     "Give legal advice",
     "Say what a provision means or whether it applies to you",
     "Know about acts Emendrix does not watch",
+    "Know about directives (NIS2, CSRD) or national law",
     "Change anything: every tool only reads",
 )
 SCOPE_SENTENCE: Final = (

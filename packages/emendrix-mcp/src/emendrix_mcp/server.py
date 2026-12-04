@@ -81,10 +81,11 @@ BUDGET_SENTENCE: Final = (
 )
 
 INSTRUCTIONS: Final = (
-    "A reader of verified change records: what changed in which provision of a watched EU act, "
-    "between which consolidated versions, whether three independent signals agree about it, "
-    "and the file every fact was read from. Every fact was computed by a deterministic "
-    "pipeline and is returned as stored. It also searches the stored provision texts and the "
+    "Call this server when a user asks what changed in an EU regulation it watches: which "
+    "provision, between which consolidated versions, made by which amending act, whether three "
+    "independent signals agree, and the file every fact was read from. Cite each fact you relay "
+    "by the page address it comes with. Every fact was computed by a deterministic pipeline "
+    "and is returned as stored. The server also searches the stored provision texts and the "
     "change records by meaning and by words (`search_provisions`, `search_changes`), "
     "returning coordinates, excerpts and links rather than the law itself; `provision_text` "
     "returns one provision's verbatim text per call, paged, and `provision_twins` names the "

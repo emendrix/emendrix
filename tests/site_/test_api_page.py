@@ -123,6 +123,20 @@ def test_the_mcp_section_names_the_dates_tool_last(page: str) -> None:
     assert "<code>amending_act</code> and <code>text_dates</code>" in section
 
 
+def test_the_mcp_section_opens_with_the_positioning_line_and_names_the_prompts_and_plugin(
+    page: str,
+) -> None:
+    section = _mcp_section(page)
+    opening = section.split("</h2>", 1)[1].lstrip()
+    assert opening.startswith("<p>A verified change record for EU law, for people and their AI.")
+    for prompt in ("what_changed", "dependency_check", "omnibus_overview"):
+        assert f"<code>{prompt}</code>" in section, prompt
+    assert "<code>/plugin marketplace add emendrix/emendrix</code>" in section
+    assert "<code>/plugin install emendrix@emendrix</code>" in section
+    assert html.unescape(section).count("Cite as: Emendrix record, <act> <provision>,") == 1
+    assert section.index("four resources") < section.index("what_changed")
+
+
 def test_the_page_names_no_mcp_address_but_its_own(page: str) -> None:
     for found in re.findall(r"https?://[^\s\"<]*mcp\b", html.unescape(page)):
         assert found == f"{SITE_URL}/mcp", found

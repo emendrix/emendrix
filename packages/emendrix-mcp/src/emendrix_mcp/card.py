@@ -51,7 +51,8 @@ __all__ = [
 CARD_PATH: Final = f"{MCP_PATH}/server-card"
 MEDIA_TYPE: Final = "application/mcp-server-card+json"
 DESCRIPTION: Final = (
-    "Provision-level changes to watched EU acts, corroborated three ways, with published accuracy."
+    "What changed in EU regulations, article by article: cross-checked three ways, "
+    "error rate published."
 )
 SCHEMA_PATH: Final = "/schemas/v1/server-card.schema.json"
 SCHEMA_HOST: Final = "static.modelcontextprotocol.io"

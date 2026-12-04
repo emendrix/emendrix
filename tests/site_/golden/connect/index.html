@@ -61,6 +61,7 @@
 <li>Run this once in a terminal:<div class="install"><pre><code data-copy>claude mcp add --transport http emendrix https://example.invalid/site/mcp</code></pre></div></li>
 <li>Start <strong>claude</strong> and ask one of the questions below.</li>
 </ol>
+<p>Or add the Emendrix plugin, which brings the same server and a skill: inside <strong>claude</strong>, run <code>/plugin marketplace add emendrix/emendrix</code>, then <code>/plugin install emendrix@emendrix</code>.</p>
 <p>Or hand any agent this one sentence:</p><div class="install"><pre><code data-copy>Read https://example.invalid/site/llms.txt and connect to the Emendrix MCP server.</code></pre></div>
 <p class="checked">Steps checked on 30 November 2026. Menus move: if yours differs, look for “custom MCP server” or “connector”.</p>
 </section>
@@ -112,7 +113,7 @@
 <p class="rx-foot">Every row also carries the file it was read from, with its sha256, and the not-legal-advice notice.</p>
 </figure>
 <h2 id="scope">What it will and won&#x27;t do</h2>
-<div class="scope2"><section aria-labelledby="will"><h3 id="will">It will</h3><ul><li>List and date the changes Emendrix recorded</li><li>Show a provision&#x27;s history and its current text</li><li>Search the stored texts by words and by meaning</li><li>Say whether three independent sources agree about a change</li><li>Link every fact to its page here and on EUR-Lex</li></ul></section><section aria-labelledby="wont"><h3 id="wont">It won&#x27;t</h3><ul><li>Give legal advice</li><li>Say what a provision means or whether it applies to you</li><li>Know about acts Emendrix does not watch</li><li>Change anything: every tool only reads</li></ul></section></div>
+<div class="scope2"><section aria-labelledby="will"><h3 id="will">It will</h3><ul><li>List and date the changes Emendrix recorded</li><li>Show a provision&#x27;s history and its current text</li><li>Search the stored texts by words and by meaning</li><li>Say whether three independent sources agree about a change</li><li>Link every fact to its page here and on EUR-Lex</li></ul></section><section aria-labelledby="wont"><h3 id="wont">It won&#x27;t</h3><ul><li>Give legal advice</li><li>Say what a provision means or whether it applies to you</li><li>Know about acts Emendrix does not watch</li><li>Know about directives (NIS2, CSRD) or national law</li><li>Change anything: every tool only reads</li></ul></section></div>
 <p class="scope-note">What your AI says is its own reading of records a machine computed from published texts, with no lawyer&#x27;s review. It is not legal advice; the official text is on EUR-Lex.</p>
 <h2 id="developers">For developers</h2>
 <p>The server, its tools and its resources are described on <a href="../api/#mcp">the API page</a>, in <a href="../llms.txt">llms.txt</a> and in <a href="../mcp/server-card">the server card</a>.</p>

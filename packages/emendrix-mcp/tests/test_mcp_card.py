@@ -39,6 +39,16 @@ def test_the_card_carries_every_required_field() -> None:
     assert SCHEMA_PATTERN.match(card["$schema"])
 
 
+def test_the_description_leads_with_what_the_server_answers_and_what_it_measures() -> None:
+    """A directory ranks on these words: the question first, then the checks, and no claim of
+    accuracy without the published figure it rests on."""
+    description = _card()["description"]
+    assert description.startswith("What changed in EU regulations, article by article")
+    assert "cross-checked three ways" in description and "error rate published" in description
+    for banned in ("smart", "accurate", "legal insights", "always up to date", "AI-powered"):
+        assert banned.casefold() not in description.casefold(), banned
+
+
 def test_the_remote_is_the_streamable_http_endpoint() -> None:
     remote = _card()["remotes"][0]
     assert remote["type"] == "streamable-http"

@@ -1803,3 +1803,52 @@ Named rather than discovered later; the eval report's disagreement list is the l
   The counts are of requests, not of people, and a client that sends no name is `other`. The site
   gained `/privacy/` and `/terms/`, linked from every page's footer, and `/about/` no longer says
   the site counts no readers: it says what the MCP server counts and links both pages.
+- **The MCP server is `0.5.0`, and its result shapes are not those of `0.4.0`, since
+  2026-12-04.** It registers sixteen tools: `changes_to` checks up to 500 provisions or acts in
+  one call, each answered with one status, its five newest rows and `rows_omitted`, and returns a
+  `watermark` to pass back unchanged; `changes_since` takes and returns the same value, and its
+  `since` is null when it was given a watermark; `resolve_citation`, `amending_act` and
+  `text_dates` are new. Every row leads with `certainty`, `certainty_say` and `in_force_note`,
+  and a result that lists rows carries an `amending` map naming each amending act it cites once.
+  The `list_acts` default row described by the bullet of 2026-12-03 above no longer carries the
+  sector, the newest in-force date or the reason a page address is missing; `detail` adds them.
+  The server offers three prompts, `what_changed`, `dependency_check` and `omnibus_overview`,
+  and the repository is a Claude Code plugin marketplace whose one plugin adds the server and a
+  skill. The card and registry description reads "What changed in EU regulations, article by
+  article: cross-checked three ways, error rate published.", where the error rate is the
+  localisation and faithfulness figures `/methodology/` publishes, and the server's
+  `instructions` open with when to call it. The MCP Registry carries `0.5.0` only once an image
+  serving the card with that version is deployed and the operator publishes it.
+- **`get_event` pages 20 rows by default and every text copy is compact JSON, since
+  2026-12-04.** The text block beside `structuredContent` is the same object serialised with no
+  indentation and no space after a separator, so a client that read or hashed the indented copy
+  sees different bytes for the same answer; the structured copy and its schema are unchanged. A
+  client that relied on `get_event`'s default of 100 rows now gets a page and `next_cursor`.
+- **A certainty level is a label over stored statuses and never a probability, since
+  2026-12-04.** `certainty` projects the three signals' stored statuses onto one of four named
+  levels, `agreed`, `single_source`, `disputed` and `textless`; it carries no number and says
+  nothing the statuses do not, and a row that is not `agreed` carries the sentence to repeat in
+  `certainty_say`.
+- **`amending_act` lists no consolidation still pending, since 2026-12-04.** The catalogue
+  records an announced, not yet readable version by its version, state and first sighting only,
+  and attributes it to no amending act, so the tool says in a sentence that none are listed
+  rather than guessing which pending version an act made. It also lists only what the watched
+  acts record; the amending act's own text is the complete list of what it amends.
+- **`resolve_citation` candidates are the coordinates change rows name, not every node of a
+  text, since 2026-12-04.** Where a citation's last group is left unread, `candidates` lists the
+  stored coordinates the act's change rows name under the provision read, labelled as such; a
+  node no change row ever named is not offered, even when the text has it.
+- **`text_dates` lists the dates a text names and never says what a date does, since
+  2026-12-04.** Its rows are set differences over the source's date markup, one date a row,
+  with `applies_from` only where the pipeline read it from the act's own application provision.
+  It pairs no removed date with an added one, and a date a text names is not, by itself, a date
+  it applies from, a deadline or a postponement.
+- **The MCP server also counts the requests its budget refused that were not tool calls, by day
+  and method name, since 2026-12-04.** The bullet above that says nothing else is counted is
+  corrected forward: a refused `initialize`, `ping`, `tools/list`, `resources/list`,
+  `resources/read`, `prompts/list` or `prompts/get` counts as a `request` named by its method
+  (`/` written `.`), any other method as `other`, always `limited`; still no address, argument
+  or id. `/usage/` shows them in one weekly column and `/privacy/` says so. A search service
+  without the schema revision that admits the kind refuses such a post, and the server keeps the
+  counts for the next one, so the service is migrated before the server is deployed. The one
+  line `/about/` gives the counting still names only tools and client names.

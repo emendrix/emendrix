@@ -19,8 +19,12 @@ what the current release does and does not do.
    sources disagree. A second survey, on 2026-12-04, found that several servers now offer diffs
    or point-in-time text over EU law, which corrects the first finding; none of them was found
    to publish a measured accuracy figure or to flag when its sources disagree. Since that date
-   the server is `0.4.0`: each client address may send 120 requests a minute, and it counts its
-   answers per day by tool and client name, with no address, as `/privacy/` says.
+   the server is `0.5.0`: each client address may send 120 requests a minute, and it counts its
+   answers per day by tool and client name, and the other requests it refuses by method name,
+   with no address, as `/privacy/` says. `0.5.0` adds `changes_to` (up to 500 provisions or acts
+   checked in one call, with a watermark to resume from), `resolve_citation`, `amending_act` and
+   `text_dates`, a certainty level on every row, three prompts and a Claude Code plugin; the
+   version moves on the registry once an image built from it serves the card.
 5. **Impact filtering**: "here is my situation, tell me what changed *for me*". It is a filter over
    a verified delta rather than a standalone claim about the world, which is the only order in
    which it is worth having: it goes on top of a measured foundation, never underneath one.

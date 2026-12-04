@@ -125,6 +125,16 @@ def test_the_claude_code_command_is_the_api_pages_own(page: str) -> None:
     assert values[1] == f"Read {SITE_URL}/llms.txt and connect to the Emendrix MCP server."
 
 
+def test_the_claude_code_panel_offers_the_plugin_and_the_scope_names_directives(
+    page: str,
+) -> None:
+    panel = page.split('id="claude-code"', 1)[1].split("</section>", 1)[0]
+    assert "<code>/plugin marketplace add emendrix/emendrix</code>" in panel
+    assert "<code>/plugin install emendrix@emendrix</code>" in panel
+    assert panel.index("/plugin install") < panel.index("Or hand any agent this one sentence")
+    assert "Know about directives (NIS2, CSRD) or national law" in _main(page)
+
+
 def test_the_cursor_link_installs_the_endpoint_and_the_file_names_it(page: str) -> None:
     (link,) = re.findall(r'href="(cursor://[^"]+)"', page)
     query = parse_qs(urlsplit(html.unescape(link)).query)

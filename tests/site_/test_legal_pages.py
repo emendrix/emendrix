@@ -100,6 +100,10 @@ def test_both_carry_the_footer_disclaimer_once(render: Callable[[], str]) -> Non
 def test_privacy_says_what_the_mcp_server_counts_and_what_it_never_keeps() -> None:
     text = " ".join(text_of(_main(_privacy())).split())
     assert "each tool call by the name of the tool and its outcome" in text
+    assert (
+        "It also counts, by day and method name only, the requests the budget refused that "
+        "were not tool calls"
+    ) in text
     assert "no address, no argument, no search text" in text
     assert "It is never logged, counted or written, and a restart forgets it." in text
     assert "keeps them for 400 days" in text

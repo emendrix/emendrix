@@ -132,11 +132,18 @@ the `/mcp` and `/mcp/server-card` the `MCP` prose names; `server.json`'s remote 
 **Releasing a new version.** `__version__` in `packages/emendrix-mcp/src/emendrix_mcp/__init__.py`,
 `version` in `packages/emendrix-mcp/pyproject.toml` and `version` in
 `packages/emendrix-mcp/server.json`, together; `uv lock` then moves the member's one line in
-`uv.lock`. The source version is `0.4.0`, since every tool carries a title and read-only hints,
-rows name their event in one `events` map, three listings page by cursor, acts and provisions
-are read by any of their names, and a client address has a budget of 120 requests a minute;
-its result shapes are not those of `0.3.0`. The registry entry for it follows only once an image
-built from that source serves the card with `0.4.0`, and is published by the operator. The
+`uv.lock`. The source version is `0.5.0`, since the server registers sixteen tools
+(`changes_to`, `resolve_citation`, `amending_act` and `text_dates` are new), offers three
+prompts, and counts the requests its budget refuses that are not tool calls. Its result shapes
+are not those of `0.4.0`: rows lead with `certainty`, `certainty_say` and `in_force_note`,
+results carry an `amending` map, the text copy beside `structuredContent` is compact JSON,
+`get_event` pages 20 rows by default, the `list_acts` default row leaves the sector, the newest
+in-force date and the reason a page address is missing to `detail`, and `changes_since` takes
+and returns a `watermark`, its `since` null when only a watermark was given. `0.4.0` added
+titles and read-only hints, one `events` map, cursor paging, every name of an act and a
+provision, and the budget of 120 requests a minute. The registry entry for `0.5.0` follows only
+once an image built from that source serves the card with `0.5.0`, and is published by the
+operator. The
 registry description, `server.json`'s `description`, equals the card's `DESCRIPTION` in
 `card.py` and is at most 100 characters. The plugin's `plugin.json` states no version on purpose,
 so an install follows the repository and nothing there moves with a release.
