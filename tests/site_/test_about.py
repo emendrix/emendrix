@@ -168,7 +168,8 @@ def test_the_page_says_what_the_mcp_server_counts_and_links_privacy_and_terms() 
     where a search service keeps the counts."""
     rendered = _about()
     assert "counts no readers" not in rendered
-    assert "by tool and by the name a client gives itself, and nothing else" in rendered
+    assert "by tool and by the name a client gives itself, and, by method name alone" in rendered
+    assert "were not tool calls. It counts nothing else: no address" in rendered
     assert '<a href="../privacy/">privacy page</a>' in rendered
     assert '<a href="../terms/">terms page</a>' in rendered
     assert "usage/" not in rendered

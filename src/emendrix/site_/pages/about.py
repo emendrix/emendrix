@@ -82,8 +82,9 @@ _PRIVACY = (
     "This site sets no cookies and asks nothing of any other host. The one script it loads is "
     "served from here and fetches this site's own search index, so a search runs in the browser "
     "and reaches nobody. Nothing about a reader is stored anywhere. The MCP server counts the "
-    "requests it answers per day, by tool and by the name a client gives itself, and nothing "
-    "else: no address, no argument and no search text."
+    "requests it answers per day, by tool and by the name a client gives itself, and, by "
+    "method name alone, the requests its budget refused that were not tool calls. It counts "
+    "nothing else: no address, no argument and no search text."
 )
 
 _PRIVACY_LINKS = (

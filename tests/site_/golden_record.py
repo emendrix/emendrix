@@ -1480,4 +1480,15 @@ the counting paragraph says the server also counts, by day and method name only,
 the budget refused that were not tool calls. **No `id=` is new or gone**, no `<title>` or
 description moved, the tree holds 97 HTML files as before, the stylesheet and the script did not
 move, and no measured figure moved.
+
+Read again on 2026-12-05, when the MCP server began posting its usage counts once a minute from a
+task of its own and once more at a clean shutdown, and the about page caught up with what the
+server has counted since `0.5.0`. Two files moved and none was added. The about page, by 91 bytes
+(7 337 to 7 428): its privacy paragraph says the server also counts, by method name alone, the
+requests its budget refused that were not tool calls, and that it counts nothing else, where it
+said it counted by tool and client name "and nothing else". The privacy page, by 37 bytes (6 109
+to 6 146): the counts are posted once a minute and when the server shuts down cleanly, and a
+crash loses at most the last minute's counts, where it said counts not yet posted at a restart
+are lost. **No `id=` is new or gone**, no `<title>` or description moved, the tree holds 97 HTML
+files as before, the stylesheet and the script did not move, and no measured figure moved.
 """

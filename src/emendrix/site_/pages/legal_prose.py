@@ -65,9 +65,10 @@ WINDOW: Final = (
 )
 
 COUNTS_KEPT: Final = (
-    "The counts are posted once a minute to the search service on this host, which keeps them "
-    "for 400 days; counts not yet posted when the server restarts are lost. They are published "
-    "as stored, with what each figure does and does not mean, at {usage}."
+    "The counts are posted once a minute, and when the server shuts down cleanly, to the search "
+    "service on this host, which keeps them for 400 days; a crash loses at most the last "
+    "minute's counts. They are published as stored, with what each figure does and does not "
+    "mean, at {usage}."
 )
 
 COUNTS_UNKEPT: Final = (
