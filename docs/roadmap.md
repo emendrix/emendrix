@@ -24,7 +24,9 @@ what the current release does and does not do.
    with no address, as `/privacy/` says. `0.5.0` adds `changes_to` (up to 500 provisions or acts
    checked in one call, with a watermark to resume from), `resolve_citation`, `amending_act` and
    `text_dates`, a certainty level on every row, three prompts and a Claude Code plugin; the
-   version moves on the registry once an image built from it serves the card.
+   version moves on the registry once an image built from it serves the card. Since 2026-12-05
+   the source is `0.6.0`, whose "since a date" compares the consolidation date a version id
+   carries rather than when the record stored it, and whose prompt errors say what was wrong.
 5. **Impact filtering**: "here is my situation, tell me what changed *for me*". It is a filter over
    a verified delta rather than a standalone claim about the world, which is the only order in
    which it is worth having: it goes on top of a measured foundation, never underneath one.

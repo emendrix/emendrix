@@ -3,7 +3,7 @@
   "name": "eu.emendrix/emendrix",
   "title": "emendrix",
   "description": "What changed in EU regulations, article by article: cross-checked three ways, error rate published.",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "websiteUrl": "https://emendrix.eu/",
   "remotes": [
     {

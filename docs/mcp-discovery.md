@@ -62,7 +62,7 @@ are marked; they are the ones that rot.
 
 | Surface | Written by | Held by |
 |---|---|---|
-| the tool and resource registrations, and `TOOLS` | `packages/emendrix-mcp/src/emendrix_mcp/server.py`, `packages/emendrix-mcp/src/emendrix_mcp/tools_search.py`, `packages/emendrix-mcp/src/emendrix_mcp/tools_digest.py`, `packages/emendrix-mcp/src/emendrix_mcp/tools_resolve.py`, `packages/emendrix-mcp/src/emendrix_mcp/tools_amending.py`, `packages/emendrix-mcp/src/emendrix_mcp/tools_dates.py`, `packages/emendrix-mcp/src/emendrix_mcp/resources.py` | `packages/emendrix-mcp/tests/test_mcp_server.py`, `packages/emendrix-mcp/tests/test_mcp_http.py`, `packages/emendrix-mcp/tests/test_mcp_search.py`, `packages/emendrix-mcp/tests/test_mcp_digest.py`, `packages/emendrix-mcp/tests/test_mcp_resolve.py`, `packages/emendrix-mcp/tests/test_mcp_amending.py`, `packages/emendrix-mcp/tests/test_mcp_dates.py` |
+| the tool and resource registrations, and `TOOLS` | `packages/emendrix-mcp/src/emendrix_mcp/server.py`, `packages/emendrix-mcp/src/emendrix_mcp/tools_search.py`, `packages/emendrix-mcp/src/emendrix_mcp/digest_tool.py`, `packages/emendrix-mcp/src/emendrix_mcp/tools_resolve.py`, `packages/emendrix-mcp/src/emendrix_mcp/tools_amending.py`, `packages/emendrix-mcp/src/emendrix_mcp/tools_dates.py`, `packages/emendrix-mcp/src/emendrix_mcp/resources.py` | `packages/emendrix-mcp/tests/test_mcp_server.py`, `packages/emendrix-mcp/tests/test_mcp_http.py`, `packages/emendrix-mcp/tests/test_mcp_search.py`, `packages/emendrix-mcp/tests/test_mcp_digest.py`, `packages/emendrix-mcp/tests/test_mcp_resolve.py`, `packages/emendrix-mcp/tests/test_mcp_amending.py`, `packages/emendrix-mcp/tests/test_mcp_dates.py` |
 | the search tools' call to the search service, and the mirrors of its answers | `packages/emendrix-mcp/src/emendrix_mcp/search_client.py` (the one module that connects out, to the address in `EMENDRIX_MCP_SEARCH_URL`), `packages/emendrix-mcp/src/emendrix_mcp/search_models.py` | `packages/emendrix-mcp/tests/test_mcp_architecture.py`, `packages/emendrix-mcp/tests/test_mcp_search.py`, `tests/output/test_record_contract.py` |
 | the three prompts, `what_changed`, `dependency_check` and `omnibus_overview`, and the tools their scripts name | `packages/emendrix-mcp/src/emendrix_mcp/prompts.py` (by hand) | `packages/emendrix-mcp/tests/test_mcp_prompts.py` |
 | the Claude Code plugin: its manifest, the endpoint it adds, the skill and the tools the skill names, and the marketplace that lists it | `plugins/emendrix/.claude-plugin/plugin.json`, `plugins/emendrix/.mcp.json`, `plugins/emendrix/skills/emendrix-regulatory-changes/SKILL.md`, `plugins/emendrix/README.md`, `.claude-plugin/marketplace.json` (all by hand) | `tests/output/test_discovery_surfaces.py` |
@@ -132,24 +132,31 @@ the `/mcp` and `/mcp/server-card` the `MCP` prose names; `server.json`'s remote 
 **Releasing a new version.** `__version__` in `packages/emendrix-mcp/src/emendrix_mcp/__init__.py`,
 `version` in `packages/emendrix-mcp/pyproject.toml` and `version` in
 `packages/emendrix-mcp/server.json`, together; `uv lock` then moves the member's one line in
-`uv.lock`. The source version is `0.5.0`, since the server registers sixteen tools
-(`changes_to`, `resolve_citation`, `amending_act` and `text_dates` are new), offers three
-prompts, and counts the requests its budget refuses that are not tool calls. Its result shapes
-are not those of `0.4.0`: rows lead with `certainty`, `certainty_say` and `in_force_note`,
-results carry an `amending` map, the text copy beside `structuredContent` is compact JSON,
-`get_event` pages 20 rows by default, the `list_acts` default row leaves the sector, the newest
-in-force date and the reason a page address is missing to `detail`, and `changes_since` takes
-and returns a `watermark`, its `since` null when only a watermark was given. `0.4.0` added
-titles and read-only hints, one `events` map, cursor paging, every name of an act and a
-provision, and the budget of 120 requests a minute. The registry entry for `0.5.0` follows only
-once an image built from that source serves the card with `0.5.0`, and is published by the
-operator. The
-registry description, `server.json`'s `description`, equals the card's `DESCRIPTION` in
-`card.py` and is at most 100 characters. The plugin's `plugin.json` states no version on purpose,
-so an install follows the repository and nothing there moves with a release.
-Then publish the registry entry again, which is a
-person's step, described next. A published version number is never reused, so publish only after
-the new image serves the card with the same version.
+`uv.lock`. The source version is `0.6.0`. Its tools and prompts are those of `0.5.0`, and what moved
+is a default, one sentence and the prompt errors: the `Basis` enum of `changes_since` and
+`changes_to` gains `version_date`, the consolidation date a version id ends in, falling back to the
+row's `in_force` and then the event's `updated_on`; `basis` may now be omitted, and omitted it means
+`version_date` with a `since` date and `updated_on` with a watermark, where `0.5.0` read
+`updated_on` for both, so the same call answers differently and the two are not comparable; each
+answer's `basis` names the date it compared. A `changed` item of `changes_to` ends its `sentence`
+with the newest listed version and its date. An unknown prompt, a missing argument, a value a prompt
+cannot take or a `since` that is not a date as YYYY-MM-DD is a JSON-RPC `-32602` naming what was
+wrong, where `0.5.0` answered the HTTP transport's `-32603` "Internal server error". `0.5.0`
+registered sixteen tools (`changes_to`, `resolve_citation`, `amending_act` and `text_dates` were
+new), offered three prompts, and counted the requests its budget refuses that are not tool calls.
+Its result shapes were not those of `0.4.0`: rows lead with `certainty`, `certainty_say` and
+`in_force_note`, results carry an `amending` map, the text copy beside `structuredContent` is
+compact JSON, `get_event` pages 20 rows by default, the `list_acts` default row leaves the sector,
+the newest in-force date and the reason a page address is missing to `detail`, and `changes_since`
+takes and returns a `watermark`, its `since` null when only a watermark was given. `0.4.0` added
+titles and read-only hints, one `events` map, cursor paging, every name of an act and a provision,
+and the budget of 120 requests a minute. The registry entry for `0.6.0` follows only once an image
+built from that source serves the card with `0.6.0`, and is published by the operator. The registry
+description, `server.json`'s `description`, equals the card's `DESCRIPTION` in `card.py` and is at
+most 100 characters. The plugin's `plugin.json` states no version on purpose, so an install follows
+the repository and nothing there moves with a release. Then publish the registry entry again, which
+is a person's step, described next. A published version number is never reused, so publish only
+after the new image serves the card with the same version.
 
 **Publishing to the MCP Registry.** The namespace `eu.emendrix` is proved by a DNS TXT record on
 the `emendrix.eu` apex, `v=MCPv1; k=ed25519; p=<base64 public key>`, set on 2026-10-19. The

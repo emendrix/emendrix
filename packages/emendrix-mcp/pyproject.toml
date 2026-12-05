@@ -1,6 +1,6 @@
 [project]
 name = "emendrix-mcp"
-version = "0.5.0"
+version = "0.6.0"
 description = "A read-only MCP server over a published emendrix changelogs repository."
 readme = "README.md"
 requires-python = ">=3.12"

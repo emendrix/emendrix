@@ -1852,3 +1852,31 @@ Named rather than discovered later; the eval report's disagreement list is the l
   without the schema revision that admits the kind refuses such a post, and the server keeps the
   counts for the next one, so the service is migrated before the server is deployed. The one
   line `/about/` gives the counting still names only tools and client names.
+- **The MCP server is `0.6.0`, and "since a date" compares the date a consolidated version
+  carries rather than when the record stored it, since 2026-12-05.** `changes_since` and
+  `changes_to` read an omitted `basis` as `version_date` when given a `since` date: the
+  consolidation date a version id ends in (`-YYYYMMDD`), else the row's `in_force`, else its
+  event's `updated_on`, so a row whose version id carries no date is compared rather than
+  dropped. That date is when the consolidated text was dated, not when a provision applies. With
+  a watermark an omitted `basis` still means `updated_on`, because a watermark is a position in
+  those dates, and any other basis given with one is refused as before. Up to `0.5.0` an omitted
+  `basis` meant `updated_on` for both, which on the hosted record answered "changes since
+  2026-01-01" mostly with historical law: measured on 2026-12-05, 2,935 of its 3,710 rows belong
+  to consolidated versions dated before 2025 and stored in 2026 by the backfill, so a query for
+  Article 10 of the Medical Devices Regulation since 2026-01-01 answered `changed` on the strength
+  of its 2017 transition. A "since" answer or count read before `0.6.0` and one read after it
+  are not comparable, and `basis: "updated_on"` gives the old reading where that is the question.
+  Every answer names the date it compared in `basis`.
+- **A `changed` item of `changes_to` names the newest version it lists, since 2026-12-05.** Its
+  `sentence` ends with the listed row whose version id carries the latest date, and that date
+  ("Newest listed: version 02024R1689-20260727 (2026-07-27)."), or the first listed version alone
+  when no id carries one, so the date a "changed" rests on is said where the status is. Only the
+  listed rows, at most five, are read for it, which is why the sentence says "listed".
+- **A prompt the server cannot render is an invalid-params error that says why, since
+  2026-12-05.** An unknown prompt, a missing required argument, a value a prompt cannot take or a
+  `since` that is not a date as YYYY-MM-DD is answered with JSON-RPC `-32602`, its message naming
+  the prompts there are, the arguments missing or the argument that is not a date, with the
+  prompt's arguments, which `data` also lists. The SDK raised a bare error there, which the
+  streamable-HTTP transport answered as `-32603` "Internal server error", saying nothing of what
+  was wrong, and `what_changed` and `dependency_check` wrote any `since` text into their scripts
+  unchecked.
