@@ -8,7 +8,6 @@ header, which is what stateless means to a client.
 from __future__ import annotations
 
 import json
-import threading
 from collections.abc import Iterator
 from datetime import date
 from pathlib import Path
@@ -217,13 +216,11 @@ class _Intake:
 
     def __init__(self) -> None:
         self.posted: list[dict[str, Any]] = []
-        self.arrived = threading.Event()
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
         assert request.method == "POST" and request.url.path == USAGE_ROUTE
         assert CLIENT_HEADER.lower() not in request.headers
         self.posted.append(json.loads(request.content))
-        self.arrived.set()
         return httpx.Response(204)
 
 
@@ -268,7 +265,7 @@ def test_the_121st_request_in_a_minute_is_a_429_json_rpc_error() -> None:
     assert body["error"]["data"] == {"retry_after": 60, "limit_per_minute": 120}
 
 
-def test_after_a_minute_one_request_posts_the_counts_once_and_no_address() -> None:
+def test_the_counts_wait_for_the_timer_and_a_clean_shutdown_posts_them() -> None:
     clock, intake = FixedClock(date(2026, 12, 4)), _Intake()
     with _metered(intake, clock) as served:
         initialize = {
@@ -283,11 +280,9 @@ def test_after_a_minute_one_request_posts_the_counts_once_and_no_address() -> No
         }
         assert served.post("/mcp", json=initialize, headers=ACCEPT).status_code == 200
         assert _from(served, ADDRESS).status_code == 200
-        assert not intake.posted
         clock.advance(60)
         assert _from(served, ADDRESS).status_code == 200
-        assert intake.arrived.wait(5)
-        assert _from(served, ADDRESS).status_code == 200
+        assert not intake.posted
     assert len(intake.posted) == 1
     rows = {(r["kind"], r["name"], r["outcome"], r["count"]) for r in intake.posted[0]["rows"]}
     assert rows == {("client", "claudeai", "answered", 1), ("tool", "list_acts", "answered", 2)}

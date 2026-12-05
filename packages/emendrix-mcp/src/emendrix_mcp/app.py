@@ -13,17 +13,14 @@ wildcard and cannot say "any `https` origin", so it is switched off and this one
 server card at `/mcp/server-card` keeps the Host check and drops the Origin one: it is public
 metadata a browser client reads cross-origin.
 
-A request that passes that check is then held to the request budget in `limits.py` and counted
-in `usage.py`: the body is read once, replayed to the SDK, and its answer passed on unchanged
-while a copy is read for the count. Counting never fails a request, and the counts are handed to
-the search service every `FLUSH_SECONDS`, from a task the request does not wait for.
+A request that passes that check is then held to the request budget and counted by `Metered`
+(`metered.py`), which also hands the counts to the search service every `FLUSH_SECONDS` while
+the app runs and once more at a clean shutdown.
 """
 
 from __future__ import annotations
 
-import asyncio
-import logging
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Final
 from urllib.parse import urlsplit
@@ -32,22 +29,14 @@ import uvicorn
 from mcp.server.transport_security import TransportSecuritySettings
 from starlette.datastructures import Headers
 from starlette.responses import PlainTextResponse, Response
-from starlette.types import ASGIApp, Message, Receive, Scope, Send
+from starlette.types import ASGIApp, Receive, Scope, Send
 
 from emendrix_mcp.card import CARD_PATH, card_response
 from emendrix_mcp.clock import Clock, SystemClock
-from emendrix_mcp.limits import (
-    CALLS_PER_MINUTE,
-    WINDOW_SECONDS,
-    SlidingWindow,
-    client_address,
-    request_id,
-    send_refusal,
-)
+from emendrix_mcp.metered import FLUSH_SECONDS, MAX_BODY, Metered
 from emendrix_mcp.search_client import SearchClient
 from emendrix_mcp.server import build_server
 from emendrix_mcp.settings import MCP_PATH, Settings
-from emendrix_mcp.usage import Call, Tally, flush, observe_request
 from emendrix_record.reads import Unavailable
 from emendrix_record.record import Record
 
@@ -64,20 +53,12 @@ __all__ = [
 
 HEALTH_PATH: Final = "/healthz"
 
-FLUSH_SECONDS: Final = 60.0
-"""Seconds of the monotonic clock between two hand-overs of the counts to the search service."""
-
-_log = logging.getLogger(__name__)
-
 POST_ONLY: Final = (
     "This endpoint speaks MCP over streamable HTTP and answers POST only, one JSON response per "
     "request, with no stream held open. Its server card is at "
     f"{CARD_PATH} and a guide for models is at /llms.txt."
 )
 """The body of the refusal of any other method: a pointer for an agent probing by hand."""
-
-MAX_BODY: Final = 64 * 1024
-"""Bytes a request body may hold. A tool call names an act, a version and a location."""
 
 
 def _secure(origin: str) -> bool:
@@ -146,112 +127,6 @@ class _Front:
         await self._app(scope, receive, send)
 
 
-async def _buffered(receive: Receive) -> tuple[bytes, bool]:
-    """The request body up to one byte past `MAX_BODY`, and whether it was read to its end."""
-    body = b""
-    while len(body) <= MAX_BODY:
-        message = await receive()
-        if message["type"] != "http.request":
-            return body, True
-        body += message.get("body", b"")
-        if not message.get("more_body", False):
-            return body, True
-    return body, False
-
-
-def _replay(body: bytes, complete: bool, receive: Receive) -> Receive:
-    """A `receive` handing over `body` once, then the rest of the original stream."""
-    pending = [{"type": "http.request", "body": body, "more_body": not complete}]
-
-    async def replayed() -> Message:
-        return pending.pop() if pending else await receive()
-
-    return replayed
-
-
-class _Metered:
-    """The request budget per client address, then the SDK's app, with each answer counted."""
-
-    def __init__(
-        self,
-        app: ASGIApp,
-        *,
-        clock: Clock,
-        client_ip_header: str | None,
-        search: SearchClient | None,
-        count_usage: bool,
-    ) -> None:
-        self._app = app
-        self._clock = clock
-        self._header = client_ip_header
-        self._window = SlidingWindow(CALLS_PER_MINUTE, WINDOW_SECONDS, clock)
-        self._tally = Tally(clock)
-        self._search = search if count_usage else None
-        self._flushed_at = clock.monotonic()
-        self._flushing: asyncio.Task[None] | None = None
-
-    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        if scope["type"] != "http":
-            await self._app(scope, receive, send)
-            return
-        body, complete = await _buffered(receive)
-        calls = self._observe(body)
-        key = client_address(scope, self._header)
-        if not self._window.hit(key):
-            self._count(lambda: self._tally.limited(calls))
-            await send_refusal(send, request_id(body), self._window.retry_after(key))
-        elif any(call.kind != "request" for call in calls):
-            await self._answer_counted(scope, _replay(body, complete, receive), send, calls)
-        else:
-            await self._app(scope, _replay(body, complete, receive), send)
-        self._maybe_flush()
-
-    async def _answer_counted(
-        self, scope: Scope, receive: Receive, send: Send, calls: list[Call]
-    ) -> None:
-        answer: list[bytes] = []
-
-        async def copied(message: Message) -> None:
-            if message["type"] == "http.response.body":
-                answer.append(message.get("body", b""))
-            await send(message)
-
-        await self._app(scope, receive, copied)
-        self._count(lambda: self._tally.observe_response(calls, b"".join(answer)))
-
-    def _observe(self, body: bytes) -> list[Call]:
-        if self._search is None:
-            return []
-        try:
-            return observe_request(body)
-        except Exception as error:  # counting must never fail a request
-            _log.warning("usage counting failed: %s", type(error).__name__)
-            return []
-
-    def _count(self, step: Callable[[], None]) -> None:
-        if self._search is None:
-            return
-        try:
-            step()
-        except Exception as error:  # counting must never fail a request
-            _log.warning("usage counting failed: %s", type(error).__name__)
-
-    def _maybe_flush(self) -> None:
-        if self._search is None or (self._flushing is not None and not self._flushing.done()):
-            return
-        now = self._clock.monotonic()
-        if now - self._flushed_at < FLUSH_SECONDS:
-            return
-        self._flushed_at = now
-        self._flushing = asyncio.create_task(self._flush(self._search))
-
-    async def _flush(self, search: SearchClient) -> None:
-        try:
-            await flush(self._tally, search)
-        except Exception as error:  # a task's exception would otherwise go unread
-            _log.warning("usage flush failed: %s", type(error).__name__)
-
-
 def create_app(
     record: Record,
     *,
@@ -261,11 +136,13 @@ def create_app(
     clock: Clock | None = None,
     client_ip_header: str | None = None,
     count_usage: bool = True,
+    flush_seconds: float = FLUSH_SECONDS,
 ) -> ASGIApp:
     """The ASGI app serving `record` at `/mcp` to requests naming one of `allowed_hosts`.
 
     Requests are limited per client address, read from `client_ip_header` when it is set, and
-    counted; the counts reach `search` when there is one and `count_usage` is on.
+    counted; the counts reach `search` when there is one and `count_usage` is on, every
+    `flush_seconds` while the app runs and once more at its shutdown.
     """
     inner = build_server(record, search=search, twins=twins).streamable_http_app(
         streamable_http_path=MCP_PATH,
@@ -274,12 +151,13 @@ def create_app(
         max_request_body_size=MAX_BODY,
         transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False),
     )
-    metered = _Metered(
+    metered = Metered(
         inner,
         clock=SystemClock() if clock is None else clock,
         client_ip_header=client_ip_header,
         search=search,
         count_usage=count_usage,
+        flush_seconds=flush_seconds,
     )
     return _Front(metered, record, frozenset(host.lower() for host in allowed_hosts))
 

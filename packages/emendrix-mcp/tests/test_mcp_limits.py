@@ -7,7 +7,6 @@ Time is a `FixedClock` moved by hand, so nothing here sleeps.
 from __future__ import annotations
 
 import json
-import threading
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -143,12 +142,10 @@ ACCEPT = {"accept": "application/json, text/event-stream"}
 
 def test_a_burst_of_125_pings_leaves_five_limited_request_rows() -> None:
     posted: list[dict[str, Any]] = []
-    arrived = threading.Event()
 
     def intake(request: httpx.Request) -> httpx.Response:
         assert request.url.path == USAGE_ROUTE
         posted.append(json.loads(request.content))
-        arrived.set()
         return httpx.Response(204)
 
     clock = FixedClock(date(2026, 12, 4))
@@ -169,7 +166,6 @@ def test_a_burst_of_125_pings_leaves_five_limited_request_rows() -> None:
         pong = served.post(
             "/mcp", json={"jsonrpc": "2.0", "id": 0, "method": "ping"}, headers=ACCEPT
         )
-        assert arrived.wait(5)
     assert statuses == [200] * 120 + [429] * 5
     assert pong.status_code == 200
     assert posted == [

@@ -10,8 +10,9 @@ or a result marked `isError`) or `limited` (refused by the request budget). No a
 query text, user agent, request id or session id is read into a count, and no time finer than a
 day.
 
-The counts are held in memory and handed to the search service's intake by `flush`; a flush that
-fails keeps them for the next one, and a restart loses at most what was not yet flushed.
+The counts are held in memory and handed to the search service's intake by `flush`, every minute
+by a timer and once at a clean shutdown (`metered.py`); a flush that fails keeps them for the
+next one, and a crash loses at most the last minute's counts.
 """
 
 from __future__ import annotations

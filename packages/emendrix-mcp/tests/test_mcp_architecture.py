@@ -90,6 +90,7 @@ def test_the_scan_sees_the_modules() -> None:
         "freshness.py",
         "history_checks.py",
         "limits.py",
+        "metered.py",
         "naming.py",
         "paging.py",
         "prompts.py",

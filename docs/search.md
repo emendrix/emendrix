@@ -407,16 +407,16 @@ kept as the day, the method name (`initialize`, `ping`, `tools.list`, `resources
 came from, the arguments a tool was given, the words searched for, the acts or provisions asked
 about, user agents, session identifiers, request ids, and any time finer than a day.
 
-The server holds the counts in memory and, at most once a minute, posts them to the search
-process at `POST /internal/v1/usage`, a body of `{"rows": [...]}` of at most 500 rows, each with
-`day`, `surface` (`mcp`), `kind` (`tool`, `client` or `request`), `name`, `outcome` and a `count`
-from 1 to 100,000; a `request` row whose outcome is not `limited` is refused. The process adds
+The server holds the counts in memory and posts them to the search process every minute by a
+timer and once at a clean shutdown, at `POST /internal/v1/usage`, a body of `{"rows": [...]}`
+of at most 500 rows, each with `day`, `surface` (`mcp`), `kind` (`tool`, `client` or
+`request`), `name`, `outcome` and a `count` from 1 to 100,000; a `request` row whose outcome is not `limited` is refused. The process adds
 each count to `search.usage` with an upsert and answers `204`; a body that is not such a batch
 is a `422` with one sentence and the disclaimer, and a name is validated as sent, never
 normalised again, so a client that sends a bad one is refused rather than merged.
-Counts held in memory when the server restarts are lost, at most one minute's worth. **The route
-is internal.** nginx does not route it, and a request carrying the configured client-address
-header (`CLIENT_IP_HEADER`, which only the public proxy sets) is refused with `403`; it is not
+A crash loses the counts held in memory, at most the last minute's; a clean shutdown posts them
+first. **The route is internal.** nginx does not route it, and a request carrying the
+configured client-address header (`CLIENT_IP_HEADER`, which only the public proxy sets) is refused with `403`; it is not
 counted against the search window, because its one caller is the MCP server. The reader role
 `emendrix_search_reader` may insert and update `search.usage`, and may not delete from it.
 

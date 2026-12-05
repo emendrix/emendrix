@@ -55,5 +55,5 @@ one tool says it was called often, not that its answers were useful.</p>
 </section>
 
 <p>These are counts of requests, not of people. A client that sends no name is counted as
-<code>other</code>. Counts held in memory when the server restarts are lost, at most one minute's
-worth.</p>
+<code>other</code>. A crash of the MCP server loses the counts it held in memory, at most one
+minute's worth; a clean shutdown posts them first.</p>
