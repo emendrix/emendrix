@@ -5,6 +5,7 @@
     "name": "Emendrix"
   },
   "homepage": "https://emendrix.eu/",
+  "privacyPolicyUrl": "https://emendrix.eu/privacy/",
   "repository": "https://github.com/emendrix/emendrix",
   "license": "MIT",
   "keywords": ["eu-law", "regulation", "changelog", "mcp"]

@@ -1,5 +1,6 @@
 {
   "name": "emendrix",
+  "description": "The Emendrix plugin: what changed in watched EU acts, provision by provision.",
   "owner": {
     "name": "Emendrix"
   },
