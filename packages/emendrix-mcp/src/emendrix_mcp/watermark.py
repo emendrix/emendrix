@@ -74,13 +74,16 @@ def decode_watermark(text: str) -> Watermark | str:
 
 
 def position(
-    since: date | None, watermark: str | None, by_updated_on: bool
+    since: date | None, watermark: str | None, basis: str | None
 ) -> Watermark | str | None:
-    """The watermark to compare with, null for a date, or the sentence refusing what was given."""
+    """The watermark to compare with, null for a date, or the sentence refusing what was given.
+
+    A watermark is read with `basis` omitted (null) or `updated_on`, and refused with any other.
+    """
     if (since is None) == (watermark is None):
         return "give exactly one of `since` (a date) and `since_watermark`; nothing was read"
     if watermark is None:
         return None
-    if not by_updated_on:
+    if basis not in (None, "updated_on"):
         return "a watermark is a position in `updated_on` dates; give `since` for another basis"
     return decode_watermark(watermark)

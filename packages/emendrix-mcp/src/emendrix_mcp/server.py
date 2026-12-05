@@ -15,7 +15,6 @@ description says only its own tool's purpose: what every answer's fields mean is
 
 from __future__ import annotations
 
-from datetime import date
 from pathlib import Path
 from typing import Annotated, Final
 
@@ -23,7 +22,9 @@ from mcp.server import MCPServer
 from pydantic import Field
 
 from emendrix_mcp import DISCLAIMER, __version__
-from emendrix_mcp.prompts import register_prompts
+from emendrix_mcp.basis import BasisArg, SinceArg, SinceWatermarkArg
+from emendrix_mcp.digest_tool import register_changes_to
+from emendrix_mcp.prompts import PromptServer, register_prompts
 from emendrix_mcp.resolving import ACT_HELP, LOCATION_HELP
 from emendrix_mcp.resources import register_resources
 from emendrix_mcp.search_client import SearchClient
@@ -39,7 +40,6 @@ from emendrix_mcp.tools import (
 from emendrix_mcp.tools_acts import ActsResult, list_acts
 from emendrix_mcp.tools_amending import register_amending_act
 from emendrix_mcp.tools_dates import register_text_dates
-from emendrix_mcp.tools_digest import register_changes_to
 from emendrix_mcp.tools_event import (
     EVENT_LIMIT,
     DisputesResult,
@@ -49,7 +49,7 @@ from emendrix_mcp.tools_event import (
 )
 from emendrix_mcp.tools_history import HistoryResult, provision_history
 from emendrix_mcp.tools_read import (
-    Basis,
+    CHANGES_SINCE,
     ChangesResult,
     ProvisionsResult,
     changes_since,
@@ -148,7 +148,7 @@ def build_server(
     `search` asks the search service; without it the three search tools answer `unavailable`.
     `twins` is the changelogs repository whose `twins/` maps `provision_twins` reads.
     """
-    server = MCPServer(NAME, instructions=INSTRUCTIONS, version=__version__)
+    server = PromptServer(NAME, instructions=INSTRUCTIONS, version=__version__)
 
     @tool(
         server,
@@ -190,31 +190,17 @@ def build_server(
     ) -> ProvisionsResult:
         return find_provisions(record, act, query)
 
-    @tool(
-        server,
-        "changes_since",
-        "List recorded changes whose `basis` date is on or after `since`, newest first, "
-        "with each row's event and provision pages: `updated_on` (the event or its latest "
-        "repair), `detected_on` (when the run saw the event) or `in_force` (the change's "
-        "in-force date; rows without one are left out). Paged by `cursor`. An empty list "
-        "means no recorded change in the window has that date, and `sentence` says so with how "
-        "far the poller had read and what is waiting. Give `since_watermark` instead of `since` "
-        "to see only events newer than the `watermark` an earlier answer returned.",
-    )
+    @tool(server, "changes_since", CHANGES_SINCE)
     def changes_since_tool(
-        since: Annotated[
-            date | None, Field(description="The earliest date, YYYY-MM-DD; or `since_watermark`.")
-        ] = None,
+        since: SinceArg = None,
         acts: Annotated[
             list[str] | None, Field(description=f"Acts; all when omitted. {ACT_HELP}")
         ] = None,
-        basis: Annotated[Basis, Field(description="Which stored date to compare.")] = "updated_on",
+        basis: BasisArg = None,
         include_disputed: Annotated[bool, Field(description="Keep disputed rows.")] = True,
         limit: Annotated[int, Field(description="At most this many rows, 1 to 500.")] = 50,
         cursor: Cursor = None,
-        since_watermark: Annotated[
-            str | None, Field(description="A `watermark` an earlier answer returned, unchanged.")
-        ] = None,
+        since_watermark: SinceWatermarkArg = None,
     ) -> ChangesResult:
         chosen = None if acts is None else tuple(acts)
         return changes_since(

@@ -34,7 +34,9 @@ the same procedures as the first three jobs below; a client without prompts foll
 
 **2. Check a list of provisions since a date, and again later.**
 1. `changes_to` once, with `items` as a list of strings, one per provision or act, and `since`.
-   While the answer has a `next_cursor`, call again with it as `cursor`.
+   While the answer has a `next_cursor`, call again with it as `cursor`. `since` is compared
+   with the consolidation date in each version id (`basis` says which date was compared); ask
+   for `basis` `updated_on` when the user means what the record stored since a date.
 2. Report every item's `status` and `sentence` in the order given.
 3. Keep the `watermark`. Next time pass it back unchanged as `since_watermark`, to `changes_to`
    or to `changes_since`, to see only what is newer.

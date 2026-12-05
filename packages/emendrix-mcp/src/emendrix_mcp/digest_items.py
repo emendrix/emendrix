@@ -27,6 +27,7 @@ from typing import Final, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from emendrix_mcp.basis import Basis, admitted
 from emendrix_mcp.history_checks import candidates, guard
 from emendrix_mcp.resolving import (
     FORMS,
@@ -36,9 +37,8 @@ from emendrix_mcp.resolving import (
     resolve_act,
     resolve_location,
 )
-from emendrix_mcp.rows import ChangeRow, EventRef, Links, event_refs, rows_of
+from emendrix_mcp.rows import ChangeRow, EventRef, Links, event_refs
 from emendrix_mcp.search_client import SearchClient
-from emendrix_mcp.tools_read import Basis
 from emendrix_mcp.watermark import Watermark
 from emendrix_record.models import ActIndex
 from emendrix_record.reads import Unavailable
@@ -187,26 +187,6 @@ class ActsRead:
     unavailable: tuple[str, ...]
 
 
-def _admitted(
-    index: ActIndex, links: Links, since: date | None, mark: Watermark | None, basis: Basis
-) -> tuple[ChangeRow, ...]:
-    events = {event.to_version: event for event in index.events}
-    position = {version: n for n, version in enumerate(events)}
-    kept: list[tuple[tuple[int, int], ChangeRow]] = []
-    for row in rows_of(index, links):
-        event = events[row.row.version]
-        when: date | None = event.updated_on
-        if mark is not None and not mark.admits(event.updated_on, row.event):
-            continue
-        if mark is None and basis != "updated_on":
-            when = row.row.in_force if basis == "in_force" else event.detected_on
-        if when is None or (since is not None and when < since):
-            continue
-        kept.append(((-when.toordinal(), position[row.row.version]), row))
-    kept.sort(key=lambda pair: pair[0])
-    return tuple(row for _, row in kept)
-
-
 def read_acts(
     record: Record,
     names: Sequence[str],
@@ -234,9 +214,9 @@ def read_acts(
         given = event_refs(index, links)
         refs.update(given)
         seen.extend((ref.updated_on, event) for event, ref in given.items())
-        rows = _admitted(index, links, since, mark, basis)
-        kept = tuple(row for row in rows if include_disputed or not row.row.disputed)
-        acts[name] = ActRows(index, links, kept)
+        kept = admitted(index, links, since, mark, basis, include_disputed)
+        kept.sort(key=lambda each: (-each[0].toordinal(), each[1]))
+        acts[name] = ActRows(index, links, tuple(row for _, _, row in kept))
     return ActsRead(acts, refs, tuple(seen), tuple(unavailable))
 
 

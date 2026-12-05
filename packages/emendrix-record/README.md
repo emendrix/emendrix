@@ -47,8 +47,8 @@ value, `Unavailable`, with a sentence a caller can repeat, never an exception.
 It depends on `pydantic` only and never on `emendrix`, so nothing that reads through it can
 reach the pipeline's model stage. It calls no model, opens no connection, reads no clock and no
 environment, and writes no file. It decides nothing: every field is read off a published file,
-and the helpers in `links.py`, `locations.py` and `identifiers.py` are mechanical rules written
-down in their docstrings. A substance file says where a number appears in the record and nothing
+and the helpers in `links.py`, `locations.py`, `identifiers.py` and `versions.py` are mechanical
+rules written down in their docstrings. A substance file says where a number appears in the record and nothing
 about what the law makes of a substance: a number no file names is printed by no entry the record
 holds, and many entries name a group of substances and print no number.
 
@@ -68,6 +68,7 @@ holds, and many entries name a group of substances and print no number.
 | `emendrix_record/locations.py` | `within`, `parse_location` and `human` over canonical locations |
 | `emendrix_record/twins.py` | `twin_maps` and `twin_of` over the published twin maps |
 | `emendrix_record/texts.py` | `TextShelf`, the text store's reader, and `slug`, its path-segment rule |
+| `emendrix_record/versions.py` | `version_date`: the consolidation date a version id carries in its trailing `-YYYYMMDD`, never an application date |
 | `emendrix_record/identifiers.py` | `parse_identifier`: a typed CAS, EC or CLP Index number, with or without hyphens, by its check digit |
 
 Three tests in the `emendrix` suite import both distributions:

@@ -220,11 +220,85 @@ def test_the_word_scan_sees_a_banned_word() -> None:
 
 
 @pytest.mark.parametrize(
-    ("name", "arguments"),
-    [("impact_memo", {}), ("what_changed", {})],
-    ids=["unknown", "missing-argument"],
+    ("name", "arguments", "message", "data"),
+    [
+        (
+            "impact_memo",
+            {},
+            "Unknown prompt 'impact_memo'; the prompts are what_changed, dependency_check, "
+            "omnibus_overview.",
+            {"prompts": list(PROMPTS)},
+        ),
+        (
+            "what_changed",
+            {},
+            "Prompt 'what_changed' is missing the required argument citation; its arguments "
+            "are citation (required), since.",
+            {
+                "missing": ["citation"],
+                "arguments": [
+                    {"name": "citation", "required": True},
+                    {"name": "since", "required": False},
+                ],
+            },
+        ),
+        (
+            "dependency_check",
+            {"items": "AI Act"},
+            "Prompt 'dependency_check' is missing the required argument since; its arguments "
+            "are items (required), since (required).",
+            {
+                "missing": ["since"],
+                "arguments": [
+                    {"name": "items", "required": True},
+                    {"name": "since", "required": True},
+                ],
+            },
+        ),
+    ],
+    ids=["unknown", "missing-argument", "one-of-two-missing"],
 )
-def test_an_unknown_prompt_or_a_missing_argument_is_the_sdks_error(
+def test_an_unknown_prompt_or_a_missing_argument_is_invalid_params_said_in_words(
+    name: str, arguments: dict[str, str], message: str, data: object
+) -> None:
+    async def use(client: mcp.Client) -> MCPError | None:
+        try:
+            await client.get_prompt(name, arguments)
+        except MCPError as error:
+            return error
+        return None
+
+    error = _with_client(use)
+    assert isinstance(error, MCPError)
+    assert (error.code, error.message, error.data) == (-32602, message, data)
+
+
+def test_a_value_the_prompt_cannot_take_is_invalid_params_naming_the_prompt() -> None:
+    server = build_server(Record(FIXTURES / "changelogs", FIXTURES / "catalogue.json"))
+
+    async def main() -> MCPError | None:
+        try:
+            await server.get_prompt("what_changed", {"citation": ["MDR Article 10"]})
+        except MCPError as error:
+            return error
+        return None
+
+    error = anyio.run(main)
+    assert isinstance(error, MCPError) and error.code == -32602
+    assert error.message.startswith("Prompt 'what_changed' could not be rendered")
+
+
+@pytest.mark.parametrize(
+    ("name", "arguments"),
+    [
+        ("what_changed", {"citation": "MDR Article 10", "since": "last week"}),
+        ("what_changed", {"citation": "MDR Article 10", "since": "2026-02-30"}),
+        ("dependency_check", {"items": "MDR Article 10", "since": "20260101"}),
+        ("dependency_check", {"items": "MDR Article 10", "since": ""}),
+    ],
+    ids=["words", "no-such-day", "basic-format", "required-empty"],
+)
+def test_a_since_that_is_not_a_date_is_invalid_params_naming_the_argument(
     name: str, arguments: dict[str, str]
 ) -> None:
     async def use(client: mcp.Client) -> MCPError | None:
@@ -234,4 +308,28 @@ def test_an_unknown_prompt_or_a_missing_argument_is_the_sdks_error(
             return error
         return None
 
-    assert isinstance(_with_client(use), MCPError)
+    error = _with_client(use)
+    assert isinstance(error, MCPError) and error.code == -32602
+    said = (
+        f"Prompt {name!r} takes `since` as a date, YYYY-MM-DD; {arguments['since']!r} is not one."
+    )
+    assert error.message == said
+    assert isinstance(error.data, dict) and error.data["invalid"] == ["since"]
+
+
+def test_a_date_or_an_omitted_optional_since_renders() -> None:
+    async def use(client: mcp.Client) -> list[str]:
+        asked = [
+            ("what_changed", {"citation": "MDR Article 10", "since": "2026-01-01"}),
+            ("what_changed", {"citation": "MDR Article 10", "since": ""}),
+            ("what_changed", {"citation": "MDR Article 10"}),
+            ("dependency_check", {"items": "MDR Article 10", "since": "2026-01-01"}),
+        ]
+        got = [await client.get_prompt(name, arguments) for name, arguments in asked]
+        contents = [result.messages[0].content for result in got]
+        return [each.text for each in contents if isinstance(each, mcp.types.TextContent)]
+
+    texts = _with_client(use)
+    assert len(texts) == 4
+    assert "2026-01-01" in texts[0] and "2026-01-01" not in texts[1]
+    assert "Relay every row, newest first." in texts[2] and "since 2026-01-01" in texts[3]

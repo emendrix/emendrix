@@ -521,7 +521,7 @@ server's `instructions`, which a client reads on `initialize`:
 |---|---|
 | `list_acts` | every watched act, one short row each: label, page `url`, whether a change is recorded yet and, if not, why (`unrecorded_reason`), newest version, `updated_on` and counts; beside them `checked_through`, `waiting` and `freshness`; `detail` adds the sector, title, aliases, feed, newest in-force date, why a page address is missing and the stored index row |
 | `find_provisions` | the touched provisions of one act whose location or stored heading contains a string |
-| `changes_since` | recorded changes on or after a date, by `updated_on`, `detected_on` or `in_force`, or newer than a `since_watermark` an earlier answer returned, paged, with `checked_through`, `waiting`, `freshness` and a `watermark` for the next call |
+| `changes_since` | recorded changes on or after a date, by `version_date` (the default with a date), `updated_on`, `detected_on` or `in_force`, or newer than a `since_watermark` an earlier answer returned, paged, with `checked_through`, `waiting`, `freshness` and a `watermark` for the next call |
 | `provision_history` | every recorded change to one provision, newest first; with none, whether the provision is in the newest stored version (`state`), and the units numbered like it (`related`) |
 | `get_change` | one change in full: the verbatim texts, paged behind a visible marker, its citations, signals and dates; a sub-provision is read as its top-level unit |
 | `get_event` | one event of one act: its counts, repairs, stored corroboration and its rows, paged (20 by default, at most 500) |
@@ -571,8 +571,11 @@ its key, number or label) and calls `amending_act`, grouped by amended act, with
 row. Each script tells the model to relay stored facts with their page URLs, to repeat a row's
 `certainty_say` when it is not `agreed`, to say `no_change_recorded` as no recorded change in the
 record's window, and never to say what a change means for anyone; each ends with the disclaimer
-and "Say the provenance you relied on." An unknown prompt or a missing argument is answered with
-a JSON-RPC error.
+and "Say the provenance you relied on." An unknown prompt, a missing argument, a value a prompt
+cannot take or a `since` that is not a date as YYYY-MM-DD (an empty one is read as none by
+`what_changed` only) is answered with a JSON-RPC invalid-params error (`-32602`) whose message
+names what was wrong: the prompts there are, the arguments missing, or the argument that is not
+a date, with the prompt's arguments, which `data` also lists.
 
 **The Claude Code plugin.** The repository is also a Claude Code plugin marketplace:
 `/plugin marketplace add emendrix/emendrix`, then `/plugin install emendrix@emendrix`, adds this
@@ -587,8 +590,9 @@ changelogs repository (see [§"Twins"](#twins)) and nothing else: a twin is text
 the map's word ratio, not equivalent, and the answer says so.
 
 `changes_to` answers each item with one `status`: `changed` (a row of the item's act matches it
-and is newer than `since` or the watermark; the newest five such rows are listed and
-`rows_omitted` counts the older ones), `pending` (no such row, and the act has a consolidation
+and is newer than `since` or the watermark; the newest five such rows are listed,
+`rows_omitted` counts the older ones, and the `sentence` ends with the newest listed version and
+the date its id carries), `pending` (no such row, and the act has a consolidation
 announced and not yet readable, which may or may not touch the item), `no_change_recorded` (no
 such row and nothing waiting, with `exists` saying whether the provision is in the newest stored
 version: `yes`, `no` with `candidates`, or `unchecked`, which is what every check past the first
@@ -599,7 +603,20 @@ items, 100 by default and at most 500, and every answer carries `watermark`: pas
 unchanged as `since_watermark`, to `changes_to` or to `changes_since`, to see only what is newer.
 It is the same on every page; a value this server did not give is answered in `unavailable`, never
 as an error. Give exactly one of `since` and `since_watermark`; a watermark compares `updated_on`
-only, so a repaired event is reported again.
+only, so a repaired event is reported again, and with a watermark any `basis` but `updated_on` is
+refused.
+
+**Which date "since" compares.** `changes_since` and `changes_to` take the same `basis`. Omitted,
+a `since` date is compared with `version_date`: the consolidation date a version id ends in
+(`02024R1689-20260727` is 2026-07-27), else, for a version id without one, the row's `in_force`,
+else its event's `updated_on`, so no row drops out for want of a date. That date is when the
+consolidated text was dated, not when a provision applies. `updated_on` (when the record stored the
+event or last repaired it) is what a watermark compares, and it is the basis to ask for when the
+question is what the record learned since a date: a version of 2017 stored by a backfill in 2026
+is a change since 2026 by `updated_on` and not by `version_date`. `detected_on` is when the run saw
+the event, and `in_force` leaves out rows without an in-force date. Every answer says in `basis`
+which one it compared. Up to `0.5.0` an omitted `basis` meant `updated_on`, so an answer to the same
+call before and after `0.6.0` is not comparable.
 
 `resolve_citation` gives each text one `status`: `exact` (an act and the whole provision were
 read), `prefix` (an act and a provision were read, with trailing groups left in `unread` and the

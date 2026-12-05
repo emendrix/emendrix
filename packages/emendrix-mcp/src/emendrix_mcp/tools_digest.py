@@ -14,12 +14,12 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from datetime import date
-from typing import Annotated, Final, Literal
+from typing import Final, Literal
 
-from mcp.server import MCPServer
 from pydantic import BaseModel, ConfigDict, Field
 
 from emendrix_mcp import DISCLAIMER
+from emendrix_mcp.basis import BASIS_ANSWERED, Basis, effective_basis, window_words
 from emendrix_mcp.digest_items import (
     ActRows,
     Exists,
@@ -35,13 +35,12 @@ from emendrix_mcp.paging import Events, NextCursor, events_of, page_rows
 from emendrix_mcp.resolving import Resolved
 from emendrix_mcp.rows import ChangeRow, EventRef
 from emendrix_mcp.search_client import SearchClient
-from emendrix_mcp.tools import tool
-from emendrix_mcp.tools_read import Basis
 from emendrix_mcp.watermark import encode_watermark, position
 from emendrix_record.matching import location_rule
 from emendrix_record.record import Record
+from emendrix_record.versions import version_date
 
-__all__ = ["DigestResult", "ItemAnswer", "ItemStatus", "changes_to", "register_changes_to"]
+__all__ = ["DigestResult", "ItemAnswer", "ItemStatus", "changes_to"]
 
 _FROZEN = ConfigDict(frozen=True)
 
@@ -83,7 +82,7 @@ class DigestResult(BaseModel):
     disclaimer: str = Field(default=DISCLAIMER, description="Not legal advice.")
     unavailable: tuple[str, ...] = Field(description="What could not be read, in words.")
     since: date | None = Field(description="The earliest date compared; null for a watermark.")
-    basis: Basis = Field(description="Which stored date was compared.")
+    basis: Basis = Field(description=BASIS_ANSWERED)
     checked_through: date | None = Field(
         description="How far the poller had read the EU's notices, not the time of this answer."
     )
@@ -125,6 +124,16 @@ def _none(read: ItemRead, window: str) -> str:
     return f"No recorded change to {_target(read)} is in the window ({window})"
 
 
+def _newest(rows: Sequence[ChangeRow]) -> str:
+    """The listed version with the latest consolidation date, or the first listed when none
+    carries one, since rows are ordered by the basis compared, which may not be that date."""
+    dated = [(day, row) for row in rows if (day := version_date(row.row.version)) is not None]
+    if not dated:
+        return f"Newest listed: version {rows[0].row.version}."
+    day, row = max(dated, key=lambda pair: pair[0])
+    return f"Newest listed: version {row.row.version} ({day})."
+
+
 def _changed(read: ItemRead, act: ActRows, window: str) -> ItemAnswer | None:
     rows, rule = act.rows, "act"
     if read.location is not None:
@@ -141,6 +150,7 @@ def _changed(read: ItemRead, act: ActRows, window: str) -> ItemAnswer | None:
     if len(rows) > ROWS_PER_ITEM:
         sentence += f" The newest {ROWS_PER_ITEM} are listed; `provision_history` gives each."
     shown, omitted = rows[:ROWS_PER_ITEM], len(rows) - min(len(rows), ROWS_PER_ITEM)
+    sentence += f" {_newest(shown)}"
     update = {"rule": rule, "rows": shown, "rows_omitted": omitted}
     return _blank(read, "changed", sentence).model_copy(update=update)
 
@@ -202,13 +212,16 @@ async def changes_to(
     items: Sequence[Item],
     since: date | None = None,
     since_watermark: str | None = None,
-    basis: Basis = "updated_on",
+    basis: Basis | None = None,
     include_disputed: bool = True,
     limit: int = 100,
     cursor: str | None = None,
 ) -> DigestResult:
-    """Each item answered by its recorded changes since a date or a watermark, a page at a time."""
-    mark = position(since, since_watermark, basis == "updated_on")
+    """Each item answered by its recorded changes since a date or a watermark, a page at a time.
+
+    With no `basis`, a date compares `version_date` and a watermark `updated_on`."""
+    mark = position(since, since_watermark, basis)
+    compared = effective_basis(basis, since)
     if len(items) > ITEMS_MAX:
         mark = f"{len(items)} items were given and at most {ITEMS_MAX} are read in one call"
     reads = [] if isinstance(mark, str) else [read_item(record, item) for item in items]
@@ -228,7 +241,7 @@ async def changes_to(
         return DigestResult(
             unavailable=(*unavailable, *unnamed),
             since=since,
-            basis=basis,
+            basis=compared,
             checked_through=fresh.checked_through,
             waiting=fresh.waiting,
             freshness=fresh.sentence,
@@ -242,52 +255,15 @@ async def changes_to(
 
     if isinstance(mark, str):
         return result((mark,))
-    read = read_acts(record, names, since, mark, basis, include_disputed)
+    read = read_acts(record, names, since, mark, compared, include_disputed)
     paged = page_rows(reads, limit, cursor, ITEMS_MAX)
     if isinstance(paged, str):
         return result((*read.unavailable, paged))
-    window = "newer than the watermark" if since is None else f"`{basis}` on or after {since}"
+    said = window_words(compared, since, "newer than the watermark")
     answers = [
-        _answer(item, read.acts.get(item.act.name) if item.act else None, fresh, window)
+        _answer(item, read.acts.get(item.act.name) if item.act else None, fresh, said)
         for item in paged.rows
     ]
     answers = await _checked(search, answers, paged.rows, read.acts)
     watermark = encode_watermark(read.seen)
     return result(read.unavailable, answers, read.refs, watermark, paged.next_cursor, paged.omitted)
-
-
-PURPOSE: Final = (
-    "Check up to 500 provisions or acts at once, given as `{act, location}` or as written "
-    "(`MDR Article 10(9)`), for recorded changes since a date or since a `watermark` an earlier "
-    "answer returned. Each item is answered `changed` (with its rows), `pending`, "
-    "`no_change_recorded` (with whether the provision exists), `not_watched` or `unread`, in "
-    "the order given, paged by `cursor`. Store the returned `watermark` and pass it back as "
-    "`since_watermark` to see only what is newer."
-)
-
-
-def register_changes_to(server: MCPServer, record: Record, search: SearchClient | None) -> None:
-    """Register `changes_to` on `server`."""
-
-    @tool(server, "changes_to", PURPOSE)
-    async def changes_to_tool(
-        items: Annotated[
-            list[Item],
-            Field(description="Up to 500 items: citations as written, or `{act, location}`."),
-        ],
-        since: Annotated[
-            date | None, Field(description="The earliest date, YYYY-MM-DD; or `since_watermark`.")
-        ] = None,
-        since_watermark: Annotated[
-            str | None, Field(description="A `watermark` an earlier answer returned, unchanged.")
-        ] = None,
-        basis: Annotated[Basis, Field(description="Which stored date to compare.")] = "updated_on",
-        include_disputed: Annotated[bool, Field(description="Keep disputed rows.")] = True,
-        limit: Annotated[int, Field(description="At most this many items, 1 to 500.")] = 100,
-        cursor: Annotated[
-            str | None, Field(description="The opaque `next_cursor` of the previous page.")
-        ] = None,
-    ) -> DigestResult:
-        return await changes_to(
-            record, search, items, since, since_watermark, basis, include_disputed, limit, cursor
-        )

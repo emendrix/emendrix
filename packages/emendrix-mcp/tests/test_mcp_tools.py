@@ -129,6 +129,7 @@ def test_changes_since_compares_the_basis_it_is_told(record: Record) -> None:
     detected = changes_since(record, date(2026, 8, 9), basis="detected_on")
     assert {(row.key, _event(detected, row).to_version) for row in detected.rows} == {(HOUSE, "v3")}
     assert changes_since(record, EARLY, basis="in_force").rows == ()
+    assert changes_since(record, EARLY).basis == "version_date"
 
 
 def test_changes_since_in_force_reads_the_row_date(tmp_path: Path) -> None:

@@ -80,6 +80,7 @@ def test_the_scan_sees_the_modules() -> None:
         "substances.py",
         "texts.py",
         "twins.py",
+        "versions.py",
     }
     assert expected <= {path for path, _ in modules()}
 

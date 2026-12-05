@@ -116,7 +116,7 @@ def test_an_empty_changes_since_says_how_far_the_poller_had_read(record: Record)
     result = changes_since(record, date(2027, 1, 1))
     assert result.rows == () and result.checked_through == THROUGH
     assert result.sentence.startswith(
-        "No recorded change to the acts asked about has `updated_on` on or after 2027-01-01."
+        "No recorded change to the acts asked about has `version_date` on or after 2027-01-01."
     )
     assert result.sentence.endswith(result.freshness)
     assert "through 2026-08-12" in result.sentence

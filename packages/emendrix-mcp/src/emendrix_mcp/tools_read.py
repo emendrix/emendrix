@@ -11,24 +11,25 @@ result states every event its rows name once, in `events`. An act is read by any
 from __future__ import annotations
 
 from datetime import date
-from typing import Final, Literal
+from typing import Final
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from emendrix_mcp import DISCLAIMER
+from emendrix_mcp.basis import BASIS_ANSWERED, Basis, admitted, effective_basis, window_words
 from emendrix_mcp.freshness import WaitingView, freshness
 from emendrix_mcp.naming import Amending, amending_of
 from emendrix_mcp.paging import Events, NextCursor, Page, events_of, page_rows
 from emendrix_mcp.resolving import Resolved, notes, resolve_act
-from emendrix_mcp.rows import ChangeRow, EventRef, Links, event_refs, rows_of
-from emendrix_mcp.watermark import Watermark, encode_watermark, position
-from emendrix_record.models import ActIndex, EventRow
+from emendrix_mcp.rows import ChangeRow, EventRef, Links, event_refs
+from emendrix_mcp.watermark import encode_watermark, position
+from emendrix_record.models import ActIndex
 from emendrix_record.ordering import location_key
 from emendrix_record.reads import Unavailable
 from emendrix_record.record import Record
 
 __all__ = [
-    "Basis",
+    "CHANGES_SINCE",
     "ChangesResult",
     "ProvisionMatch",
     "ProvisionsResult",
@@ -38,9 +39,17 @@ __all__ = [
 
 _FROZEN = ConfigDict(frozen=True)
 
-Basis = Literal["updated_on", "detected_on", "in_force"]
-
 LIMIT_MAX: Final = 500
+
+CHANGES_SINCE: Final = (
+    "List recorded changes whose `basis` date is on or after `since`, newest first, with each "
+    "row's event and provision pages. By default the date compared is `version_date`, the "
+    "consolidation date in the version id, so a version of 2017 stored in 2026 is not a change "
+    "since 2026. Paged by `cursor`. An empty list means no recorded change in the window has "
+    "that date, and `sentence` says so with how far the poller had read and what is waiting. "
+    "Give `since_watermark` instead of `since` to see only events newer than the `watermark` an "
+    "earlier answer returned."
+)
 
 
 def _fold(text: str) -> str:
@@ -137,7 +146,7 @@ class ChangesResult(BaseModel):
 
     disclaimer: str = Field(default=DISCLAIMER, description="Not legal advice.")
     unavailable: tuple[str, ...] = Field(description="What could not be read, in words.")
-    basis: Basis = Field(description="Which stored date was compared with `since`.")
+    basis: Basis = Field(description=BASIS_ANSWERED)
     since: date | None = Field(
         description="The earliest date a row's basis date may carry; null for a watermark."
     )
@@ -166,20 +175,6 @@ class ChangesResult(BaseModel):
     resolved: Resolved = ()
 
 
-def _basis(basis: Basis, event: EventRow, row: ChangeRow) -> date | None:
-    if basis == "in_force":
-        return row.row.in_force
-    return event.detected_on if basis == "detected_on" else event.updated_on
-
-
-def _after(
-    when: date, event: EventRow, row: ChangeRow, since: date | None, mark: Watermark | None
-) -> bool:
-    if mark is not None:
-        return mark.admits(event.updated_on, row.event)
-    return since is not None and when >= since
-
-
 def _sentence(window: str, total: int, empty_page: bool) -> str:
     if total == 0:
         return f"No recorded change to the acts asked about has {window}."
@@ -193,20 +188,18 @@ def changes_since(
     record: Record,
     since: date | None,
     acts: tuple[str, ...] | None = None,
-    basis: Basis = "updated_on",
+    basis: Basis | None = None,
     include_disputed: bool = True,
     limit: int = 50,
     cursor: str | None = None,
     since_watermark: str | None = None,
 ) -> ChangesResult:
     """Every row whose `basis` date is on or after `since`, or whose event is newer than
-    `since_watermark`, newest first, a page at a time. Exactly one of the two is read."""
-    mark = position(since, since_watermark, basis == "updated_on")
-    window = (
-        f"`{basis}` on or after {since}"
-        if since is not None
-        else "an event newer than the watermark"
-    )
+    `since_watermark`, newest first, a page at a time. Exactly one of the two is read; with
+    no `basis`, a date compares `version_date` and a watermark `updated_on`."""
+    mark = position(since, since_watermark, basis)
+    compared = effective_basis(basis, since)
+    said = window_words(compared, since, "an event newer than the watermark")
     unavailable: list[str] = []
     reads = [resolve_act(record, act) for act in acts or ()]
     resolved = notes(*reads)
@@ -226,7 +219,7 @@ def changes_since(
         amending, unnamed = amending_of(record, rows)
         return ChangesResult(
             unavailable=(*unavailable, *unnamed),
-            basis=basis,
+            basis=compared,
             since=since,
             checked_through=fresh.checked_through,
             waiting=fresh.waiting,
@@ -260,22 +253,14 @@ def changes_since(
             unavailable.append(index.reason)
             continue
         links = Links(record, index.corpus, index.key)
-        positions = {event.to_version: n for n, event in enumerate(index.events)}
-        events = {event.to_version: event for event in index.events}
         refs.update(event_refs(index, links))
-        for row in rows_of(index, links):
-            version = row.row.version
-            when = _basis(basis, events[version], row)
-            if when is None or not _after(when, events[version], row, since, mark):
-                continue
-            if row.row.disputed and not include_disputed:
-                continue
-            picked.append(((-when.toordinal(), index.corpus, index.key, positions[version]), row))
+        for when, pos, row in admitted(index, links, since, mark, compared, include_disputed):
+            picked.append(((-when.toordinal(), index.corpus, index.key, pos), row))
     picked.sort(key=lambda pair: pair[0])
     paged = page_rows([row for _, row in picked], limit, cursor, LIMIT_MAX)
     if isinstance(paged, str):
         return answer((*unavailable, paged), paged)
-    sentence = _sentence(window, len(picked), not paged.rows)
+    sentence = _sentence(said, len(picked), not paged.rows)
     if not picked:
         sentence = f"{sentence} {fresh.sentence}"
     held = [] if mark is None else [(mark.day, key) for key in mark.keys]

@@ -149,7 +149,8 @@ def test_an_act_the_catalogue_watches_without_a_record_has_no_change(record: Rec
 
 def test_the_basis_is_compared_as_changes_since_compares_it(record: Record) -> None:
     item: list[Item] = ["garden rules Article 2"]
-    assert _call(record, item, since=date(2026, 8, 6)).items[0].status == "changed"
+    default = _call(record, item, since=date(2026, 8, 6))
+    assert default.basis == "version_date" and default.items[0].status == "changed"
     late = _call(record, item, since=date(2026, 8, 7), basis="detected_on").items[0]
     assert late.status == "no_change_recorded" and "`detected_on`" in late.sentence
     assert _call(record, item, since=EARLY, basis="in_force").items[0].rows == ()

@@ -33,10 +33,15 @@ similar by a word ratio, not equivalent.
 Four tools answer a whole question in one call, each a string rule, a set intersection or a
 grouping over stored fields. `changes_to` checks up to 500 provisions or acts at once and answers
 each with one status (`changed`, `pending`, `no_change_recorded`, `not_watched` or `unread`),
-listing an item's five newest matching rows and counting the rest in `rows_omitted`; it returns a
-`watermark`, which `changes_since` also returns and takes back as `since_watermark`: pass it back
-unchanged to see only what is newer. `resolve_citation` reads up to 50 citations as written into
-act keys and locations by a fixed grammar, says what it left unread and never guesses a point.
+listing an item's five newest matching rows and counting the rest in `rows_omitted`, and naming
+the newest listed version in its sentence; it returns a `watermark`, which `changes_since` also
+returns and takes back as `since_watermark`: pass it back unchanged to see only what is newer.
+Both compare a `since` date, unless `basis` says otherwise, with `version_date`: the consolidation
+date a version id ends in, else the row's `in_force`, else its event's `updated_on`. A watermark
+always compares `updated_on`, when the record stored the event. `basis.py` holds that rule, and
+the row selection it drives, once for both. `resolve_citation` reads up to 50 citations as
+written into act keys and locations by a fixed grammar, says what it left unread and never
+guesses a point.
 `amending_act` groups the stored attributions of one amending act by the watched act it amended.
 `text_dates` lists the dates the amended texts name, as stored, and never pairs one with another.
 
@@ -102,7 +107,10 @@ renaming a tool.
 tools to call in order, telling the client's model to relay stored facts with their page URLs,
 to repeat `certainty_say`, never to read `no_change_recorded` as unchanged in law and never to
 say what a change means for anyone, and ending with the disclaimer. They are static text; the
-server calls no model for them, and `usage.py` does not count them as tool calls.
+server calls no model for them, and `usage.py` does not count them as tool calls. An unknown
+prompt, a missing argument, a value a prompt cannot take or a `since` that is not a date as
+YYYY-MM-DD is a JSON-RPC `-32602` whose message names the prompts or the arguments, on every
+transport, rather than the SDK's internal error.
 `tests/test_mcp_prompts.py` holds every script to name only registered tools and none of the
 words that would make a stored date a claim about what is owed.
 
@@ -210,6 +218,7 @@ runs it behind the site's nginx, with both volumes read-only.
 | `emendrix_mcp/compact.py` | every answer's compact JSON text beside the same object as structured content |
 | `emendrix_mcp/history_checks.py` | a provision with no row checked for existence and neighbours, through the search service |
 | `emendrix_mcp/watermark.py` | the opaque `watermark` and the position it encodes |
+| `emendrix_mcp/basis.py` | which stored date a "since" question compares, its default, the test a row passes and the rows of one act it admits, for `changes_since` and `changes_to` |
 | `emendrix_mcp/tools_read.py` | `find_provisions`, `changes_since` |
 | `emendrix_mcp/tools_event.py` | `get_event`, `list_disputed` |
 | `emendrix_mcp/tools_history.py` | `provision_history`, with its four states and `related`, and `provision_text` |
@@ -217,13 +226,14 @@ runs it behind the site's nginx, with both volumes read-only.
 | `emendrix_mcp/tools_substance.py` | `find_substance`, where a CAS or EC number appears and every change to those entries |
 | `emendrix_mcp/tools_search.py` | `search_provisions`, `search_changes`, `provision_twins`, and `register_search`, which registers those three and `provision_text` |
 | `emendrix_mcp/tools_digest.py`, `emendrix_mcp/digest_items.py` | `changes_to`, its items read as acts and provisions, and their statuses |
+| `emendrix_mcp/digest_tool.py` | `changes_to` as a client sees it: its description, parameters and registration |
 | `emendrix_mcp/tools_resolve.py` | `resolve_citation` |
 | `emendrix_mcp/tools_amending.py` | `amending_act` |
 | `emendrix_mcp/tools_dates.py` | `text_dates` |
 | `emendrix_mcp/search_client.py` | `SearchClient`, the one outbound connection, to the search service |
 | `emendrix_mcp/search_models.py` | the search service's answers, mirrored field for field |
 | `emendrix_mcp/resources.py` | the four resources |
-| `emendrix_mcp/prompts.py` | the three prompts and `register_prompts`, which registers them |
+| `emendrix_mcp/prompts.py` | the three prompts, `register_prompts`, which registers them, and `PromptServer`, which answers a prompt it cannot render with an invalid-params error naming what was wrong |
 | `emendrix_mcp/server.py` | `build_server(record, search=..., twins=...)`: the sixteen tools, four resources and three prompts, no transport |
 | `emendrix_mcp/settings.py` | `Settings`, and the fixed path `/mcp` |
 | `emendrix_mcp/app.py` | `create_app` and `serve`: the HTTP app, its Host and Origin check, `/healthz`, the budget and the counting wired in front of the SDK |

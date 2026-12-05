@@ -5,20 +5,31 @@ numbered script naming the tools to call and how to relay what they return; the 
 under its user's own account, does the calling and the phrasing. Every script tells it to relay
 stored facts and never to say what a change means for anyone, and ends with `DISCLAIMER` and the
 provenance line `INSTRUCTIONS` also ends its first paragraph with.
+
+`PromptServer` answers a prompt it cannot render with a JSON-RPC invalid-params error that
+names what was wrong, because the SDK raises a bare `ValueError` there, which the HTTP transport
+reports as an internal error. A `since` that is not a date as YYYY-MM-DD is refused the same way,
+since a script would otherwise hand the client's model a window it cannot compare.
 """
 
 from __future__ import annotations
 
-from typing import Annotated, Final
+import re
+from datetime import date
+from typing import Annotated, Any, Final
 
 from mcp.server import MCPServer
-from pydantic import Field
+from mcp.server.mcpserver import Context
+from mcp.shared.exceptions import MCPError
+from mcp.types import INVALID_PARAMS, GetPromptResult, InputRequiredResult
+from pydantic import Field, ValidationError
 
 from emendrix_mcp import DISCLAIMER
 
 __all__ = [
     "PROMPTS",
     "PROVENANCE",
+    "PromptServer",
     "dependency_check",
     "omnibus_overview",
     "register_prompts",
@@ -28,6 +39,8 @@ __all__ = [
 PROMPTS: Final = ("what_changed", "dependency_check", "omnibus_overview")
 
 PROVENANCE: Final = "Say the provenance you relied on."
+
+_ISO_DATE: Final = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 
 RULES: Final = (
     "Relay what the tools return as stored, with the page URL of each fact; add nothing from "
@@ -45,7 +58,10 @@ ITEMS_LIMIT: Final = 500
 
 Since = Annotated[
     str | None,
-    Field(description="Only changes recorded on or after this date, YYYY-MM-DD; all if empty."),
+    Field(
+        description="Only changes to versions dated on or after this date, YYYY-MM-DD; all if "
+        "empty."
+    ),
 ]
 
 
@@ -59,8 +75,9 @@ def _script(steps: list[str]) -> str:
 def what_changed(citation: str, since: str | None = None) -> str:
     """The script for one provision's recorded changes."""
     window = (
-        f"Relay only the rows whose event in `events` has `updated_on` on or after {since}, "
-        "and say how many earlier rows were left out."
+        f"Relay only the rows whose `version` ends in a consolidation date (`-YYYYMMDD`) on or "
+        f"after {since}, a row whose version ends in none by its `in_force`, else its event's "
+        "`updated_on`, and say how many earlier rows were left out."
         if since
         else "Relay every row, newest first."
     )
@@ -166,3 +183,76 @@ def register_prompts(server: MCPServer) -> None:
         amending_act: Annotated[str, Field(description="Its key (`32026R1744`), number or label.")],
     ) -> str:
         return omnibus_overview(amending_act)
+
+
+def _invalid(error: BaseException) -> bool:
+    """Whether the SDK's wrapped failure began as a value the prompt's arguments refused."""
+    # Relies on the SDK raising the ValueError from the pydantic ValidationError it caught.
+    cause = error.__cause__
+    while cause is not None and not isinstance(cause, ValidationError):
+        cause = cause.__cause__
+    return cause is not None
+
+
+def _is_date(text: str) -> bool:
+    if _ISO_DATE.fullmatch(text) is None:
+        return False
+    try:
+        date.fromisoformat(text)
+    except ValueError:
+        return False
+    return True
+
+
+def _check_since(name: str, since: object, required: bool | None, data: dict[str, Any]) -> None:
+    """Refuse a `since` the prompt takes that is not a date as YYYY-MM-DD; an optional one may
+    be left empty. A prompt without `since` (`required` None) is not checked."""
+    if required is None or not isinstance(since, str) or (since == "" and not required):
+        return
+    if not _is_date(since):
+        message = f"Prompt {name!r} takes `since` as a date, YYYY-MM-DD; {since!r} is not one."
+        raise MCPError(INVALID_PARAMS, message, data={"invalid": ["since"], **data})
+
+
+def _listed(arguments: list[tuple[str, bool]]) -> str:
+    named = [f"{name} (required)" if required else name for name, required in arguments]
+    return ", ".join(named) or "none"
+
+
+class PromptServer(MCPServer[Any]):
+    """The SDK's server, with `prompts/get` refusing what it cannot render as invalid params."""
+
+    async def get_prompt(
+        self,
+        name: str,
+        arguments: dict[str, Any] | None = None,
+        context: Context[Any, Any] | None = None,
+    ) -> GetPromptResult | InputRequiredResult:
+        known = {prompt.name: prompt for prompt in await self.list_prompts()}
+        prompt = known.get(name)
+        if prompt is None:
+            message = f"Unknown prompt {name!r}; the prompts are {', '.join(known)}."
+            raise MCPError(INVALID_PARAMS, message, data={"prompts": list(known)})
+        listed = [(argument.name, bool(argument.required)) for argument in prompt.arguments or []]
+        data: dict[str, Any] = {
+            "arguments": [{"name": each, "required": required} for each, required in listed]
+        }
+        missing = [each for each, required in listed if required and each not in (arguments or {})]
+        if missing:
+            word = "argument" if len(missing) == 1 else "arguments"
+            message = (
+                f"Prompt {name!r} is missing the required {word} {', '.join(missing)}; "
+                f"its arguments are {_listed(listed)}."
+            )
+            raise MCPError(INVALID_PARAMS, message, data={"missing": missing, **data})
+        _check_since(name, (arguments or {}).get("since"), dict(listed).get("since"), data)
+        try:
+            return await super().get_prompt(name, arguments, context)
+        except ValueError as error:
+            if not _invalid(error):
+                raise
+            message = (
+                f"Prompt {name!r} could not be rendered from the arguments given; its arguments "
+                f"are {_listed(listed)}, each a string."
+            )
+            raise MCPError(INVALID_PARAMS, message, data=data) from error

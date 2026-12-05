@@ -14,9 +14,10 @@ import anyio
 import mcp
 import pytest
 
+from emendrix_mcp.basis import Basis
 from emendrix_mcp.paging import encode
 from emendrix_mcp.server import build_server
-from emendrix_mcp.tools_read import Basis, changes_since
+from emendrix_mcp.tools_read import changes_since
 from emendrix_mcp.watermark import (
     BAD_WATERMARK,
     Watermark,
@@ -108,14 +109,17 @@ def test_admits_compares_the_day_then_the_keys_on_the_boundary_day() -> None:
 
 def test_position_takes_exactly_one_of_a_date_and_a_watermark() -> None:
     text = encode_watermark(EVENTS)
-    assert position(DAY, None, True) is None
-    assert isinstance(position(None, text, True), Watermark)
-    both = position(DAY, text, True)
-    neither = position(None, None, True)
+    assert position(DAY, None, None) is None
+    assert position(DAY, None, "in_force") is None
+    assert isinstance(position(None, text, None), Watermark)
+    assert isinstance(position(None, text, "updated_on"), Watermark)
+    both = position(DAY, text, None)
+    neither = position(None, None, None)
     assert isinstance(both, str) and both == neither and "exactly one" in both
-    other_basis = position(None, text, False)
-    assert isinstance(other_basis, str) and "`updated_on`" in other_basis
-    assert position(None, "nonsense", True) == BAD_WATERMARK.format(watermark="nonsense")
+    for basis in ("in_force", "version_date", "detected_on"):
+        other_basis = position(None, text, basis)
+        assert isinstance(other_basis, str) and "`updated_on`" in other_basis
+    assert position(None, "nonsense", None) == BAD_WATERMARK.format(watermark="nonsense")
 
 
 # --- through `changes_since` ----------------------------------------------------------------
@@ -138,8 +142,15 @@ def test_changes_since_returns_a_watermark_that_answers_nothing_newer_next_time(
     assert mark.keys == {key for key, event in first.events.items() if event.updated_on == newest}
     again = changes_since(_record(), None, since_watermark=first.watermark)
     assert again.rows == () and again.unavailable == () and again.since is None
-    assert again.watermark == first.watermark
+    assert again.watermark == first.watermark and again.basis == "updated_on"
     assert again.sentence.startswith("No recorded change to the acts asked about has an event")
+
+
+def test_a_watermark_with_updated_on_named_is_read_as_with_none() -> None:
+    first = changes_since(_record(), EARLY)
+    assert first.watermark is not None
+    named = changes_since(_record(), None, basis="updated_on", since_watermark=first.watermark)
+    assert named.unavailable == () and named.watermark == first.watermark
 
 
 def test_an_older_watermark_admits_only_the_newer_events() -> None:
@@ -161,11 +172,12 @@ def test_an_older_watermark_admits_only_the_newer_events() -> None:
         (None, None, "updated_on", "exactly one"),
         (None, "nonsense", "updated_on", BAD_WATERMARK.format(watermark="nonsense")),
         (None, encode_watermark(EVENTS), "in_force", "`updated_on`"),
+        (None, encode_watermark(EVENTS), "version_date", "`updated_on`"),
     ],
-    ids=["both", "neither", "not-a-watermark", "other-basis"],
+    ids=["both", "neither", "not-a-watermark", "in-force", "version-date"],
 )
 def test_changes_since_refuses_a_position_it_cannot_read_in_words(
-    since: date | None, given: str | None, basis: Basis, said: str
+    since: date | None, given: str | None, basis: Basis | None, said: str
 ) -> None:
     result = changes_since(_record(), since, basis=basis, since_watermark=given)
     assert result.rows == () and result.watermark is None

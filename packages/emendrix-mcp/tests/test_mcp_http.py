@@ -73,6 +73,25 @@ def test_get_change_over_http_returns_the_stored_change(client: TestClient) -> N
     assert result["structuredContent"]["disclaimer"] == DISCLAIMER
 
 
+def test_a_prompt_error_is_invalid_params_on_the_wire_not_an_internal_error(
+    client: TestClient,
+) -> None:
+    unknown = _call(client, "prompts/get", {"name": "impact_memo", "arguments": {}})
+    missing = _call(client, "prompts/get", {"name": "what_changed", "arguments": {}})
+    for response, opening in (
+        (unknown, "Unknown prompt 'impact_memo'; the prompts are what_changed,"),
+        (missing, "Prompt 'what_changed' is missing the required argument citation;"),
+    ):
+        error = response.json()["error"]
+        assert error["code"] == -32602 and error["message"].startswith(opening)
+        assert "Internal server error" not in error["message"]
+    assert missing.json()["error"]["data"]["missing"] == ["citation"]
+    dated = {"citation": "MDR Article 10", "since": "next week"}
+    undated = _call(client, "prompts/get", {"name": "what_changed", "arguments": dated})
+    error = undated.json()["error"]
+    assert error["code"] == -32602 and error["data"]["invalid"] == ["since"]
+
+
 def test_two_requests_share_no_state(client: TestClient) -> None:
     first = _call(client, "tools/list")
     second = _call(client, "tools/call", {"name": "list_acts", "arguments": {}})
