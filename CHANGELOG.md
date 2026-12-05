@@ -1880,3 +1880,40 @@ Named rather than discovered later; the eval report's disagreement list is the l
   streamable-HTTP transport answered as `-32603` "Internal server error", saying nothing of what
   was wrong, and `what_changed` and `dependency_check` wrote any `since` text into their scripts
   unchecked.
+- **The MCP server is `0.7.0`, and its tool descriptions say what a tool takes and returns,
+  since 2026-12-05.** No tool description, parameter description or result-schema description
+  tells the calling model what to do any more: "Give each act's `url` when you list them",
+  "Store the returned `watermark` and pass it back", "the call to make next", "to repeat as it
+  is", "the sentence to repeat with this row" and their like became statements of what a field
+  holds, and no description ends with the pointer to the instructions it carried. The relay
+  rules are said once, in the server's instructions, which now also ask that each act's `url` be
+  given when acts are listed, that a read citation's `sentence` be repeated as it is, that a
+  search result's `text_args` be handed to `provision_text` and that a `watermark` from
+  `changes_to` or `changes_since` be passed back as `since_watermark`. A client that reads the
+  tool list and never the instructions is no longer told those rules at all.
+- **`tools/list` is 148,767 bytes where it was 175,873, since 2026-12-05.** Measured over the
+  record package's test fixtures, serialised as the wire carries it. The published input and
+  result schemas carry no pydantic `title` keywords, and the longest descriptions repeated across
+  tools (a row's stored index row, an event's, the `resolved` notes, an act's names, the search
+  marks and redline) are one clause each. Arguments and results are still validated against the
+  server's models, so no answer moved; what a model reads of a field is shorter, and a test holds
+  the list to 150,000 bytes. A property literally named `title` keeps its name.
+- **`get_event` pages 15 rows by default and returns the corroboration on its first page only,
+  since 2026-12-05.** On the largest hosted event, the Capital Requirements Regulation's, the
+  default page of 20 rows measured 30,966 characters that day, the rows 17,371 of them and the
+  corroboration 11,371, past the 30,000 the size test holds the default to, because the test's
+  event carried no `disagreements` and no units named by only one signal. The test's event now
+  carries both at the hosted size, on which the old default measured 33,166 and the new one
+  28,296. A page reached by `cursor` answers `corroboration` null, so a client paging an event
+  reads the corroboration once; it is the same on every page.
+- **The MCP server posts its usage counts every minute and at a clean shutdown, since
+  2026-12-05.** Up to `0.6.0` the counts were posted only by a request arriving a minute or more
+  after the last post, so a refused burst followed by silence stayed in memory and a restart lost
+  it. They are now posted every minute by a timer, from one task started with the server, and
+  once at a clean shutdown, before the server stops; one task makes every post, so two never
+  overlap, and a request no longer starts one. A crash still loses at most the last minute's
+  counts, which `/privacy/` and the counts page now say in place of "lost at a restart".
+- **`/about/` says what the MCP server counts, since 2026-12-05.** Its privacy paragraph names,
+  beside the counts by tool and client name, the requests the budget refused that were not tool
+  calls, counted by method name alone, which the server has counted since `0.5.0`; it said the
+  server counted "nothing else".

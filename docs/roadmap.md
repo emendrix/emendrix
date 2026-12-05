@@ -27,6 +27,10 @@ what the current release does and does not do.
    version moves on the registry once an image built from it serves the card. Since 2026-12-05
    the source is `0.6.0`, whose "since a date" compares the consolidation date a version id
    carries rather than when the record stored it, and whose prompt errors say what was wrong.
+   Later the same day it became `0.7.0`: tool descriptions state what a tool takes and returns
+   and leave how to relay an answer to the instructions, `tools/list` is 15% smaller, `get_event`
+   pages 15 rows with the corroboration on the first page only, and the usage counts are posted
+   every minute and at a clean shutdown.
 5. **Impact filtering**: "here is my situation, tell me what changed *for me*". It is a filter over
    a verified delta rather than a standalone claim about the world, which is the only order in
    which it is worth having: it goes on top of a measured foundation, never underneath one.

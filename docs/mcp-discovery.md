@@ -62,7 +62,7 @@ are marked; they are the ones that rot.
 
 | Surface | Written by | Held by |
 |---|---|---|
-| the tool and resource registrations, and `TOOLS` | `packages/emendrix-mcp/src/emendrix_mcp/server.py`, `packages/emendrix-mcp/src/emendrix_mcp/tools_search.py`, `packages/emendrix-mcp/src/emendrix_mcp/digest_tool.py`, `packages/emendrix-mcp/src/emendrix_mcp/tools_resolve.py`, `packages/emendrix-mcp/src/emendrix_mcp/tools_amending.py`, `packages/emendrix-mcp/src/emendrix_mcp/tools_dates.py`, `packages/emendrix-mcp/src/emendrix_mcp/resources.py` | `packages/emendrix-mcp/tests/test_mcp_server.py`, `packages/emendrix-mcp/tests/test_mcp_http.py`, `packages/emendrix-mcp/tests/test_mcp_search.py`, `packages/emendrix-mcp/tests/test_mcp_digest.py`, `packages/emendrix-mcp/tests/test_mcp_resolve.py`, `packages/emendrix-mcp/tests/test_mcp_amending.py`, `packages/emendrix-mcp/tests/test_mcp_dates.py` |
+| the tool and resource registrations, and `TOOLS`, with the published schemas slimmed of `title` keywords | `packages/emendrix-mcp/src/emendrix_mcp/server.py`, `packages/emendrix-mcp/src/emendrix_mcp/schemas.py`, `packages/emendrix-mcp/src/emendrix_mcp/tools_search.py`, `packages/emendrix-mcp/src/emendrix_mcp/digest_tool.py`, `packages/emendrix-mcp/src/emendrix_mcp/tools_resolve.py`, `packages/emendrix-mcp/src/emendrix_mcp/tools_amending.py`, `packages/emendrix-mcp/src/emendrix_mcp/tools_dates.py`, `packages/emendrix-mcp/src/emendrix_mcp/resources.py` | `packages/emendrix-mcp/tests/test_mcp_server.py`, `packages/emendrix-mcp/tests/test_mcp_schemas.py`, `packages/emendrix-mcp/tests/test_mcp_http.py`, `packages/emendrix-mcp/tests/test_mcp_search.py`, `packages/emendrix-mcp/tests/test_mcp_digest.py`, `packages/emendrix-mcp/tests/test_mcp_resolve.py`, `packages/emendrix-mcp/tests/test_mcp_amending.py`, `packages/emendrix-mcp/tests/test_mcp_dates.py` |
 | the search tools' call to the search service, and the mirrors of its answers | `packages/emendrix-mcp/src/emendrix_mcp/search_client.py` (the one module that connects out, to the address in `EMENDRIX_MCP_SEARCH_URL`), `packages/emendrix-mcp/src/emendrix_mcp/search_models.py` | `packages/emendrix-mcp/tests/test_mcp_architecture.py`, `packages/emendrix-mcp/tests/test_mcp_search.py`, `tests/output/test_record_contract.py` |
 | the three prompts, `what_changed`, `dependency_check` and `omnibus_overview`, and the tools their scripts name | `packages/emendrix-mcp/src/emendrix_mcp/prompts.py` (by hand) | `packages/emendrix-mcp/tests/test_mcp_prompts.py` |
 | the Claude Code plugin: its manifest, the endpoint it adds, the skill and the tools the skill names, and the marketplace that lists it | `plugins/emendrix/.claude-plugin/plugin.json`, `plugins/emendrix/.mcp.json`, `plugins/emendrix/skills/emendrix-regulatory-changes/SKILL.md`, `plugins/emendrix/README.md`, `.claude-plugin/marketplace.json` (all by hand) | `tests/output/test_discovery_surfaces.py` |
@@ -73,7 +73,7 @@ are marked; they are the ones that rot.
 | the MCP Registry descriptor | `packages/emendrix-mcp/server.json` (by hand) | `packages/emendrix-mcp/tests/test_mcp_registry.py`, `tests/output/test_discovery_surfaces.py` |
 | the MCP section of `/api/` and of `/llms.txt` | `src/emendrix/site_/pages/api_prose.py` (`MCP`, `CLIENTS`, by hand), `src/emendrix/site_/llms.py` | `tests/site_/test_llms.py`, `tests/output/test_record_contract.py`, `tests/output/test_discovery_surfaces.py` |
 | the budget and the counting, stated for people on `/privacy/` and `/terms/` | `src/emendrix/site_/pages/legal.py`, `src/emendrix/site_/pages/legal_prose.py` (by hand) | `tests/site_/test_legal_pages.py` |
-| the request budget, its `429` and the usage counts posted to the search service | `packages/emendrix-mcp/src/emendrix_mcp/limits.py`, `packages/emendrix-mcp/src/emendrix_mcp/usage.py` | `packages/emendrix-mcp/tests/test_mcp_limits.py`, `packages/emendrix-mcp/tests/test_mcp_usage.py`, `tests/output/test_discovery_surfaces.py` |
+| the request budget, its `429` and the usage counts posted to the search service | `packages/emendrix-mcp/src/emendrix_mcp/limits.py`, `packages/emendrix-mcp/src/emendrix_mcp/usage.py`, `packages/emendrix-mcp/src/emendrix_mcp/metered.py` | `packages/emendrix-mcp/tests/test_mcp_limits.py`, `packages/emendrix-mcp/tests/test_mcp_usage.py`, `packages/emendrix-mcp/tests/test_mcp_flush.py`, `tests/output/test_discovery_surfaces.py` |
 | `/usage/`, the counts as stored | `packages/emendrix-service/src/emendrix_service/usage/page.py` | `packages/emendrix-service/tests/test_svc_usage_page.py` |
 | the home page's sentence and `api-catalog` link | `src/emendrix/site_/pages/home.py` | `tests/site_/test_wellknown.py` |
 | `/connect/`, the endpoint and the install values for each client, for people | `src/emendrix/site_/pages/connect.py`, `src/emendrix/site_/pages/connect_prose.py` (the vendor steps, by hand, dated in `CHECKED_ON`) | `tests/site_/test_connect_page.py`, `tests/output/test_discovery_surfaces.py` |
@@ -132,7 +132,22 @@ the `/mcp` and `/mcp/server-card` the `MCP` prose names; `server.json`'s remote 
 **Releasing a new version.** `__version__` in `packages/emendrix-mcp/src/emendrix_mcp/__init__.py`,
 `version` in `packages/emendrix-mcp/pyproject.toml` and `version` in
 `packages/emendrix-mcp/server.json`, together; `uv lock` then moves the member's one line in
-`uv.lock`. The source version is `0.6.0`. Its tools and prompts are those of `0.5.0`, and what moved
+`uv.lock`. The source version is `0.7.0`. Its tools, resources and prompts are those of `0.6.0`,
+and what moved is what they say and how much: every tool description, parameter description and
+result-schema description states what the tool takes and returns, and none tells the calling
+model what to do, the relay rules they carried (give each act's `url` when listing acts, repeat a
+read citation's `sentence`, hand a search result's `text_args` to `provision_text`, pass a
+`watermark` back as `since_watermark`) being said once, in `INSTRUCTIONS`, and no description
+ending with a pointer to them; the published input and result schemas carry no pydantic
+`title` keywords and the longest descriptions repeated across tools are one clause each, so
+`tools/list` over the record's test fixtures measures 148,767 bytes where it measured 175,873,
+with every answer unchanged because arguments and results are validated against the models;
+`get_event` pages 15 rows by default where `0.6.0` paged 20, and returns the event's
+`corroboration` on the first page only, null on a page reached by `cursor`; and the usage counts
+are posted every minute by a timer and once at a clean shutdown, where `0.6.0` posted them only
+on a request a minute after the last post, so a burst followed by silence stayed in memory and a
+restart lost it. A crash still loses at most the last minute's counts. In `0.6.0` the tools and
+prompts were those of `0.5.0`, and what moved
 is a default, one sentence and the prompt errors: the `Basis` enum of `changes_since` and
 `changes_to` gains `version_date`, the consolidation date a version id ends in, falling back to the
 row's `in_force` and then the event's `updated_on`; `basis` may now be omitted, and omitted it means
@@ -150,8 +165,8 @@ compact JSON, `get_event` pages 20 rows by default, the `list_acts` default row 
 the newest in-force date and the reason a page address is missing to `detail`, and `changes_since`
 takes and returns a `watermark`, its `since` null when only a watermark was given. `0.4.0` added
 titles and read-only hints, one `events` map, cursor paging, every name of an act and a provision,
-and the budget of 120 requests a minute. The registry entry for `0.6.0` follows only once an image
-built from that source serves the card with `0.6.0`, and is published by the operator. The registry
+and the budget of 120 requests a minute. The registry entry for `0.7.0` follows only once an image
+built from that source serves the card with `0.7.0`, and is published by the operator. The registry
 description, `server.json`'s `description`, equals the card's `DESCRIPTION` in `card.py` and is at
 most 100 characters. The plugin's `plugin.json` states no version on purpose, so an install follows
 the repository and nothing there moves with a release. Then publish the registry entry again, which
@@ -263,7 +278,7 @@ from `b2f0976`), the web pod's configuration of that day and one site rebuild:
   200 with their own media types and `access-control-allow-origin: *`; the card answers 200 as
   `application/mcp-server-card+json` with one CORS header, an `ETag`, `vary: Host`, HSTS and
   `nosniff`, a conditional request is 304 and a preflight 204; `/api/v1/` returns the root index;
-  a bare `GET /mcp` is 405 with `allow: POST` and the pointer; `tools/list` returns eight tools.
+  a bare `GET /mcp` is 405 with `allow: POST` and the pointer; `tools/list` returned the eight tools of that day; the source as it stands registers sixteen.
 - `/llms.txt` links the card and both catalogs, and the home page has its `<link>` and sentence.
 - **Cloudflare rewrites the card's lifetime.** The origin sends `public, max-age=3600` and the
   edge answers `max-age=14400`, the zone's browser cache setting overriding the origin. The same
