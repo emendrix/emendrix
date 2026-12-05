@@ -164,11 +164,13 @@ scan '[Gg]itea' ''
 # nowhere and this scan carries no exclude of any kind.
 scan 'symber\.net' ''
 # The site's own published address, allowed where the deployment configures it, where the
-# documentation tells a reader what to visit, and as the package's `Homepage`. It is matched in
-# URL form, because `emendrix.eu` bare is also the import path of the EU adapter package and reads
-# in a hundred tracked files; the address only ever appears with its scheme.
+# documentation tells a reader what to visit, as the package's `Homepage`, and in the manifests
+# that exist to carry it: the MCP Registry descriptor, the Claude Code plugin and its marketplace.
+# It is matched in URL form, because `emendrix.eu` bare is also the import path of the EU adapter
+# package and reads in a hundred tracked files; the address only ever appears with its scheme.
 scan 'https://emendrix\.eu' '' ':(exclude)deploy/compose.yaml' ':(exclude)README.md' \
-    ':(exclude)docs/' ':(exclude)pyproject.toml'
+    ':(exclude)docs/' ':(exclude)pyproject.toml' ':(exclude)plugins/' \
+    ':(exclude).claude-plugin/' ':(exclude)packages/emendrix-mcp/server.json'
 # The author's name, allowed where authorship is the point and where a review record names the
 # person who signed it, including the published table and the site page generated from it.
 scan 'Martins Erts' '' ':(exclude)LICENSE' ':(exclude)pyproject.toml' ':(exclude)reports/' \
@@ -181,7 +183,7 @@ notes() { scan "$1" '' ':(exclude).gitignore'; }
 notes 'temp/'
 notes 'HANDOFF'
 notes '\.superpowers'
-notes '\.claude'
+notes '\.claude/'
 notes 'CLAUDE\.md'
 notes 'docs/plans/'
 notes 'docs/specs/'
