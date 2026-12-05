@@ -2,7 +2,8 @@
 
 An event is answered from its index row and its payload's `corroboration`, both as stored: the
 counts are the payload's own, and the units only one signal names are listed by name, never
-as changes. The disputed rows are grouped by the `dispute_reason` code the index stores, each
+as changes. The corroboration does not change from page to page, so only the first page carries
+it. The disputed rows are grouped by the `dispute_reason` code the index stores, each
 group carrying the sentence the site prints beside that code. An event's rows and the disputed
 rows are answered a page at a time, and every result that lists rows states each event they
 name once, in `events`. An act is read by any of its names, and `resolved` says how.
@@ -53,7 +54,7 @@ _FROZEN = ConfigDict(frozen=True)
 
 DISPUTED_LIMIT_MAX: Final = 2000
 EVENT_LIMIT_MAX: Final = 500
-EVENT_LIMIT: Final = 20
+EVENT_LIMIT: Final = 15
 
 
 class ActDetail(BaseModel):
@@ -122,8 +123,8 @@ class EventDetail(BaseModel):
     )
     corroboration: Corroboration | None = Field(
         description="The payload's corroboration as stored: each signal's units, the pairwise "
-        "agreements, the disagreements and the units only one signal names; null when the "
-        "payload records none or could not be read."
+        "agreements, the disagreements and the units only one signal names. Given on the first "
+        "page only; null on a later page, or when the payload records none or could not be read."
     )
     rows: tuple[ChangeRow, ...] = Field(description="This page of its rows, in document order.")
 
@@ -176,7 +177,9 @@ def get_event(
         view=EventView.of(event, links),
         sha256=None if stored is None else stored.sha256,
         matches_index=None if stored is None else stored.matches_index,
-        corroboration=None if stored is None else stored.payload.corroboration,
+        corroboration=None
+        if stored is None or cursor is not None
+        else stored.payload.corroboration,
         rows=paged.rows,
     )
     amending, unnamed = amending_of(record, paged.rows)

@@ -511,11 +511,16 @@ server is described to a program, and what must change with a tool, is in
 
 Sixteen tools, every one read-only. Each carries a short human `title` and the hints
 `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true` and
-`openWorldHint: false`; its description says only its own purpose. What every answer's fields
-mean (the watch window, `disputed`, `applies_from: unknown`, a row's `certainty`, what
-`dates_added` and `dates_removed` are, the units only one signal names, the `events` and
-`amending` maps, paging, freshness), the request budget and the disclaimer are said once, in the
-server's `instructions`, which a client reads on `initialize`:
+`openWorldHint: false`; its description, its parameters and its result schema state what it takes
+and returns, and none tells the calling model what to do. What every answer's fields mean (the
+watch window, `disputed`, `applies_from: unknown`, a row's `certainty`, what `dates_added` and
+`dates_removed` are, the units only one signal names, the `events` and `amending` maps, paging,
+freshness), how a caller relays them (each act's `url` when listing acts, a row's
+`certainty_say`, a read citation's `sentence`, a search result's `text_args` handed to
+`provision_text`, a `watermark` passed back as `since_watermark`), the request budget and the
+disclaimer are said once, in the server's `instructions`, which a client reads on `initialize`.
+The published input and result schemas carry no `title` keywords; arguments and results are
+validated against the server's own models, so the schemas say the same with fewer bytes:
 
 | Tool | Answers |
 |---|---|
@@ -524,7 +529,7 @@ server's `instructions`, which a client reads on `initialize`:
 | `changes_since` | recorded changes on or after a date, by `version_date` (the default with a date), `updated_on`, `detected_on` or `in_force`, or newer than a `since_watermark` an earlier answer returned, paged, with `checked_through`, `waiting`, `freshness` and a `watermark` for the next call |
 | `provision_history` | every recorded change to one provision, newest first; with none, whether the provision is in the newest stored version (`state`), and the units numbered like it (`related`) |
 | `get_change` | one change in full: the verbatim texts, paged behind a visible marker, its citations, signals and dates; a sub-provision is read as its top-level unit |
-| `get_event` | one event of one act: its counts, repairs, stored corroboration and its rows, paged (20 by default, at most 500) |
+| `get_event` | one event of one act: its counts, repairs, stored corroboration and its rows, paged (15 by default, at most 500), with the corroboration on the first page only |
 | `list_disputed` | disputed changes grouped by `dispute_reason`, with the sentence the site prints for each, paged |
 | `find_substance` | where a CAS or EC number, with or without hyphens, appears: the entries that print it in the newest version of each act the record holds, and every recorded change to them, with the amending acts each change names |
 | `search_provisions` | the search service's answer for provisions (see [§"Search"](#search)): coordinates, excerpts, why each matched, and links, never the text itself |
@@ -532,7 +537,7 @@ server's `instructions`, which a client reads on `initialize`:
 | `provision_text` | one provision's verbatim text, one provision per call, paged behind the same marker as `get_change` |
 | `provision_twins` | the unit of a sister act that the published twin map pairs with one provision as textually similar, with the ratio, the method and its floor, and the differing passages already published |
 | `changes_to` | up to 500 provisions or acts at once, given as written or as `{act, location}`, each answered with one `status` and its newest matching rows, paged by item, with a `watermark` for the next call |
-| `resolve_citation` | up to 50 citations as written, read by a fixed grammar into the act key and location the other tools take, with what was left unread, whether the provision exists and the call to make next |
+| `resolve_citation` | up to 50 citations as written, read by a fixed grammar into the act key and location the other tools take, with what was left unread, whether the provision exists and the tool and arguments that take the key |
 | `amending_act` | every stored change attributed to one amending act, named by its key, number or label, grouped by the watched act it amended, as a summary or as rows, paged |
 | `text_dates` | the dates the amended texts name, added to or removed from a provision's text, and the application dates read from an act's own provision, by date range and act, paged |
 
@@ -651,7 +656,7 @@ an `events` map keyed `corpus/key@to_version`, and each row names its event by t
 than repeating the event's versions, dates, payload path, `sha256` and page. Within an event,
 rows are in document order: articles before annexes, `AR 2` before `AR 10` before `AR 10a`,
 annexes by their Roman numerals; `find_provisions` lists provisions in the same order.
-`changes_since` (50 rows by default, at most 500), `get_event` (20, at most 500) and
+`changes_since` (50 rows by default, at most 500), `get_event` (15, at most 500) and
 `list_disputed` (200, at most 2000) take `limit` and `cursor` and answer `next_cursor`, an opaque
 value to pass back unchanged as `cursor` for the next page, null on the last, and `omitted`, the
 rows after this page. Pages are cut from the sorted rows, so they are stable for as long as the
@@ -769,10 +774,11 @@ client's `clientInfo.name`, and each request the budget refused that was not a t
 `resources.list`, `resources.read`, `prompts.list`, `prompts.get`, else `other`), always
 `limited`; and nothing else: no address, argument, search text, act or provision
 named, user agent, session id or time finer than the day. It posts the counts to the search
-service every 60 seconds, which keeps them for 400 days and shows them as stored at `/usage/`;
-counts not yet posted when the server restarts are lost, and a server with no search service
-counts nothing. The site's `/privacy/` page says the same for a reader, and `/terms/` states the
-budget and that provision text comes one provision per call, by design.
+service every minute by a timer and once at a clean shutdown, and the service keeps them for
+400 days and shows them as stored at `/usage/`; a crash loses at most the last minute's counts,
+and a server with no search service counts nothing. The site's `/privacy/` page says the same
+for a reader, and `/terms/` states the budget and that provision text comes one provision per
+call, by design.
 
 **Answer size.** A tool's answer carries the result twice, as MCP asks: as `structuredContent`,
 a JSON object the tool's `outputSchema` describes, and as one text block for a client that reads
@@ -790,13 +796,16 @@ for each act the catalogue omits. Over a roster built at the hosted record's
 size (86 watched acts, 72 with a recorded change), the default answer measured 31,561 characters
 with the earlier row and 25,481 with this one on 2026-12-04, and a test holds it to 27,000.
 
-`get_event` returns 20 rows by default since 2026-12-04, where it returned 100. Over an event
-built at the shape of the largest hosted one (281 rows, every field filled and every row
-disputed, the corroboration naming every unit under two signals, two amending acts named with
-their long official titles), the default page measured 27,041 characters on that date once
-every row carried its certainty fields and the result its `amending` map; 25 rows measured
-31,911 and 100 rows 104,966. A test holds the default page to 30,000. Pass `limit` up to 500
-for more.
+`get_event` returns 15 rows by default since 2026-12-05, where it returned 20 from 2026-12-04
+and 100 before that, and only its first page carries the event's corroboration: a page reached
+by `cursor` answers `corroboration` null, because it is the same on every page. On the largest
+hosted event (the Capital Requirements Regulation's, 281 rows) the default page of 20 rows
+measured 30,966 characters on 2026-12-05, the rows 17,371 of them and the corroboration 11,371.
+Over an event built at that shape (281 rows, every field filled and every row disputed, the
+corroboration naming every unit under two signals, with 47 disagreements and the units only one
+signal names, two amending acts named with their long official titles), the old default page
+measured 33,166 characters on 2026-12-05 and the new one 28,296. A test holds the default page
+to 30,000. Pass `limit` up to 500 for more.
 
 Every result carries the disclaimer and the file each fact was read from, with that file's
 `sha256`, so an answer can be checked against the files above. Every fact is returned as stored.

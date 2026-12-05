@@ -80,7 +80,7 @@ class Links:
 
 
 class EventRef(BaseModel):
-    """The event a row belongs to: the payload's path and hash, and the event's page."""
+    """The event a row belongs to."""
 
     model_config = _FROZEN
 
@@ -113,10 +113,7 @@ class EventView(BaseModel):
 
     model_config = _FROZEN
 
-    event: EventRow = Field(
-        description="The act index's event row as stored: versions, dates, `path`, `sha256`, "
-        "counts, repairs, `metadata_only_units` and `instruction_only_units`."
-    )
+    event: EventRow = Field(description="The act index's event row as stored.")
     url: str | None = Field(description="The event's page from the catalogue; null if unknown.")
     url_unavailable: str | None = Field(description="Why `url` is null; null when it is given.")
 
@@ -132,35 +129,27 @@ def event_key(corpus: str, key: str, to_version: str) -> str:
 
 
 class ChangeRow(BaseModel):
-    """One index row, whole, with its event's key, its page and its reason code's sentence.
+    """One index row, with its event's key and its page."""
 
-    The certainty fields come first, so the sentence a relay must keep precedes the facts it
-    qualifies in the serialised row.
-    """
-
+    # The certainty fields come first, so the sentence that qualifies the row precedes the
+    # facts it qualifies in the serialised row.
     model_config = _FROZEN
 
     certainty: CertaintyLevel = Field(
         description="A label over the signals' stored statuses, never a probability."
     )
     certainty_say: str | None = Field(
-        description="The sentence to repeat with this row; null when `agreed`."
+        description="The stored sentence that qualifies this row; null when `agreed`."
     )
     in_force_note: str | None = Field(description="Why `in_force` is null; null when it is given.")
     corpus: str = Field(description="The act's corpus namespace.")
     key: str = Field(description="The act's key within its corpus.")
     location: str = Field(description="The canonical top-level location the row is filed under.")
-    row: ProvisionRow = Field(
-        description="The act index's row as stored: change type, `disputed`, `dispute_reason`, "
-        "the three signals, dates, gate outcome, `changed_within`, `occurrence`."
-    )
+    row: ProvisionRow = Field(description="The act index's row as stored.")
     reason_sentence: str | None = Field(
-        description="What the row's `dispute_reason` means; null when the row is not disputed."
+        description="What `dispute_reason` means; null when not disputed."
     )
-    event: str = Field(
-        description="The key of the row's event in the result's `events` map: "
-        "`corpus/key@to_version`."
-    )
+    event: str = Field(description="Its event's key in `events`, `corpus/key@to_version`.")
     provision_url: str | None = Field(description="The provision's page from the catalogue.")
     provision_url_unavailable: str | None = Field(description="Why `provision_url` is null.")
 

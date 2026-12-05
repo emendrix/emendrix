@@ -27,8 +27,8 @@ PURPOSE: Final = (
     "change's version id, not with when the record stored it. Each item is answered `changed` "
     "(with its rows, its sentence naming the newest listed version), `pending`, "
     "`no_change_recorded` (with whether the provision exists), `not_watched` or `unread`, in the "
-    "order given, paged by `cursor`. Store the returned `watermark` and pass it back as "
-    "`since_watermark` to see only what is newer."
+    "order given, paged by `cursor`. The answer's `watermark` can be passed back as "
+    "`since_watermark` to list only what is newer."
 )
 
 
@@ -44,7 +44,9 @@ def register_changes_to(server: MCPServer, record: Record, search: SearchClient 
         since: SinceArg = None,
         since_watermark: SinceWatermarkArg = None,
         basis: BasisArg = None,
-        include_disputed: Annotated[bool, Field(description="Keep disputed rows.")] = True,
+        include_disputed: Annotated[
+            bool, Field(description="Whether disputed rows are listed.")
+        ] = True,
         limit: Annotated[int, Field(description="At most this many items, 1 to 500.")] = 100,
         cursor: Annotated[
             str | None, Field(description="The opaque `next_cursor` of the previous page.")

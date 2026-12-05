@@ -20,7 +20,6 @@ from emendrix_mcp.tools import (
     CERTAINTY_SENTENCE,
     DISPUTED_SENTENCE,
     ONE_SIGNAL_SENTENCE,
-    POINTER,
     READ_ONLY,
     TEXT_DATES_SENTENCE,
     TITLES,
@@ -78,9 +77,28 @@ def test_what_every_answer_means_is_said_once_in_the_instructions() -> None:
     for sentence in (*SHARED, BUDGET_SENTENCE, DISCLAIMER):
         assert INSTRUCTIONS.count(sentence) == 1, sentence
     for tool in _tools():
-        assert tool.description is not None and tool.description.endswith(POINTER), tool.name
+        assert tool.description is not None, tool.name
+        assert "server instructions" not in tool.description, tool.name
         for sentence in (*SHARED, DISCLAIMER):
             assert sentence not in tool.description, (tool.name, sentence)
+
+
+def test_the_relay_rules_are_said_in_the_instructions_and_not_in_a_description() -> None:
+    """A description states what its tool takes and returns; how a caller relays an answer is
+    said once, in the instructions."""
+    for rule in (
+        "give each act's `url`",
+        "Repeat a read citation's `sentence`",
+        "`text_args` to `provision_text`",
+        "pass back as `since_watermark`",
+        "carries its qualifying sentence, in `certainty_say`, to give with the row",
+    ):
+        assert INSTRUCTIONS.count(rule) == 1, rule
+    model_directed = ("Give each", "Store the", "Pass it back", "to repeat", "call to make")
+    for tool in _tools():
+        published = f"{tool.description} {tool.input_schema} {tool.output_schema}"
+        for phrase in model_directed:
+            assert phrase not in published, (tool.name, phrase)
 
 
 def test_every_tool_has_its_title_and_the_read_only_hints() -> None:
@@ -105,7 +123,7 @@ def test_the_tool_list_is_at_least_eight_thousand_characters_lighter() -> None:
     common = " ".join((*SHARED, DISCLAIMER))
     descriptions = [tool.description or "" for tool in _tools()]
     lean = sum(len(text) for text in descriptions)
-    before = sum(len(text.removesuffix(POINTER)) + len(common) for text in descriptions)
+    before = sum(len(text) + len(common) for text in descriptions)
     assert before - lean >= 8_000
 
 

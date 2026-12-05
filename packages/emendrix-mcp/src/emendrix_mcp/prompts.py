@@ -6,10 +6,12 @@ under its user's own account, does the calling and the phrasing. Every script te
 stored facts and never to say what a change means for anyone, and ends with `DISCLAIMER` and the
 provenance line `INSTRUCTIONS` also ends its first paragraph with.
 
-`PromptServer` answers a prompt it cannot render with a JSON-RPC invalid-params error that
-names what was wrong, because the SDK raises a bare `ValueError` there, which the HTTP transport
-reports as an internal error. A `since` that is not a date as YYYY-MM-DD is refused the same way,
-since a script would otherwise hand the client's model a window it cannot compare.
+`PromptServer` is the server `build_server` makes. It lists the tools with their schemas slimmed
+by `schemas.slim_tool`, and answers a prompt it cannot render with a JSON-RPC invalid-params
+error that names what was wrong, because the SDK raises a bare `ValueError` there, which the
+HTTP transport reports as an internal error. A `since` that is not a date as YYYY-MM-DD is
+refused the same way, since a script would otherwise hand the client's model a window it cannot
+compare.
 """
 
 from __future__ import annotations
@@ -21,10 +23,11 @@ from typing import Annotated, Any, Final
 from mcp.server import MCPServer
 from mcp.server.mcpserver import Context
 from mcp.shared.exceptions import MCPError
-from mcp.types import INVALID_PARAMS, GetPromptResult, InputRequiredResult
+from mcp.types import INVALID_PARAMS, GetPromptResult, InputRequiredResult, Tool
 from pydantic import Field, ValidationError
 
 from emendrix_mcp import DISCLAIMER
+from emendrix_mcp.schemas import slim_tool
 
 __all__ = [
     "PROMPTS",
@@ -220,7 +223,11 @@ def _listed(arguments: list[tuple[str, bool]]) -> str:
 
 
 class PromptServer(MCPServer[Any]):
-    """The SDK's server, with `prompts/get` refusing what it cannot render as invalid params."""
+    """The SDK's server, with `tools/list` publishing slimmed schemas and `prompts/get` refusing
+    what it cannot render as invalid params."""
+
+    async def list_tools(self) -> list[Tool]:
+        return [slim_tool(each) for each in await super().list_tools()]
 
     async def get_prompt(
         self,

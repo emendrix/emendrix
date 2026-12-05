@@ -9,8 +9,8 @@ by its own module's `register_*` function.
 
 The tools registered here are described to clients by `INSTRUCTIONS`, the site's API page and
 `llms.txt`; `docs/mcp-discovery.md` lists everything else that must change with them. A
-description says only its own tool's purpose: what every answer's fields mean is said once, in
-`INSTRUCTIONS`, which a client reads on `initialize`.
+description states what its tool takes and returns: what every answer's fields mean, and how a
+caller relays them, is said once, in `INSTRUCTIONS`, which a client reads on `initialize`.
 """
 
 from __future__ import annotations
@@ -95,8 +95,11 @@ INSTRUCTIONS: Final = (
     "interpret law, and decides nothing: it never works out whether, where or how something "
     "changed, and it resolves no free reference beyond an act's names and the provision forms "
     "below, which `resolve_citation` reads from citations as written and `search_provisions` "
-    "also answers first when a query is an act's name followed by 'Article 10(9)'. Hand a list "
-    "of provisions to `changes_to` and keep the `watermark` it returns; ask `amending_act` what "
+    "also answers first when a query is an act's name followed by 'Article 10(9)'. Repeat a "
+    "read citation's `sentence` as it is, and pass a search result's `text_args` to "
+    "`provision_text` for the provision's text. When you list acts, give each act's `url`. "
+    "Hand a list of provisions to `changes_to` and keep the `watermark` it or `changes_since` "
+    "returns, to pass back as `since_watermark`; ask `amending_act` what "
     "one amending act changed, and `text_dates` which dates the amended texts name. Name an "
     "act by its key or its label; a provision as `AR 50`, `Article 50(7)` or `Annex IV`; every "
     "answer says how it read them, in `resolved`. A point below a paragraph is left unread and "
@@ -160,7 +163,7 @@ def build_server(
         "`unrecorded_reason`. `checked_through` and `freshness` say how far the poller had "
         "read. `query` matches keys, titles, labels and "
         "aliases case-insensitively; `domain` matches the catalogue's sector. An empty list "
-        "means no watched act matches. Give each act's `url` when you list them.",
+        "means no watched act matches.",
     )
     def list_acts_tool(
         query: Annotated[str | None, Field(description="Part of a key, title or alias.")] = None,
@@ -168,10 +171,9 @@ def build_server(
         detail: Annotated[
             bool,
             Field(
-                description="Also return each act's sector, title, aliases, feed, newest "
+                description="Adds each act's sector, title, aliases, feed, newest "
                 "in-force date and stored index row. "
-                "Leave it off for a roster: the default answer stays small enough for every "
-                "client."
+                "Off by default: the default answer is the short roster."
             ),
         ] = False,
     ) -> ActsResult:
@@ -197,7 +199,9 @@ def build_server(
             list[str] | None, Field(description=f"Acts; all when omitted. {ACT_HELP}")
         ] = None,
         basis: BasisArg = None,
-        include_disputed: Annotated[bool, Field(description="Keep disputed rows.")] = True,
+        include_disputed: Annotated[
+            bool, Field(description="Whether disputed rows are listed.")
+        ] = True,
         limit: Annotated[int, Field(description="At most this many rows, 1 to 500.")] = 50,
         cursor: Cursor = None,
         since_watermark: SinceWatermarkArg = None,
@@ -247,7 +251,7 @@ def build_server(
         "One event of one act: its counts, repairs and stored corroboration (each signal's "
         "units, the pairwise agreements and disagreements), the units only the metadata or "
         "only the instruction parse names, and its rows in document order, paged by `cursor`, "
-        f"{EVENT_LIMIT} rows by default.",
+        f"{EVENT_LIMIT} rows by default. The corroboration is on the first page only.",
     )
     def get_event_tool(
         act: Act,

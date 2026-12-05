@@ -47,8 +47,8 @@ class ActSummary(BaseModel):
     key: str = Field(description="The act's key within its corpus.")
     label: str | None = Field(description="The catalogue's label; null without a catalogue.")
     url: str | None = Field(
-        description="The act's page from the catalogue; the link to give when listing acts. "
-        "Null without a catalogue entry, and `unavailable` says why."
+        description="The act's page from the catalogue. Null without a catalogue entry, and "
+        "`unavailable` says why."
     )
     recorded: bool = Field(
         description="True when the record holds a change for the act; false when it is "

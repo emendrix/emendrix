@@ -52,7 +52,9 @@ def register_resources(server: MCPServer, record: Record) -> None:
         ACTS,
         name="acts",
         description="Every watched act, as `list_acts` returns them with `detail` on: the "
-        "short rows and, beside them, each act's title, aliases, feed and stored index row.",
+        "short rows with `checked_through`, `waiting` and `freshness`, and beside them each "
+        "act's sector, title, long name, aliases, feed, newest in-force date, why its page "
+        "address is missing and stored index row.",
         mime_type=_JSON,
     )
     def acts() -> str:

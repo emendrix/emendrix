@@ -4,12 +4,16 @@ The act is built at the shape of the largest hosted event, the Capital Requireme
 Regulation's: one event of 281 rows, each with every `ProvisionRow` field filled, three
 `changed_within` coordinates and two amending acts, every row disputed so that each carries its
 reason's sentence and its certainty sentence, a payload whose corroboration names all 281 units
-under two signals, and an `amending.json` naming both amending acts with their long official
-titles. Claude Code sizes a tool result by its `structuredContent` serialised compactly, so
-that is what is measured. A page of 100 rows of the hosted event measured 101,000 characters on
-2026-12-04. On this shape the same day, once every row carried its certainty fields and the
-result its `amending` map, 100 rows measured 104,966, 25 rows 31,911 and the default page of 20
-rows 27,041, which is held to 30,000.
+under two signals, states the agreement, lists units in `disagreements` with their reason and
+the signals that named them and did not, and names the metadata-only and instruction-only
+units, and an `amending.json` naming both amending acts with their long official titles.
+Claude Code sizes a tool result by its `structuredContent` serialised compactly, so that is
+what is measured. A page of 100 rows of the hosted event measured 101,000 characters on
+2026-12-04, and its default page of 20 rows 30,966 on 2026-12-05, of which the rows were 17,371
+and the corroboration 11,371. The corroboration here lists as many disagreements (47) as makes
+it at least that size: 11,448 characters. On this shape on 2026-12-05 the old default page of 20
+rows with the corroboration measured 33,166; the default page of 15 rows, the only page that
+carries the corroboration, measures 28,296 (rows 14,566), which is held to 30,000.
 """
 
 from __future__ import annotations
@@ -33,6 +37,7 @@ KEY = "32013R0575"
 VERSION = "20250709"
 PREVIOUS = "20250101"
 ROWS = 281
+DISAGREEMENTS = 47
 LIMIT = 30_000
 URL = f"https://example.org/acts/{KEY.lower()}/"
 PAYLOAD = f"eu/{KEY}/changes/{VERSION}.json"
@@ -92,6 +97,17 @@ def _payload() -> bytes:
                 "kind_mismatches": ROWS,
             }
         ],
+        "disagreements": [
+            {
+                "unit": unit,
+                "reason": "kind_mismatch",
+                "observed_by": ["structural_diff", "corpus_metadata"],
+                "absent_from": ["instruction_parse"],
+            }
+            for unit in units[:DISAGREEMENTS]
+        ],
+        "metadata_only_units": ["AR 500", "AR 501"],
+        "instruction_only_units": ["AR 502"],
     }
     payload = {
         "schema_version": "1.3",
@@ -251,8 +267,8 @@ def test_the_default_page_of_a_large_event_fits(client: TestClient) -> None:
     structured = result["structuredContent"]
     assert structured["unavailable"] == []
     assert structured["event"]["corroboration"] is not None
-    assert len(structured["event"]["rows"]) == EVENT_LIMIT == 20
-    assert structured["omitted"] == ROWS - EVENT_LIMIT == 261
+    assert len(structured["event"]["rows"]) == EVENT_LIMIT == 15
+    assert structured["omitted"] == ROWS - EVENT_LIMIT == 266
     assert structured["next_cursor"] is not None
     assert list(structured["amending"]) == list(AMENDING)
     assert all(row["certainty_say"] for row in structured["event"]["rows"])
@@ -267,3 +283,14 @@ def test_the_next_page_follows_from_the_cursor(client: TestClient) -> None:
     assert len(rows) == EVENT_LIMIT
     assert rows[0]["location"] not in {row["location"] for row in first["event"]["rows"]}
     assert second["structuredContent"]["omitted"] == ROWS - 2 * EVENT_LIMIT
+
+
+def test_a_page_after_the_first_carries_no_corroboration(client: TestClient) -> None:
+    first = _get_event(client, {"act": KEY, "version": VERSION})["structuredContent"]
+    assert first["event"]["corroboration"]["disagreements"]
+    cursor = first["next_cursor"]
+    second = _get_event(client, {"act": KEY, "version": VERSION, "cursor": cursor})
+    event = second["structuredContent"]["event"]
+    assert event["corroboration"] is None
+    assert event["view"] == first["event"]["view"]
+    assert _measured(second) < _measured({"structuredContent": first})

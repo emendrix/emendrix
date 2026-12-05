@@ -94,9 +94,8 @@ class DigestResult(BaseModel):
     events: Events
     amending: Amending = {}
     watermark: str | None = Field(
-        description="Pass it back unchanged as `since_watermark` to see only what is newer; "
-        "the same on every page, so keep it once the last page is read; null when the acts "
-        "named have no event."
+        description="Given as `since_watermark`, lists only what is newer; the same on every "
+        "page; null when the acts named have no event."
     )
     next_cursor: NextCursor
     omitted: int = Field(ge=0, description="Items after this page.")

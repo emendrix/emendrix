@@ -47,8 +47,8 @@ CHANGES_SINCE: Final = (
     "consolidation date in the version id, so a version of 2017 stored in 2026 is not a change "
     "since 2026. Paged by `cursor`. An empty list means no recorded change in the window has "
     "that date, and `sentence` says so with how far the poller had read and what is waiting. "
-    "Give `since_watermark` instead of `since` to see only events newer than the `watermark` an "
-    "earlier answer returned."
+    "`since_watermark` takes the `watermark` an earlier answer returned instead of `since`, and "
+    "lists only events newer than it."
 )
 
 
@@ -169,8 +169,8 @@ class ChangesResult(BaseModel):
     omitted: int = Field(ge=0, description="Matching rows after this page.")
     watermark: str | None = Field(
         default=None,
-        description="Pass it back unchanged as `since_watermark` to see only what is newer; the "
-        "same on every page; null when nothing could be read or the acts have no event.",
+        description="Given as `since_watermark`, lists only what is newer; the same on every "
+        "page; null when nothing could be read or the acts have no event.",
     )
     resolved: Resolved = ()
 

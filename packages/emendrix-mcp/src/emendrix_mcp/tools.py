@@ -1,5 +1,8 @@
 """What every tool shares: its title and hints, and the sentences a caller is told once.
 
+A tool's description states what the tool takes and returns, and nothing else: what every
+answer's fields mean, and how a caller relays them, is said once, in the server's instructions.
+
 The tools themselves are in `tools_acts.py` (the acts), `tools_read.py` (provisions by name,
 changes since a date), `tools_history.py` (one provision's history), `tools_event.py` (one act,
 one event, the disputes), `tools_text.py` (one change, or one provision, with its paged text)
@@ -27,12 +30,10 @@ __all__ = [
     "DISPUTED_SENTENCE",
     "NO_SERVICE",
     "ONE_SIGNAL_SENTENCE",
-    "POINTER",
     "READ_ONLY",
     "TEXT_DATES_SENTENCE",
     "TITLES",
     "WINDOW_SENTENCE",
-    "describe",
     "tool",
 ]
 
@@ -52,7 +53,8 @@ APPLIES_FROM_SENTENCE: Final = (
 )
 CERTAINTY_SENTENCE: Final = (
     "`certainty` is a label over the three signals' stored statuses, never a probability; a row "
-    "that is not `agreed` carries the sentence to repeat, in `certainty_say`."
+    "that is not `agreed` carries its qualifying sentence, in `certainty_say`, to give with the "
+    "row."
 )
 TEXT_DATES_SENTENCE: Final = (
     "`dates_added` and `dates_removed` are dates the provision's text names after or before the "
@@ -62,7 +64,6 @@ ONE_SIGNAL_SENTENCE: Final = (
     "Units named by only one signal are listed by name on their event "
     "(`metadata_only_units`, `instruction_only_units`), never as changes."
 )
-POINTER: Final = "What every answer's fields mean is in the server instructions."
 NO_SERVICE: Final = "search is not configured on this server"
 
 READ_ONLY: Final = ToolAnnotations(
@@ -89,11 +90,6 @@ TITLES: Final[Mapping[str, str]] = {
 }
 
 
-def describe(purpose: str) -> str:
-    """A tool's description: its own purpose, and where the shared meanings are said once."""
-    return f"{purpose} {POINTER}"
-
-
 def tool[F: Callable[..., Any]](server: MCPServer, name: str, purpose: str) -> Callable[[F], F]:
     """Register a tool under its name, title, description and read-only hints.
 
@@ -101,7 +97,7 @@ def tool[F: Callable[..., Any]](server: MCPServer, name: str, purpose: str) -> C
     compact JSON; the function is handed back as it was given.
     """
     register = server.tool(
-        name=name, title=TITLES[name], description=describe(purpose), annotations=READ_ONLY
+        name=name, title=TITLES[name], description=purpose, annotations=READ_ONLY
     )
 
     def decorate(fn: F) -> F:

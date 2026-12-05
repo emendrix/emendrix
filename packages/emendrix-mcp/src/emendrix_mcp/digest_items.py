@@ -74,7 +74,7 @@ class ItemObject(BaseModel):
 
     act: str = Field(description="The act's key, `corpus/key`, label, long name or alias.")
     location: str | None = Field(
-        default=None, description=f"A provision, as {FORMS}; omit it to check the whole act."
+        default=None, description=f"A provision, as {FORMS}; without it, the whole act is checked."
     )
 
 

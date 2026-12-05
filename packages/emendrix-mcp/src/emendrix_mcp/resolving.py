@@ -39,10 +39,7 @@ __all__ = [
 _FROZEN = ConfigDict(frozen=True)
 
 FORMS: Final = "`AR 50`, `Article 50(7)`, `Art. 50`, a bare `50(7)`, `AN IV` or `Annex 4`"
-ACT_HELP: Final = (
-    "The act's key, `corpus/key`, label, long name or alias, as `list_acts` gives them; case "
-    "is ignored."
-)
+ACT_HELP: Final = "The act's key, `corpus/key`, label, long name or alias; case is ignored."
 LOCATION_HELP: Final = (
     f"A provision, as {FORMS}; a point below a paragraph is left unread, and said."
 )
@@ -56,10 +53,7 @@ _UNREAD_REASON: Final = (
 
 Resolved = Annotated[
     tuple[str, ...],
-    Field(
-        description="How the act and provision named were read, one note each; empty when "
-        "both were given as the record stores them."
-    ),
+    Field(description="How each name given was read; empty when given as stored."),
 ]
 
 

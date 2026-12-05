@@ -56,7 +56,8 @@ PURPOSE: Final = (
     "Read up to 50 citations as written (`Art. 10(9)(a) MDR`, `Article 6 of the AI Act`, "
     "`Annex IV`) into the act key and provision location the other tools take, each with its "
     "`status`, what was left unread and why, whether the provision exists in the newest stored "
-    "version, and the call to make next. It reads by a fixed grammar and never guesses."
+    "version, and the tool and arguments that take the key (`next`). It reads by a fixed "
+    "grammar and never guesses."
 )
 _NOT_READ: Final = f"it is not a provision reference this server reads; name one as {FORMS}"
 _NO_ACT: Final = "no watched act's name opens or closes it"
@@ -71,7 +72,7 @@ Exists = Literal["yes", "no", "unchecked"]
 
 
 class NextCall(BaseModel):
-    """The tool to call with what was read, and its arguments."""
+    """The tool and arguments that take what was read."""
 
     model_config = _FROZEN
 
@@ -86,7 +87,7 @@ class Citation(BaseModel):
 
     input: str = Field(description="The text as given.")
     status: ResolveStatus = Field(description="How much of the text was read.")
-    sentence: str = Field(description="What was read, in one line, to repeat as it is.")
+    sentence: str = Field(description="What was read, in one line.")
     act: str | None = Field(description="The act's key as `corpus/key`; null when none was read.")
     act_label: str | None = Field(description="The act's label; null when none was read.")
     act_read_by: str | None = Field(description="How its name was read; null when given as key.")
@@ -96,8 +97,8 @@ class Citation(BaseModel):
     unread: str = Field(description="The part of the text not read; '' when all of it was.")
     unread_reason: str | None = Field(description="Why it was not read; null when nothing was.")
     candidates: tuple[str, ...] = Field(
-        description="Stored coordinates under `location` ending with the unread groups, for the "
-        "caller to choose among; never chosen here."
+        description="Stored coordinates under `location` ending with the unread groups; none is "
+        "chosen here."
     )
     candidates_note: str | None = Field(description="What `candidates` is; null when empty.")
     exists: Exists | None = Field(
@@ -105,7 +106,9 @@ class Citation(BaseModel):
         "act and location to check."
     )
     exists_in: str | None = Field(description="The version checked; null when none was read.")
-    next: NextCall | None = Field(description="The call to make with the key; null when none.")
+    next: NextCall | None = Field(
+        description="The tool and arguments that take the key; null when none."
+    )
 
 
 class ResolveResult(BaseModel):
@@ -290,7 +293,9 @@ def register_resolve_citation(
         ],
         check_exists: Annotated[
             bool,
-            Field(description="Ask the search service whether each provision exists."),
+            Field(
+                description="Whether to check each provision's existence with the search service."
+            ),
         ] = True,
     ) -> ResolveResult:
         return await resolve_citation(record, search, texts, check_exists)

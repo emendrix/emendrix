@@ -164,11 +164,12 @@ keeps only `a-z`, `0-9`, `.`, `_` and `-`, and one left empty or longer than 40 
 as `other`. Nothing else is read into a count: no address, argument, search text, act or
 provision named, user agent, session id or time finer than the day.
 
-Every 60 seconds, on the next request after the interval, the counts are posted to the search
-service's internal intake, `POST /internal/v1/usage`, at most 500 rows a request, from a task the
-request does not wait for. A post that fails keeps the counts for the next one, at most 10 000
-distinct keys, past which a new name counts as `other`; a restart loses at most what was not yet
-posted. The search service keeps the counts for 400 days and shows them as stored at its
+The counts are posted to the search service's internal intake, `POST /internal/v1/usage`, at
+most 500 rows a request, every minute by a timer started with the ASGI lifespan and once at a
+clean shutdown; one task makes every post, so two never overlap, and a server run without the
+lifespan posts nothing. A post that fails keeps the counts for the next one, at most 10 000
+distinct keys, past which a new name counts as `other`; a crash loses at most the last minute's
+counts. The search service keeps the counts for 400 days and shows them as stored at its
 `/usage/` page; the site's `/privacy/` page says what is counted for a reader, and `/terms/`
 states the budget. Counting never fails a request. Without `EMENDRIX_MCP_SEARCH_URL` nothing is counted,
 and `EMENDRIX_MCP_COUNT_USAGE=false` turns counting off; the budget holds either way.
@@ -220,7 +221,7 @@ runs it behind the site's nginx, with both volumes read-only.
 | `emendrix_mcp/watermark.py` | the opaque `watermark` and the position it encodes |
 | `emendrix_mcp/basis.py` | which stored date a "since" question compares, its default, the test a row passes and the rows of one act it admits, for `changes_since` and `changes_to` |
 | `emendrix_mcp/tools_read.py` | `find_provisions`, `changes_since` |
-| `emendrix_mcp/tools_event.py` | `get_event`, `list_disputed` |
+| `emendrix_mcp/tools_event.py` | `get_event`, 15 rows a page with the event's corroboration on the first page only, and `list_disputed` |
 | `emendrix_mcp/tools_history.py` | `provision_history`, with its four states and `related`, and `provision_text` |
 | `emendrix_mcp/tools_text.py` | `get_change`, with each verbatim side paged behind a visible marker |
 | `emendrix_mcp/tools_substance.py` | `find_substance`, where a CAS or EC number appears and every change to those entries |
@@ -233,10 +234,13 @@ runs it behind the site's nginx, with both volumes read-only.
 | `emendrix_mcp/search_client.py` | `SearchClient`, the one outbound connection, to the search service |
 | `emendrix_mcp/search_models.py` | the search service's answers, mirrored field for field |
 | `emendrix_mcp/resources.py` | the four resources |
-| `emendrix_mcp/prompts.py` | the three prompts, `register_prompts`, which registers them, and `PromptServer`, which answers a prompt it cannot render with an invalid-params error naming what was wrong |
+| `emendrix_mcp/prompts.py` | the three prompts, `register_prompts`, which registers them, and `PromptServer`, the server `build_server` makes, which lists the tools with slimmed schemas and answers a prompt it cannot render with an invalid-params error naming what was wrong |
+| `emendrix_mcp/schemas.py` | `slim_schema` and `slim_tool`, which strip pydantic's `title` keywords from the input and result schemas `tools/list` publishes; arguments and results are still validated against the models |
 | `emendrix_mcp/server.py` | `build_server(record, search=..., twins=...)`: the sixteen tools, four resources and three prompts, no transport |
 | `emendrix_mcp/settings.py` | `Settings`, and the fixed path `/mcp` |
 | `emendrix_mcp/app.py` | `create_app` and `serve`: the HTTP app, its Host and Origin check, `/healthz`, the budget and the counting wired in front of the SDK |
+| `emendrix_mcp/card.py` | the server card at `/mcp/server-card`, built per request from the validated `Host`, the version and the endpoint path, with its `ETag` and caching headers; `DESCRIPTION` is the one-line description the registry listing repeats |
+| `emendrix_mcp/metered.py` | `Metered`: the budget and the counting in front of the SDK, and the one task that posts the counts every minute by a timer and once at a clean shutdown, started and stopped by the ASGI lifespan |
 | `emendrix_mcp/limits.py` | the request budget: `SlidingWindow`, the client address, the `429` refusal |
 | `emendrix_mcp/usage.py` | the usage counts: what a request and its answer add, and `flush` to the search service |
 | `emendrix_mcp/clock.py` | `Clock`, `SystemClock` and `FixedClock`: the one place a clock is read |

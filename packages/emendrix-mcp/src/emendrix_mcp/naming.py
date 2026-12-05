@@ -29,7 +29,7 @@ def _given(value: str) -> str | None:
 
 
 class AmendingName(BaseModel):
-    """One amending act, as the site build names it; null wherever no name is known."""
+    """One amending act, as the site build names it."""
 
     model_config = _FROZEN
 

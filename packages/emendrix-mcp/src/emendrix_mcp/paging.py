@@ -38,11 +38,11 @@ BAD_CURSOR: Final = (
 
 Events = Annotated[
     dict[str, EventRef],
-    Field(description="Every event the rows name, by key, with its provenance and page, once."),
+    Field(description="Every event the rows name, once, by key."),
 ]
 NextCursor = Annotated[
     str | None,
-    Field(description="The opaque `cursor` that continues this answer; null on the last page."),
+    Field(description="The next page's `cursor`; null on the last page."),
 ]
 
 

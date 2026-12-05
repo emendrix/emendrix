@@ -39,11 +39,7 @@ _FROZEN = ConfigDict(frozen=True)
 Match = Literal["exact", "keyword", "similar", "keyword+similar"]
 
 AUTHENTIC: Final = "Consolidated text is documentation; only the Official Journal is authentic."
-_MARKS: Final = (
-    "Where the query's words sit in `excerpt`: sorted, disjoint, half-open `[start, end)` "
-    "offsets counted in Unicode code points; empty for an `exact` result or when no query word "
-    "appears in the excerpt."
-)
+_MARKS: Final = "The query's words in `excerpt`, as code-point offsets `[start, end)`."
 
 
 class TextArgs(BaseModel):
@@ -106,9 +102,8 @@ class ProvisionHit(BaseModel):
     )
     change_dates: tuple[date, ...] = Field(
         default=(),
-        description="The in-force dates of the stored versions a recorded change to this "
-        "provision's unit produced, oldest first; versions with no recorded date are left out, so "
-        "it may hold fewer dates than `changes` counts.",
+        description="In-force dates of the versions the unit's changes produced, oldest first; "
+        "undated ones left out.",
     )
 
 
@@ -118,13 +113,10 @@ class RedlinePart(BaseModel):
     model_config = _FROZEN
 
     kind: Literal["same", "deleted", "inserted"] = Field(
-        description="`same` for words both versions hold and for a `[…]` cut marker, "
-        "`deleted` for words only the version the change started from holds, `inserted` for "
-        "words only the version it produced holds."
+        description="`same` (also a `[…]` cut), `deleted` (old version only) or `inserted` "
+        "(new version only)."
     )
-    text: str = Field(
-        description="The run's words, with the space before them when a word precedes them."
-    )
+    text: str = Field(description="The run's words, with any space before them.")
 
 
 class ChangeHit(BaseModel):
@@ -142,9 +134,8 @@ class ChangeHit(BaseModel):
     disputed: bool = Field(description="Whether the record marks the change disputed.")
     excerpt: str = Field(
         max_length=300,
-        description="The changed provision's own words: its first changed sub-provision, else "
-        "the unit's first body sentence (its words before, for a deletion), at most 300 "
-        "characters; never a model's sentence.",
+        description="The changed provision's own words, at most 300 characters; never a "
+        "model's sentence.",
     )
     match: Match = Field(description="Why it is listed: named, by its words, by similarity.")
     similarity_note: str | None = Field(description="Present only when `match` is `similar`.")
@@ -167,20 +158,16 @@ class ChangeHit(BaseModel):
     )
     redline: tuple[RedlinePart, ...] = Field(
         default=(),
-        description="The first difference between the change's two versions of its first "
-        "changed paragraph, cut to at most 300 characters with `[…]` where cut, as parts in "
-        "reading order; empty unless the change is MODIFIED and a difference could be cut. "
-        "Computed by the search service over words; the change's page carries the record's "
-        "full redline.",
+        description="The first difference in the first changed paragraph, at most 300 "
+        "characters with `[…]` where cut; empty unless MODIFIED. The page has the full redline.",
     )
     redline_marks: tuple[tuple[int, int], ...] = Field(
         default=(),
-        description="Where the query's words are, as code-point offsets into the parts' "
-        "joined text; empty for a change the query named.",
+        description="The query's words in the parts' joined text, as code-point offsets.",
     )
     heading_marks: tuple[tuple[int, int], ...] = Field(
         default=(),
-        description="Where the query's words are in `heading`; empty for a change the query named.",
+        description="The query's words in `heading`, as code-point offsets.",
     )
 
 
@@ -197,7 +184,7 @@ class SearchAnswer[Hit: (ProvisionHit, ChangeHit)](BaseModel):
     resolved: Resolved | None = Field(description="What the query named outright, if anything.")
     results: tuple[Hit, ...] = Field(description="The results on this page, best first.")
     next_cursor: str | None = Field(
-        description="Pass as `cursor` for the next page; null at the end."
+        description="Given as `cursor`, returns the next page; null at the end."
     )
     notes: tuple[str, ...] = Field(description="Sentences on how the answer was made.")
     disclaimer: str = Field(default=DISCLAIMER, description="The not-legal-advice disclaimer.")

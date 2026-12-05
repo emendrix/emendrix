@@ -61,10 +61,10 @@ TWIN_SENTENCE: Final = (
 _EXCERPTS: Final = (
     "Each result is a coordinate, an excerpt of at most 300 characters, why it matched, the "
     "page that tells its history and the authority's text. An excerpt is not the provision's "
-    "text: `provision_text` returns that, one provision per call, from the result's "
-    "`text_args`. A `similar` match is a similarity match, related wording and not a statement "
-    "that the provision is about the query. Page with `cursor` set to `next_cursor`; "
-    "`unavailable` says why there is no answer."
+    "text. Each result's `text_args` are the arguments `provision_text` takes. A `similar` "
+    "match is a similarity match, related wording and not a statement that the provision is "
+    "about the query. A page's `next_cursor` is the value `cursor` takes; `unavailable` says "
+    "why there is no answer."
 )
 
 
@@ -205,7 +205,7 @@ _LOCATION = Annotated[str, Field(description=LOCATION_HELP)]
 _FILTER = Annotated[str | None, Field(description=f"One act; all when omitted. {ACT_HELP}")]
 _LIMIT = Annotated[int, Field(description="Results per page, 1 to 25.")]
 _CURSOR = Annotated[str | None, Field(description="The `next_cursor` of the previous page.")]
-_SECTOR = Annotated[str | None, Field(description="An act `domain` as `list_acts` spells it.")]
+_SECTOR = Annotated[str | None, Field(description="An act `domain` as the catalogue spells it.")]
 
 
 def register_search(

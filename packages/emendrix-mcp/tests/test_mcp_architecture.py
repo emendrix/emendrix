@@ -96,6 +96,7 @@ def test_the_scan_sees_the_modules() -> None:
         "resolving.py",
         "resources.py",
         "rows.py",
+        "schemas.py",
         "search_client.py",
         "search_models.py",
         "server.py",
