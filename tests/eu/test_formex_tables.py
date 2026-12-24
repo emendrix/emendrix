@@ -169,34 +169,34 @@ def test_the_newest_reach_package_yields_eleven_profiled_tables(
     assert by_table(reading) == {
         ("AN IV", 1): [40, 40, 40, 0, 1],
         ("AN XIV", 1): [59, 59, 59, 0, 0],
-        ("AN XVII", 1): [75, 75, 75, 0, 0],
+        ("AN XVII", 1): [69, 69, 69, 0, 0],
         ("AN XVII APP 1", 1): [331, 239, 239, 0, 3],
-        ("AN XVII APP 2", 1): [853, 849, 847, 2, 4],
-        ("AN XVII APP 4", 1): [431, 430, 430, 0, 0],
+        ("AN XVII APP 2", 1): [706, 702, 701, 1, 4],
+        ("AN XVII APP 4", 1): [430, 429, 429, 0, 0],
         ("AN XVII APP 5", 1): [23, 23, 23, 0, 0],
-        ("AN XVII APP 6", 1): [299, 225, 221, 4, 1],
+        ("AN XVII APP 6", 1): [298, 224, 220, 4, 1],
         ("AN XVII APP 8", 1): [22, 22, 22, 0, 0],
         ("AN XVII APP 12", 1): [33, 33, 33, 0, 0],
         ("AN XVII APP 13", 1): [91, 91, 90, 1, 1],
     }
-    assert len(reading.entries) == 2086
+    # The document prints 155 more rows and marks them as deleted.
+    assert len(reading.entries) == 1931
 
 
-def test_annex_xvii_entries_are_keyed_by_entry_number_with_68_printed_twice(
+def test_annex_xvii_entries_are_keyed_by_entry_number_and_68_is_there_once(
     reach_newest: ProvisionTree,
 ) -> None:
     main = [e for e in reach_newest.table_entries.entries if e.container.canonical == "AN XVII"]
     assert all(len(e.rows) == 1 for e in main), "an Annex XVII entry is always one row"
     assert [e.key for e in main][:6] == ["1", "2", "3", "4", "5", "6"]
-    assert [(e.key, e.occurrence) for e in main if e.key == "68"] == [("68", 1), ("68", 2)]
-    first, second = (e for e in main if e.key == "68")
-    assert first.name == "Perfluorooctanoic acid (PFOA)"
-    assert values(first.identifiers) == ["335-67-1", "206-397-9"]
-    assert second.identifiers == ()
+    # Entry 68 is printed twice; the first one, PFOA, is marked as deleted.
+    assert [(e.key, e.occurrence) for e in main if e.key == "68"] == [("68", 1)]
+    (living,) = (e for e in main if e.key == "68")
+    assert living.identifiers == ()
     # Group entries name a family and print no number in the designation column. The
     # conditions column is not scanned, so entries 72 and 75, whose numbers sit there, are here.
     assert [e.key for e in main if not e.identifiers] == [
-        "1", "3", "18", "19", "20", "25", "28", "40", "43", "44", "45", "46a", "47", "53",
+        "1", "3", "18", "19", "20", "25", "28", "40", "43", "45", "46", "46a", "47",
         "65", "68", "72", "73", "74", "75", "78", "79", "82",
     ]  # fmt: skip
     table = next(t for t in reach_newest.table_entries.tables if t.container.canonical == "AN XVII")
@@ -251,7 +251,7 @@ def test_two_parses_of_one_package_are_byte_identical(module_client: CellarClien
     first = parse_act(package(module_client, REACH, REACH_NEWEST)).tree
     second = parse_act(package(module_client, REACH, REACH_NEWEST)).tree
     assert first.model_dump_json() == second.model_dump_json()
-    assert len(first.table_entries.entries) == 2086
+    assert len(first.table_entries.entries) == 1931
 
 
 @pytest.mark.parametrize("version", REACH_VERSIONS)

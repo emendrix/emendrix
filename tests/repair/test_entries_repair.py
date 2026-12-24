@@ -138,7 +138,7 @@ def test_the_repair_moves_table_entries_and_nothing_else(seeded: Path) -> None:
     acts, total = by_act(results, {REACH: 2})
     assert [tally.act for tally in acts] == [REACH]
     assert (total.examined, total.rewritten, total.underivable) == (2, 2, 0)
-    assert total.added >= 13 and total.whitespace_only >= 604
+    assert total.added >= 13 and total.whitespace_only >= 589
 
 
 def test_a_version_the_corpus_cannot_produce_is_counted_and_left(seeded: Path) -> None:

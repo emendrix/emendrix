@@ -263,7 +263,7 @@ def test_no_shipped_text_asset_reaches_a_third_party_either(site: Path) -> None:
             assert (site / url).is_file(), f"{name}: {url}"
 
 
-_LARGEST_PAGE = ("acts/32017R0745/02017R0745-20200424/index.html", 51595)
+_LARGEST_PAGE = ("acts/32017R0745/02017R0745-20200424/index.html", 51877)
 """The heaviest page in the committed golden, path and exact bytes, read off the tree the day
 the act page split into a timeline and one page per event (2026-08-31). It is the MDR event
 page, the one place the golden's verbatim text now lives. The full-tree comparison above
@@ -498,7 +498,12 @@ went.
 terms pages: `, <a href="../../../privacy/">privacy</a> and <a href="../../../terms/">terms of
 use</a>` after "About this site" is all 88 bytes, and every page paid the same less six bytes for
 each directory it sits nearer the root. Nothing in the evidence moved, no anchor did and no id
-went."""
+went.
+
+282 bytes heavier on 2026-12-24, when a consolidation began to be read without the text its
+source marks as deleted. All of it is in Article 122: the redline shows the deleted closing
+"and" as deleted, and the explanation, recorded again over that text, is longer prose.
+"""
 
 
 def test_the_largest_page_is_a_reviewed_number() -> None:

@@ -95,7 +95,8 @@ def test_the_inserted_articles_are_exactly_the_ones_the_digital_omnibus_publishe
         # Regulation (EU) 2020/561 postponed the MDR by a year: six of the nine touched units
         # differ in nothing but a date, so they classify `DEFERRED`.
         (MDR, MDR_V1, MDR_V2, 0, 3, 6, 0, 131),
-        (REACH, REACH_2008, REACH_2009, 0, 40, 0, 0, 118),
+        # Articles 112 to 116 are marked as deleted by 32008R1272.
+        (REACH, REACH_2008, REACH_2009, 0, 40, 0, 5, 113),
     ],
 )
 def test_every_pinned_transition_yields_the_validated_totals(
@@ -179,7 +180,9 @@ def test_sub_provision_coordinates_land_on_locations_the_tree_really_has(
             assert found is not None, location.canonical
             assert location.is_within(change.unit) or location == change.unit
             localised += 1
-    assert localised == 100  # measured 2026-08-06 over the 38 modified units
+    # Over the 38 modified units. `AR 10 PA 5`, `AN I SCT A PO 1` and `AN VIII SCT B` points 7
+    # and 9 are the parts the newer document marks as deleted.
+    assert localised == 104
 
 
 def test_the_flagship_delta_is_byte_stable(client: CellarClient) -> None:

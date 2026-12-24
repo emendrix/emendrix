@@ -327,11 +327,14 @@ def test_a_third_signal_that_claims_nothing_in_its_window_takes_no_part(run: Eva
 
 
 def test_the_parser_accounts_for_every_element_it_read(run: EvalRun) -> None:
-    """One unreadable document: a TIFF page scan shipped with an `.xml` name (2026-08-06)."""
+    """One unreadable document: a TIFF page scan shipped with an `.xml` name (2026-08-06).
+
+    A unit the document prints and marks as deleted is not a unit of that version.
+    """
     parser = run.metrics.parser
     assert (parser.unknown_elements, parser.unmapped_identifiers) == (0, 0)
     assert parser.documents_unreadable == 1
-    assert (parser.documents, parser.units) == (67, 5382)
+    assert (parser.documents, parser.units) == (67, 5292)
 
 
 def test_every_explanation_replayed_from_a_committed_cassette_byte_for_byte(

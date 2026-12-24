@@ -73,7 +73,8 @@ def codes(tree: ProvisionTree, prefix: str) -> list[str]:
         (MDR, MDR_V2, 123, 17),
         # `units in v(20081012): 158`, which is 141 articles and 17 annexes.
         (REACH, REACH_2008, 141, 17),
-        (REACH, REACH_2009, 141, 17),
+        # Articles 112 to 116 are still printed, marked as deleted by 32008R1272.
+        (REACH, REACH_2009, 136, 17),
     ],
 )
 def test_every_pinned_document_yields_the_validated_unit_counts(
@@ -343,8 +344,6 @@ def test_the_subject_reaches_the_stored_heading_and_the_text_is_untouched(
         "AR 5 PA 1a",
         "AR 96 PA 1 ALN 1 PTA (g)",
         "AR 25 PA 4 ALN 1",
-        "AN I SCT A PO 1",
-        "AN VIII SCT B PO 7",
         "AN I SCT B PO 21",
     ],
 )
@@ -352,6 +351,15 @@ def test_metadata_locations_resolve_against_the_parsed_tree(
     client: CellarClient, location: str
 ) -> None:
     assert tree_of(client, AI_ACT, AI_ACT_V2).find(location) is not None
+
+
+@pytest.mark.parametrize("location", ["AN I SCT A PO 1", "AN VIII SCT B PO 7"])
+def test_a_point_the_metadata_deletes_resolves_only_before_the_deletion(
+    client: CellarClient, location: str
+) -> None:
+    """Targets of the metadata's own `DEL` annotations, still printed in the newer document."""
+    assert tree_of(client, AI_ACT, AI_ACT_OJ).find(location) is not None
+    assert tree_of(client, AI_ACT, AI_ACT_V2).find(location) is None
 
 
 def test_the_metadata_elides_intermediate_segments_the_structure_keeps(
@@ -638,7 +646,8 @@ def test_parsing_is_deterministic(client: CellarClient) -> None:
         # All three re-derived through this parser on 2026-08-06.
         (AI_ACT, AI_ACT_OJ, AI_ACT_V2, 7, 38, 0, 88),
         (MDR, MDR_V1, MDR_V2, 0, 9, 0, 131),
-        (REACH, REACH_2008, REACH_2009, 0, 40, 0, 118),
+        # The five are Articles 112 to 116, which the newer document marks as deleted.
+        (REACH, REACH_2008, REACH_2009, 0, 40, 5, 113),
     ],
 )
 def test_the_comparison_form_reproduces_the_validated_structural_diff(
@@ -695,11 +704,12 @@ def test_the_flagship_insertions_are_exactly_the_ones_the_digital_omnibus_publis
         # 2006-schema REACH text, whose annexes group prose under untitled `GR.SEQ`s that
         # restart their own enumerators.
         (AI_ACT, AI_ACT_OJ, 14, 1872, 14),
-        (AI_ACT, AI_ACT_V2, 1, 2079, 20),
+        # Nodes the document prints and marks as deleted are not counted: 11 here, 36 in REACH.
+        (AI_ACT, AI_ACT_V2, 1, 2068, 20),
         (MDR, MDR_V1, 1, 2585, 118),
         (MDR, MDR_V2, 1, 2590, 118),
         (REACH, REACH_2008, 1, 1859, 229),
-        (REACH, REACH_2009, 1, 1863, 229),
+        (REACH, REACH_2009, 1, 1827, 226),
     ],
 )
 def test_parser_coverage_is_a_measured_number(

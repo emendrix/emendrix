@@ -10,6 +10,7 @@ label set directly comparable.
 text.py        the two text forms (verbatim / comparison) and the machine-readable dates
 locations.py   which element contributes which location segment, and the tag vocabulary
 documents.py   which members of a package are documents, and where the units are in them
+marks.py       the text a consolidation marks as deleted, cut before anything reads it
 parse.py       the walk: package → ProvisionTree, with a coverage report beside it
 amending.py    an amending act: its own tree, what it amends, and the provisions it quotes
 model.py       ParserCoverage — what the walk could not place, counted rather than hidden

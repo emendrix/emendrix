@@ -183,7 +183,7 @@ def test_the_blanket_amendment_disagrees_and_ships_the_disagreement(
 ) -> None:
     """CELLAR annotates "throughout the text" once and does not enumerate where it lands.
 
-    The diff finds 40 units, the annotations name 8. That is a defect in the *reference* set,
+    The diff finds 45 units, the annotations name 8. That is a defect in the *reference* set,
     and the corroborator's job is to publish it, not to resolve it.
 
     Until 2026-10-08 the annotations named 9 units and this read R 0.889 / F1 0.327: the ninth
@@ -193,23 +193,25 @@ def test_the_blanket_amendment_disagrees_and_ships_the_disagreement(
     """
     pair = reach.report.agreement_of(Signal.STRUCTURAL_DIFF, Signal.CORPUS_METADATA)
     assert pair is not None
-    assert (pair.left_units, pair.right_units, pair.shared) == (40, 8, 8)
-    assert round(pair.precision, 3) == 0.200
+    assert (pair.left_units, pair.right_units, pair.shared) == (45, 8, 8)
+    assert round(pair.precision, 3) == 0.178
     assert round(pair.recall, 3) == 1.000
-    assert round(pair.f1, 3) == 0.333
+    assert round(pair.f1, 3) == 0.302
     assert pair.kind_mismatches == 0
 
 
 def test_nothing_is_dropped_when_the_signals_disagree(reach: Corroboration) -> None:
-    """32 units only the diff saw, none only the metadata named: 32 disputed, 0 lost.
+    """37 units only the diff saw, none only the metadata named: 37 disputed, 0 lost.
 
     Until 2026-10-08 this read 41 changes and 33 disputed. The one unit only the metadata named
     was `TIT XI`, a title, which no structural diff can key; it is counted in the metadata
-    note now, not appended as a textless change. The 32 the diff alone saw are untouched.
+    note now, not appended as a textless change. The five articles under it are among the 37
+    the diff alone saw.
     """
-    assert len(reach.delta.changes) == 40
-    assert reach.disputed == 32
-    assert len(reach.report.disagreements) == 32
+    # Five of them are Articles 112 to 116, which the newer document marks as deleted.
+    assert len(reach.delta.changes) == 45
+    assert reach.disputed == 37
+    assert len(reach.report.disagreements) == 37
 
 
 def test_a_title_the_metadata_names_is_counted_not_shipped_as_a_change(

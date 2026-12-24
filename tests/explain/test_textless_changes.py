@@ -293,5 +293,5 @@ def test_the_real_reach_corroboration_reaches_this_stage_with_its_title_counted_
     assert metadata.note is not None and "title or recital" in metadata.note
 
     run = asyncio.run(engine().explain_delta(merged.delta))
-    assert run.stats.changes == len(merged.delta.changes) == 40
+    assert run.stats.changes == len(merged.delta.changes) == 45
     assert run.stats.explained == len(merged.delta.changes)

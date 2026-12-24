@@ -17,8 +17,8 @@ directly adjacent in the source (read off the 2017R0745 2017-05-05 consolidation
 neither in the document nor in any published rendering of the law: `59Derogation`,
 `procedures1.By`, `health.2.The`. There is no stream to transcribe, so the line break is a
 serialization choice rather than a normalisation of stored text, and it is a smaller edit than
-the ones this module already makes (a whole subtree dropped, every processing instruction
-dropped, all markup dropped).
+the ones made already (a whole subtree dropped, text the source marks as deleted cut before
+extraction, all markup dropped).
 
 Nothing is collapsed, nothing is trimmed and no character of the document is lost: the only
 edit is an inserted separator, and only at a boundary the source marked with markup and left

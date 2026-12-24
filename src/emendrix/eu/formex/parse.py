@@ -4,12 +4,12 @@ Pure and offline. It is handed the bytes the fetch layer retrieved and reads not
 no network, no model — so two runs over the same package produce byte-identical trees. Which
 members of the package it walks, and where the units are inside them, is `documents.py`.
 
-**Verbatim means verbatim.** `ProvisionNode.text` is the characters of the element, normalised
-nowhere and collapsed nowhere; the only thing added to them is a line break where the markup
-opened a block and the source left no text at all, because Formex is a tree and there is no
-character stream to transcribe (`text.py` measures which boundaries those are). The
-comparison form, separated at every boundary and whitespace-collapsed, is built beside it at
-extraction time and is the only thing the diff may compare.
+**Verbatim means verbatim.** `ProvisionNode.text` is the element's own characters, less what the
+source marks as deleted (`marks.py`), normalised nowhere and collapsed nowhere; the one addition
+is a line break where the markup opened a block and the source left no text at all, because
+Formex is a tree and there is no character stream to transcribe (`text.py` measures which
+boundaries those are). The comparison form, separated at every boundary and whitespace-collapsed,
+is built beside it at extraction time and is the only thing the diff may compare.
 
 **Annexes are structural best-effort.** A top-level annex is a unit with verbatim text, and
 inside it numbered `GR.SEQ` sections, nested appendices and enumerated points do become
@@ -112,6 +112,7 @@ def build_tree(
         language=package.language,
         roots=tuple(roots),
         table_entries=combine(readings),
+        deleted_units=counter.deleted_beside(roots),
     )
 
 

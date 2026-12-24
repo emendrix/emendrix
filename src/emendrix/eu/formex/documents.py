@@ -9,6 +9,10 @@ OJ ships one `ANNEX` document per annex, and Regulation `1272/2008` ships 98 mem
 largest XML is an annex — so "the biggest file" is the wrong rule. The act is found by shape:
 its root is `ACT`/`CONS.ACT`/`CONS.DOC` and it carries `ENACTING.TERMS`. Members are read in
 name order so the unit sequence is stable across runs.
+
+**What is handed on is the living text.** A consolidation still prints what its amending acts
+deleted, between marks that say so, and `marks.py` takes that out of each selected document
+before anything reads it.
 """
 
 from __future__ import annotations
@@ -18,10 +22,11 @@ from typing import Final
 from xml.etree.ElementTree import Element
 
 from emendrix.eu.formex.locations import INLINE
+from emendrix.eu.formex.marks import cut_deletions
 from emendrix.eu.formex.model import CoverageCounter
 from emendrix.eu.formex.text import SKIPPED_SUBTREES
 from emendrix.eu.packages import FormexPackage
-from emendrix.eu.xml_ import NOT_WELL_FORMED, fromstring
+from emendrix.eu.xml_ import NOT_WELL_FORMED, fromstring_keeping_marks
 
 __all__ = [
     "ACT_ROOTS",
@@ -51,13 +56,15 @@ def act_documents(package: FormexPackage, counter: CoverageCounter) -> FormexDoc
     corrupt archive member is a coverage gap to report, not an exception to raise. A member
     the hardened parser declines to expand (`eu/xml_.py`) is counted the same way and for the
     same reason — it is equally a document this code could not read.
+
+    Only a selected document is cut, so no deletion is reported for one the tree never holds.
     """
     act: Element | None = None
     fallback: Element | None = None
     annexes: list[Element] = []
     for member in sorted(package.xml_members, key=lambda item: item.name):
         try:
-            root = fromstring(member.data)
+            root = fromstring_keeping_marks(member.data)
         except NOT_WELL_FORMED:
             counter.documents_unreadable += 1
             continue
@@ -70,7 +77,17 @@ def act_documents(package: FormexPackage, counter: CoverageCounter) -> FormexDoc
             act = root
         elif fallback is None:
             fallback = root
-    return (act if act is not None else fallback), tuple(annexes)
+    chosen = act if act is not None else fallback
+    living = None if chosen is None else _living(chosen, counter)
+    return living, tuple(_living(annex, counter) for annex in annexes)
+
+
+def _living(root: Element, counter: CoverageCounter) -> Element:
+    """One document without its deleted text; what was cut goes on the counter."""
+    cut = cut_deletions(root)
+    counter.deleted.extend(cut.deleted)
+    counter.marks.update(cut.tally)
+    return cut.root
 
 
 def documents_of(documents: FormexDocuments) -> tuple[Element, ...]:

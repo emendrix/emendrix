@@ -253,7 +253,8 @@ def test_the_tally_counts_rows_and_disputes_on_both_sides(
     """The three REACH entries: three disputed textless rows go and three disputes clear.
 
     The rows are the two legacy numerals and the container; the cleared disputes are `AN IV`,
-    `AN V` and the one change the silent parse disputed, so 38 disputed changes become 32. The
+    `AN V` and the one change the silent parse disputed, so 43 disputed changes become 37,
+    five of them the articles deleted with their title, which the metadata names alone. The
     flips are also read off the shift every other figure of the repair comes from.
     """
     results = [repaired(target) for target in read_targets(reach[0])]
@@ -263,7 +264,7 @@ def test_the_tally_counts_rows_and_disputes_on_both_sides(
     assert total.textless_before - total.textless_after == 3
     assert total.changes_before - total.changes_after == 3
     assert (total.cleared, total.raised) == (3, 0)
-    assert (total.disputed_before, total.disputed_after) == (38, 32)
+    assert (total.disputed_before, total.disputed_after) == (43, 37)
     flipped = sum(
         len(shift_between(result.target.entry, result.entry).disputed_flipped)
         for result in results

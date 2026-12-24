@@ -104,6 +104,14 @@ def test_the_json_round_trips_through_the_model(
     assert restored.metrics.localisation == run.metrics.localisation
 
 
+def test_a_report_committed_before_the_mark_counters_still_loads() -> None:
+    directory = Path(__file__).resolve().parents[2] / "reports" / "eval"
+    committed = EvalRun.model_validate_json((directory / "2026-10-08-dfe620a.json").read_bytes())
+    parser = committed.metrics.parser
+    assert parser.units > 0
+    assert (parser.deleted_spans, parser.marks_unread) == (0, 0)
+
+
 def test_the_report_states_what_it_does_not_measure(run: EvalRun, corpus: EvalCorpus) -> None:
     """The rigour table is fixed text: it never softens because a number came out well."""
     rendered = render_markdown(run, corpus)

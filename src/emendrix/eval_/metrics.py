@@ -58,6 +58,8 @@ class CoverageStats(BaseModel):
     heading_mismatches: int = Field(default=0, ge=0)
     unreadable_dates: int = Field(default=0, ge=0)
     unknown_elements: int = Field(default=0, ge=0)
+    deleted_spans: int = Field(default=0, ge=0)
+    marks_unread: int = Field(default=0, ge=0)
 
     def merge(self, other: CoverageStats) -> CoverageStats:
         return CoverageStats(
@@ -70,11 +72,18 @@ class CoverageStats(BaseModel):
             heading_mismatches=self.heading_mismatches + other.heading_mismatches,
             unreadable_dates=self.unreadable_dates + other.unreadable_dates,
             unknown_elements=self.unknown_elements + other.unknown_elements,
+            deleted_spans=self.deleted_spans + other.deleted_spans,
+            marks_unread=self.marks_unread + other.marks_unread,
         )
 
     @property
     def clean(self) -> bool:
-        return not (self.unknown_elements or self.unmapped_identifiers or self.documents_unreadable)
+        return not (
+            self.unknown_elements
+            or self.unmapped_identifiers
+            or self.documents_unreadable
+            or self.marks_unread
+        )
 
 
 NO_COVERAGE: Final = CoverageStats()

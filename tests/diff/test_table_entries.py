@@ -404,7 +404,7 @@ def counts(delta: EntryDelta | None) -> Counts:
 @pytest.mark.parametrize(
     ("before", "after", "unit", "expected", "keys"),
     [
-        ("20160203", "20160308", "AN XVII", (0, 0, 1, 0, 1698), [("amended", "23")]),
+        ("20160203", "20160308", "AN XVII", (0, 0, 1, 0, 1548), [("amended", "23")]),
         (
             "20170302",
             "20170704",
@@ -412,7 +412,7 @@ def counts(delta: EntryDelta | None) -> Counts:
             (12, 0, 0, 23, 8),
             [("added", str(n)) for n in range(32, 44)],
         ),
-        ("20170302", "20170704", "AN XVII", (1, 0, 0, 581, 1124), [("added", "68")]),
+        ("20170302", "20170704", "AN XVII", (1, 0, 0, 566, 988), [("added", "68")]),
         ("20210101", "20210215", "AN XIV", (0, 0, 1, 0, 53), [("amended", "42")]),
         (
             "20220301",
@@ -421,7 +421,7 @@ def counts(delta: EntryDelta | None) -> Counts:
             (5, 0, 0, 0, 54),
             [("added", str(n)) for n in range(55, 60)],
         ),
-        ("20251023", "20260511", "AN XVII", (1, 0, 0, 0, 1979), [("added", "83")]),
+        ("20251023", "20260511", "AN XVII", (1, 0, 0, 0, 1825), [("added", "83")]),
     ],
 )
 def test_the_committed_reach_pairs_read_these_entry_diffs(
@@ -432,8 +432,8 @@ def test_the_committed_reach_pairs_read_these_entry_diffs(
     expected: Counts,
     keys: list[tuple[str, str]],
 ) -> None:
-    """Measured 2026-10-16. The 2017 pair is the re-typesetting: 604 rows moved in whitespace
-    alone across the two annexes and not one of them is a change."""
+    """The 2017 pair is the re-typesetting: 589 rows moved in whitespace alone across the two
+    annexes and not one of them is a change. A row marked as deleted is not an entry."""
     delta = reach_delta(module_client, before, after)[unit]
     assert counts(delta) == expected
     assert delta is not None
@@ -444,19 +444,28 @@ def test_the_committed_reach_pairs_read_these_entry_diffs(
 def test_appendix_13_arrives_as_a_new_table_with_ninety_entries(
     module_client: CellarClient,
 ) -> None:
-    """2021-01-01 to 2021-02-15: Annex XVII gains Appendix 13 whole, beside four other moves."""
+    """2021-01-01 to 2021-02-15: Annex XVII gains Appendix 13 whole, beside nine other
+    moves, three of them rows the newer document marks as deleted."""
     delta = reach_delta(module_client, "20210101", "20210215")["AN XVII"]
-    assert counts(delta) == (91, 0, 3, 0, 1788)
+    assert counts(delta) == (91, 3, 5, 0, 1632)
     assert delta is not None
     per_table: dict[str, list[str]] = {}
     for change in delta.changes:
         per_table.setdefault(change.container.canonical, []).append(change.kind)
-    assert per_table["AN XVII"] == ["amended", "amended", "amended", "added"]
+    assert per_table["AN XVII"] == [
+        "amended", "removed", "amended", "amended", "amended", "amended",
+        "removed", "removed", "added",
+    ]  # fmt: skip
     assert per_table["AN XVII APP 13"] == ["added"] * 90
     assert [c.key for c in delta.changes if c.container.canonical == "AN XVII"] == [
         "3",
+        "22",
         "28",
+        "46",
+        "58",
         "63",
+        "67",
+        "68",
         "75",
     ]
     assert len(delta.tables) == 9
@@ -464,10 +473,10 @@ def test_appendix_13_arrives_as_a_new_table_with_ninety_entries(
 
 
 def test_the_eval_corpus_reach_pair_reads_its_annex_xvii_rows(module_client: CellarClient) -> None:
-    """2008-10-12 to 2009-01-20 is in the eval corpus; its 40 changes include Annex XVII, whose
+    """2008-10-12 to 2009-01-20 is in the eval corpus; its 45 changes include Annex XVII, whose
     main table has 31 amended rows and Appendix 2 five, with four whitespace-only rows apart."""
     deltas = reach_delta(module_client, "20081012", "20090120")
-    assert len(deltas) == 40
+    assert len(deltas) == 45
     assert sum(1 for delta in deltas.values() if delta is not None) == 1
     assert counts(deltas["AN XVII"]) == (0, 0, 36, 4, 1254)
 

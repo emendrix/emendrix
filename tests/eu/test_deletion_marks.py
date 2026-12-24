@@ -40,15 +40,25 @@ from deletions_pins import (
     SHORT_SELLING_REINSERTED,
     deletions_client,
 )
-from emendrix.core import DeletedUnit, LocationCode, ProvisionNode, ProvisionTree, VersionId
+from emendrix.core import (
+    ChangeType,
+    DeletedUnit,
+    Delta,
+    LocationCode,
+    ProvisionNode,
+    ProvisionTree,
+    VersionId,
+)
+from emendrix.diff import compute_delta
 from emendrix.eu.cache import FixtureResponseCache, read_manifest
 from emendrix.eu.fixture_pins import DELETIONS_PINNED, ORIGINAL
+from emendrix.eu.formex import ParsedAct, parse_act
 from emendrix.eu.formex.marks import UNREAD_MARKS, CutDocument, cut_deletions
 from emendrix.eu.formex.model import CoverageCounter, ParserCoverage
 from emendrix.eu.formex.parse import build_tree
 from emendrix.eu.formex.text import flat_text
 from emendrix.eu.identifiers import Celex, act_id
-from emendrix.eu.packages import FormexPackage, read_package
+from emendrix.eu.packages import FormexMember, FormexPackage, read_package
 from emendrix.eu.xml_ import fromstring, fromstring_keeping_marks
 from eu_pins import FIXTURE_DIR
 
@@ -62,6 +72,20 @@ def _package(celex: str, version: str) -> FormexPackage:
     found = deletions_client().fetch_formex(act, asked)
     assert isinstance(found, FormexPackage)
     return found
+
+
+def _package_of(*members: FormexMember) -> FormexPackage:
+    """These members as a package of an act whose tables nobody profiles."""
+    act = Celex.parse("32024R1689")
+    return FormexPackage(
+        act=act_id(act),
+        requested_version=act.version,
+        served_version=act.version,
+        language="ENG",
+        source_url="",
+        fetched_at=datetime(2026, 12, 24, tzinfo=UTC),
+        members=members,
+    )
 
 
 def _documents(
@@ -207,6 +231,104 @@ def test_a_reinserted_article_is_alive_and_not_deleted() -> None:
     assert cut.tally["reinserted"] == 1
 
 
+# ------------------------------------------------------------------------ the shipped parse
+
+
+@cache
+def _parsed(celex: str, version: str) -> ParsedAct:
+    return parse_act(_package(celex, version))
+
+
+def _delta(celex: str, before: str, after: str) -> Delta:
+    return compute_delta(_parsed(celex, before).tree, _parsed(celex, after).tree)
+
+
+def _of_kind(delta: Delta, kind: ChangeType) -> list[str]:
+    return [change.unit.canonical for change in delta.changes if change.change_type is kind]
+
+
+def _listed(celex: str, version: str) -> tuple[str, ...]:
+    return tuple(unit.location.canonical for unit in _parsed(celex, version).tree.deleted_units)
+
+
+@pytest.mark.parametrize("case", CASES, ids=[case[1] for case in CASES])
+def test_the_parse_reads_the_living_text_and_lists_what_was_deleted(
+    case: tuple[str, str, int, int, tuple[str, ...]],
+) -> None:
+    celex, version, _, living, deleted = case
+    parsed, cut = _parsed(celex, version), _cut(celex, version)
+    assert len(parsed.tree.roots) == living
+    assert _listed(celex, version) == deleted
+    assert parsed.tree.roots == _living_tree(celex, version).roots
+    assert parsed.coverage.deleted_spans == cut.tally["spans"] > 0
+    assert parsed.coverage.deleted_implicit == cut.tally["implicit"]
+    assert parsed.coverage.deleted_crossing == cut.tally["crossing"]
+    assert parsed.coverage.deleted_reinserted == cut.tally["reinserted"]
+
+
+def test_a_deletion_ships_with_the_old_text_and_no_new_one() -> None:
+    delta = _delta(EIDAS, ORIGINAL, EIDAS_2024_MAY)
+    assert _of_kind(delta, ChangeType.DELETED) == ["AR 17", "AR 18"]
+    published = _parsed(EIDAS, ORIGINAL).tree
+    for change in delta.changes:
+        if change.change_type is ChangeType.DELETED:
+            node = published.find(change.unit)
+            assert node is not None
+            assert (change.before, change.after) == (node.text, None)
+
+
+def test_a_deletion_is_a_change_only_at_the_version_that_made_it() -> None:
+    """The older side already lists 17 and 18, as a first held version would, so no row is made."""
+    delta = _delta(EIDAS, EIDAS_2024_MAY, EIDAS_2024_OCTOBER)
+    assert _listed(EIDAS, EIDAS_2024_MAY) == ("AR 17", "AR 18")
+    assert _of_kind(delta, ChangeType.DELETED) == ["AR 19"]
+    assert not {"AR 17", "AR 18"} & {change.unit.canonical for change in delta.changes}
+
+
+def test_annexes_are_deleted_like_articles() -> None:
+    delta = _delta(CONSTRUCTION, CONSTRUCTION_2024, CONSTRUCTION_2026)
+    assert tuple(_of_kind(delta, ChangeType.DELETED)) == _CONSTRUCTION_DELETED
+
+
+def test_an_article_brought_back_is_an_insertion() -> None:
+    delta = _delta(SHORT_SELLING, SHORT_SELLING_DELETED, SHORT_SELLING_REINSERTED)
+    assert "AR 15" in _of_kind(delta, ChangeType.INSERTED)
+    assert "AR 15" not in _of_kind(delta, ChangeType.DELETED)
+
+
+@pytest.mark.parametrize(
+    "path",
+    sorted((*FIXTURE_DIR.glob("*.fmx4.zip"), *DELETIONS_DIR.glob("*.fmx4.zip"))),
+    ids=lambda path: path.name,
+)
+def test_no_committed_package_carries_a_mark_that_cannot_be_read(path: Path) -> None:
+    coverage = parse_act(_package_of(*read_package(path.read_bytes()))).coverage
+    assert coverage.marks_unread == ()
+
+
+def test_a_unit_alive_in_another_document_is_not_deleted() -> None:
+    annex = "<ANNEX><TITLE><TI><P>ANNEX I</P></TI></TITLE><CONTENTS><P>x</P></CONTENTS></ANNEX>"
+    act = f"<ACT><ENACTING.TERMS/>{_mark('1')}{annex}{_end('1')}</ACT>"
+    alone = parse_act(_package_of(FormexMember(name="act.xml", data=act.encode())))
+    assert [unit.location.canonical for unit in alone.tree.deleted_units] == ["AN I"]
+    both = parse_act(
+        _package_of(
+            FormexMember(name="act.xml", data=act.encode()),
+            FormexMember(name="annex.xml", data=annex.encode()),
+        )
+    )
+    assert [root.location.canonical for root in both.tree.roots] == ["AN I"]
+    assert both.tree.deleted_units == ()
+    assert both.coverage.deleted_reinserted == 1
+
+
+def test_a_mark_that_cannot_be_read_is_a_coverage_gap() -> None:
+    act = f"<ACT><ENACTING.TERMS/><P>a{_mark('1')}b</P></ACT>"
+    coverage = parse_act(_package_of(FormexMember(name="a.xml", data=act.encode()))).coverage
+    assert coverage.marks_unread == (("unclosed", 1),)
+    assert not coverage.clean
+
+
 # ------------------------------------------------------------------------ parts
 
 
@@ -280,17 +402,7 @@ UNTOUCHED: Final = [
 @pytest.mark.parametrize("path", UNTOUCHED, ids=lambda path: path.name)
 def test_a_document_that_deletes_nothing_is_read_exactly_as_before(path: Path) -> None:
     """Joining the text around the dropped instructions may not lose or move a character."""
-    members = read_package(path.read_bytes())
-    act = Celex.parse("32024R1689")
-    package = FormexPackage(
-        act=act_id(act),
-        requested_version=act.version,
-        served_version=act.version,
-        language="ENG",
-        source_url="",
-        fetched_at=datetime(2026, 12, 24, tzinfo=UTC),
-        members=members,
-    )
+    package = _package_of(*read_package(path.read_bytes()))
     plain = tuple(root for _, root in _documents(package, fromstring))
     cuts = [cut_deletions(root) for _, root in _documents(package, fromstring_keeping_marks)]
     assert [cut.deleted for cut in cuts] == [()] * len(plain)

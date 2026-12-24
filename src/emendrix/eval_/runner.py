@@ -142,6 +142,8 @@ def _coverage(*parsed: ParsedAct) -> CoverageStats:
                 heading_mismatches=report.heading_mismatches,
                 unreadable_dates=report.unreadable_dates,
                 unknown_elements=report.unknown_total,
+                deleted_spans=report.deleted_spans,
+                marks_unread=sum(count for _, count in report.marks_unread),
             )
         )
     return total

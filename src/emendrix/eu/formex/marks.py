@@ -161,7 +161,7 @@ class _Cutter:
     units: list[tuple[Element, str | None]] = field(default_factory=list)
     """Units dropped whole: the uncut element, and the act its outermost span names."""
     unnumbered: int = 0
-    """Living units whose number was deleted, so the tree can no longer place them."""
+    """Living units whose number was deleted, so the tree cannot place them."""
 
     def __post_init__(self) -> None:
         self._opens = {span.opened: span for span in self.spans}

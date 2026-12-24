@@ -12,11 +12,19 @@ The numbers measured on the five pinned documents on 2026-08-06 are asserted in
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from emendrix.core import AmendingActDoc, ProvisionTree
+from emendrix.core import (
+    AmendingActDoc,
+    DeletedUnit,
+    ProvisionLocation,
+    ProvisionNode,
+    ProvisionTree,
+)
+from emendrix.eu.formex.marks import UNREAD_MARKS
 
 __all__ = ["CoverageCounter", "ParsedAct", "ParsedAmendingAct", "ParserCoverage"]
 
@@ -34,6 +42,9 @@ class ParserCoverage(BaseModel):
     child, whose content is then joined to the sentence it interrupts. That class was closed on
     2026-09-01 by measurement over the packages committed that day, and nothing holds it closed
     for a package fetched later, so it is counted on every parse rather than asserted once.
+
+    The `deleted_*` counts are information: what the source marks as deleted and the parse left
+    out. `marks_unread` is the gap beside them, marks that could not be read and cut nothing.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -67,6 +78,23 @@ class ParserCoverage(BaseModel):
         "nor the detached set, so their content joins the text beside it instead of opening a "
         "line. Empty over the 44 packages committed on 2026-09-01.",
     )
+    deleted_spans: int = Field(
+        default=0, ge=0, description="Passages the source marks as deleted, left out of the text."
+    )
+    deleted_implicit: int = Field(
+        default=0, ge=0, description="Of those, consequences the amending act did not spell out."
+    )
+    deleted_crossing: int = Field(
+        default=0, ge=0, description="Of those, spans that open and close under different parents."
+    )
+    deleted_reinserted: int = Field(
+        default=0, ge=0, description="Units printed both deleted and alive, read as alive."
+    )
+    marks_unread: tuple[tuple[str, int], ...] = Field(
+        default=(),
+        description="Problem → count of amendment marks that could not be read, sorted by "
+        "problem. Each one cut nothing, so deleted text may still be in the tree.",
+    )
 
     @property
     def unknown_total(self) -> int:
@@ -80,6 +108,7 @@ class ParserCoverage(BaseModel):
             and not self.undetached_blocks
             and not self.unmapped_identifiers
             and not self.documents_unreadable
+            and not self.marks_unread
         )
 
 
@@ -97,6 +126,20 @@ class CoverageCounter:
     unreadable_dates: int = 0
     unknown: Counter[str] = field(default_factory=Counter)
     undetached: Counter[str] = field(default_factory=Counter)
+    marks: Counter[str] = field(default_factory=Counter)
+    deleted: list[DeletedUnit] = field(default_factory=list)
+
+    def deleted_beside(self, living: Iterable[ProvisionNode]) -> tuple[DeletedUnit, ...]:
+        """The units deleted and not alive anywhere in the package, one per location.
+
+        A document is cut on its own, so a unit alive in a different one is only seen here.
+        """
+        alive = {node.location for node in living}
+        gone: dict[ProvisionLocation, DeletedUnit] = {}
+        for unit in self.deleted:
+            gone.setdefault(unit.location, unit)
+        self.marks["reinserted"] += len(alive & gone.keys())
+        return tuple(unit for location, unit in gone.items() if location not in alive)
 
     def freeze(self) -> ParserCoverage:
         return ParserCoverage(
@@ -110,6 +153,13 @@ class CoverageCounter:
             unreadable_dates=self.unreadable_dates,
             unknown_elements=tuple(sorted(self.unknown.items())),
             undetached_blocks=tuple(sorted(self.undetached.items())),
+            deleted_spans=self.marks["spans"],
+            deleted_implicit=self.marks["implicit"],
+            deleted_crossing=self.marks["crossing"],
+            deleted_reinserted=self.marks["reinserted"],
+            marks_unread=tuple(
+                (name, count) for name, count in sorted(self.marks.items()) if name in UNREAD_MARKS
+            ),
         )
 
 
