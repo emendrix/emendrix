@@ -2037,16 +2037,16 @@ Named rather than discovered later; the eval report's disagreement list is the l
   nothing else in the pair moved. The structural diff against the metadata leaves those five units
   out and reads precision 0.200, recall 1.000 and F1 0.333 over 40 units, where it read 0.178, 1.000
   and 0.302 over 45. The two are not comparable, because the denominator is a different one.
-- **The published changelogs count these gaps of our own reading as disputes until they are
-  repaired, measured 2026-12-24.** `emendrix repair places` was run over a clone of the public
-  repository at `e95d54d` (72 acts, 467 entries). It would rewrite 82 entries, and in 46 of them the
-  signals of at least one change move. The clone then holds 3 878 changes where 3 882 are published,
-  621 disputed where 1 118 are, and 77 rows with no text on either side where 81 are; the Capital
-  Requirements Regulation (`32013R0575`) reads 223 disputed where it reads 446. **The two sets
+- **The published changelogs counted these gaps of our own reading as disputes until they were
+  repaired on 2026-12-24.** `emendrix repair places` ran over the hosted record at `e95d54d` (72
+  acts, 467 entries). It rewrote 82 entries, and in 46 of them the signals of at least one change
+  moved. The record then held 3 878 changes where it had held 3 882, 621 disputed where 1 118 had
+  been, and 77 rows with no text on either side where 81 had been; the Capital Requirements
+  Regulation (`32013R0575`) read 223 disputed where it had read 446. **The two sets
   answer different questions and are not comparable.** No text was compared again and no change was
   judged again: a source that named a chapter or a range had been counted as naming nothing. 493
-  changes stop being disputed and none starts. Nine rows go, all with no text and no prose: `AR
-  495i-495v`, and eight for the plain article a Latin suffix had been read as. Five come, with no
+  changes stopped being disputed and none started. Nine rows went, all with no text and no prose: `AR
+  495i-495v`, and eight for the plain article a Latin suffix had been read as. Five came, with no
   text and disputed: Article 220a of `32013R1308` and Articles 6a, 6b, 8a and 8d of `32009R1060`. 15
   articles are listed in `group_only_units`. Of the 621, the metadata alone is silent about 258,
   both other signals about 126 and the instruction parse alone about 116; 77 have no text on either
@@ -2055,5 +2055,6 @@ Named rather than discovered later; the eval report's disagreement list is the l
   notice has gained an annotation since it was published, and 14 entries whose amending act today's
   reader finds one article in (13 consolidations dated 2024-01-09 made by `32023R2869`, and
   `02012R0236-20240116` made by `32023R2845`), because the repair corrects a signal and does not add
-  one that took no part. The hosted record had not been repaired when this was measured, so a page
-  served then still shows the earlier counts.
+  one that took no part. The repaired record was published at `7a190e0`, and a last dry run found
+  nothing left to correct. A changelogs repository published before that date and not repaired
+  still shows the earlier counts.
