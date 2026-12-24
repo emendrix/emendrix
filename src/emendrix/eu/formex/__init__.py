@@ -13,6 +13,7 @@ documents.py   which members of a package are documents, and where the units are
 marks.py       the text a consolidation marks as deleted, cut before anything reads it
 parse.py       the walk: package → ProvisionTree, with a coverage report beside it
 amending.py    an amending act: its own tree, what it amends, and the provisions it quotes
+outline.py     the articles and annexes in order, each with the divisions it sits in
 model.py       ParserCoverage — what the walk could not place, counted rather than hidden
 parser.py      Formex4Parser, the object the adapter holds
 ```
@@ -36,14 +37,34 @@ Three properties this package guarantees, each tested:
 
 from emendrix.eu.formex.amending import parse_amending_act
 from emendrix.eu.formex.model import ParsedAct, ParsedAmendingAct, ParserCoverage
+from emendrix.eu.formex.outline import (
+    ActOutline,
+    DivisionKind,
+    DivisionStep,
+    Outlines,
+    OutlineUnit,
+    between,
+    division_number,
+    members_of,
+    outline_of,
+)
 from emendrix.eu.formex.parse import parse_act
 from emendrix.eu.formex.parser import Formex4Parser
 
 __all__ = [
+    "ActOutline",
+    "DivisionKind",
+    "DivisionStep",
     "Formex4Parser",
+    "OutlineUnit",
+    "Outlines",
     "ParsedAct",
     "ParsedAmendingAct",
     "ParserCoverage",
+    "between",
+    "division_number",
+    "members_of",
+    "outline_of",
     "parse_act",
     "parse_amending_act",
 ]
