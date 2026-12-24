@@ -17,8 +17,12 @@ text that prose was written about together. Splitting the pair would leave a rea
 one text beside another, and would leave the next pass unable to see that the change is still
 stale. It is counted, and it is never reported as repaired.
 
-**Only a change this pass asked about records what it was shown.** The call was watched here,
-over the very texts it derived, so the digest states a fact rather than assuming one; every
+**A change published with no prose has no such pair**, so it takes today's text whatever the
+model did, and stays unexplained. A prompt the character cap makes refuse is refused on every
+pass, and putting its old text back would keep that text published for good.
+
+**Only a change this pass asked about, and whose text it wrote, records what it was shown.** The
+call was watched here, over the very texts it derived, so the digest states a fact; every
 sibling keeps the provenance it arrived with, which for an entry published before the field
 existed is none.
 
@@ -93,9 +97,10 @@ def _rebuilt(
 ) -> tuple[tuple[EmittedChange, ...], tuple[str, ...], int, tuple[int, ...]]:
     """Today's changes, each carrying the prose it is entitled to, and what that took.
 
-    A change asked about successfully carries the new answer; one that failed again is put back
-    exactly as it was committed, evidence and prose together, and a new change that failed is
-    the state the pipeline would have shipped it in.
+    A change asked about successfully carries the new answer. One that failed again is put back
+    exactly as it was committed, evidence and prose together, unless it had no prose: then it
+    takes today's text and its digest and stays unexplained. A new change that failed is the
+    state the pipeline would have shipped it in.
     """
     committed = _by_location(entry)
     keyed = keys_of(changes)
@@ -114,9 +119,13 @@ def _rebuilt(
                 witnessed.append(index)
                 repaired += 1
                 detail.append(f"{key[0]}: {asked}")
-            else:
+            elif found is None or found.sentences:
                 built.append(settled if found is None else found)
                 detail.append(f"{key[0]}: {asked}, and left as it was")
+            else:
+                built.append(settled)
+                witnessed.append(index)
+                detail.append(f"{key[0]}: {asked}, still unexplained, and its text corrected")
         elif change.textless:
             built.append(textless_change(change))
             detail.append(f"{key[0]}: no text on either side")

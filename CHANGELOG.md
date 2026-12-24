@@ -1969,8 +1969,10 @@ Named rather than discovered later; the eval report's disagreement list is the l
   corrects them forward, one new commit per entry, and asks the model again only where the evidence
   moved: 745 changes, of which 62 need no call because the character cap leaves their two texts
   identical. Its dry run prices all 745, so its figure is above the floor of what a pass would
-  send. The hosted record had not been repaired on that date, so a page served then may still show
-  a deleted article as current.
+  send. Those 62 were published with no explanation, so they take the corrected text and stay
+  unexplained; before that rule, the same day, the repair put their old text back. The hosted
+  record had not been repaired on that date, so a page served then may still show a deleted article
+  as current.
 - **The text store's layout is `1.1`, and a deleted provision is answered as deleted, since
   2026-12-24.** A stored version's header lists the articles and annexes its source marks as
   deleted, each with its heading and the deleting act and with no text. A file written before reads

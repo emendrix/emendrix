@@ -229,6 +229,41 @@ def test_a_change_that_fails_again_keeps_its_sentence_and_the_text_it_was_writte
     assert all("left as it was" in line for line in result.detail if line.startswith("AR 1:"))
 
 
+def test_a_change_with_no_published_prose_takes_the_corrected_text_and_stays_unexplained(
+    stale: Path,
+) -> None:
+    """There is no sentence to keep beside its text, so nothing holds the stale text in place.
+
+    A prompt the character cap leaves with two identical texts is refused on every pass, so
+    putting the old text back would keep it published for good. The digest goes with the text,
+    and a second pass over the rebuilt entry has nothing left to say about the change.
+    """
+    target = stale_target(stale)
+    changes = list(target.entry.changes)
+    changes[STALE] = changes[STALE].model_copy(
+        update={"outcome": None, "sentences": (), "unexplained": "refused"}
+    )
+    silent = RepairTarget(
+        path=target.path, entry=target.entry.model_copy(update={"changes": tuple(changes)})
+    )
+    engine = stub_engine.engine(stub_engine.refusing())
+    result = repaired(silent, engine)
+    assert result.entry is not None
+    assert (result.addressed, result.repaired, result.remaining) == (2, 0, 2)
+
+    key = keys_of([silent.entry.changes[STALE].change])[0]
+    [settled] = [c for c in result.entry.changes if c.change.location.canonical == key[0]]
+    [today] = [c for c in rederived(silent).delta.changes if c.location.canonical == key[0]]
+    assert (settled.change.before, settled.change.after) == (today.before, today.after)
+    assert settled.change.after != silent.entry.changes[STALE].change.after
+    assert not settled.sentences and settled.unexplained
+    assert recorded_digests(result.entry.evidence)[key] == digest_of(today)
+    assert any(line.startswith(f"{key[0]}: ") and "corrected" in line for line in result.detail)
+
+    again = rederived(RepairTarget(path=target.path, entry=result.entry)).plan
+    assert not again.moves
+
+
 def test_a_stored_text_a_digest_proves_is_stale_is_corrected_without_a_call(
     changelog_repo: Path,
 ) -> None:

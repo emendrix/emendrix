@@ -87,7 +87,8 @@ this one holds both provision trees, so the gate's coordinate check actually ran
 version identifiers and `detected_on` do not move, so no permalink and no feed id can, and the
 commit subject says the verbatim texts were re-derived rather than promising they did not move.
 A change the model fails on again keeps both its sentences and the stored text they were written
-about, which is one pair rather than two halves of two.
+about, which is one pair rather than two halves of two. A change published with no sentences has
+no such pair: it takes today's text, records its digest and stays unexplained.
 
 **A change to a profiled table gains its entry diff and keeps everything else.** `emendrix repair
 tables` re-parses both versions of each published entry with a change to a unit holding a

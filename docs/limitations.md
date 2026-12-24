@@ -221,7 +221,8 @@ published transition and asks the model again about the changes whose evidence m
 limits are worth knowing. A change the model fails on a second time keeps the sentences it has
 and the stored text they were written about, so a reader is never shown prose about one text
 beside another, and the change stays selectable for a later pass; it is counted as remaining and
-is never reported as repaired. A pass with a change budget starts an entry or it does not, and
+is never reported as repaired. A change published with no sentences takes the corrected text and
+stays unexplained, and is counted as remaining too. A pass with a change budget starts an entry or it does not, and
 never asks about half of one, because a corrected text under an un-re-explained sentence is the
 one state nothing downstream can detect. And a transition whose versions today's parser cannot
 produce, which is a package the cache lacks or a version with no readable English, is counted and
