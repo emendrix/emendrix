@@ -25,7 +25,7 @@ Both are **capabilities of the EU adapter, not part of the seam**: they hand the
 `core.SignalReport`s, so `emendrix.corroborate` contains no legal vocabulary at all and runs on the
 toy corpus unchanged.
 
-Three rules govern the merge, and the first two are the reason the numbers are worth anything:
+Four rules govern the merge, and the first two are the reason the numbers are worth anything:
 
 - **A signal that could not be computed is `UNAVAILABLE`, not dissent.** A corpus that publishes no
   amendment metadata is not disagreeing with the diff, and neither is a corpus that published
@@ -50,22 +50,29 @@ Three rules govern the merge, and the first two are the reason the numbers are w
   Since 2026-10-08 the metadata's location codes are read as the units the markup names before
   they are compared: a legacy Arabic annex number is the markup's Roman one (`AN 4` is `AN IV`),
   a dotted article is the article it sits in (`AR 3.1` is `AR 3`), and a key naming a part,
-  chapter, title or recital is counted in the signal's note rather than claimed as a unit.
+  chapter, title or recital is never claimed as a unit.
+- **A division confirms and never adds.** Since 2026-12-24 a part, title, chapter or section the
+  metadata names is looked up in the act's own structure, and a changed article inside it counts as
+  named. The articles in it whose text did not change are listed as `group_only_units` and are not
+  changes. A unit confirmed only that way is left out of both sides of every pairing.
 
 On the AI Act's Digital Omnibus amendment all three signals name the same 45 units and classify
 every one of them the same way: precision, recall and F1 of 1.000 on all three pairings, zero
 disputes. On the MDR's one-year postponement, the same. On REACH 2008 → 2009 they disagree loudly,
 the diff finds 45 changed units and the metadata names 8, and the disagreement is *correct*: the
 CLP Regulation ordered one word replaced "throughout the text", and the corpus annotates such a
-blanket amendment once without enumerating where it lands. That transition ships 37 disputed
+blanket amendment once without enumerating where it lands. That transition ships 32 disputed
 changes rather than leaving any of them out, which is the whole argument for publishing the
 disagreements. Until 2026-12-24 it read 40 units and 32 disputed changes: the CLP Regulation also
 deleted Title XI, and its Articles 112 to 116 were read as living text because the document still
-prints them between deletion marks. The five are `DELETED` changes since, and disputed, because the
-metadata names the title and not the articles under it. The two readings compare different texts
-and are not comparable. Until 2026-10-08 the metadata side read 9 units and the transition 33
-disputed changes: the ninth was `TIT XI` itself, a title, shipped as a textless change no diff
-could key, and counted in the metadata's note since.
+prints them between deletion marks. The five are `DELETED` changes since. The two readings compare
+different texts and are not comparable. Later the same day the metadata's `TIT XI` began to confirm
+the five articles under it, so the pair ships 32 disputed changes of 45 where it shipped 37, every
+one of them an article or annex no annotation names. The pairing then leaves the five out of both
+sides: 40 units against 8, precision 0.200, where it read 45 against 8, 0.178. That is a smaller
+denominator, not a closer agreement, and the two are not comparable. Until 2026-10-08 the metadata
+side read 9 units and the transition 33 disputed changes: the ninth was `TIT XI` itself, a title,
+shipped as a textless change no diff could key.
 
 ## Measured, on a corpus that supplies its own labels
 
@@ -149,11 +156,43 @@ Articles 112 to 116 deleted before both of their versions. 7 071 marked passages
 mark was unreadable. The counts fell because less text is read, and the documents are the same.
 
 No rate moved: localisation, both instruction pairings, classification, the disputed figure and
-the flagship read in `reports/eval/2026-12-24-e676b17.md` as they do in
+the flagship read in `reports/eval/2026-12-24-4f90ed3.md` as they do in
 `reports/eval/2026-10-08-dfe620a.md`, because in every corpus transition the deleted text was
 either on both sides or a part of a unit that changes anyway. That is a fact about these 18
 transitions and not about the rule. Over the published changelogs the same rule moves 244 of 467
 entries, and [`../CHANGELOG.md`](../CHANGELOG.md) has the totals.
+
+**Seven more readings came in on 2026-12-24, and none of them moves a figure of this corpus.** The
+first five are about the metadata's location codes, the last two about the amending act's prose:
+
+- *A longer code is the article it names.* `CHA III AR 15` is `AR 15`.
+- *A range is every article it covers.* `AR 495i-495v` is read from the act's own order, not from
+  the numbers, and is a claim on each article.
+- *A division is a group.* `CHA III` confirms the changed articles inside it and adds none.
+- *The role `A` means deleted.* It reads like "add". Over the watched acts it covers a whole article
+  73 times, and all 73 are deleted at that version.
+- *A Latin suffix is a letter.* `AR 22 BI` is Article 22a, when the text holds one.
+- *A range in an amending act's prose is every article it covers*, and an article that is one
+  instruction inserts every provision it quotes.
+- *A list under a numbered paragraph is read*, when that paragraph's opening says "is amended as
+  follows".
+
+Those are gaps in our reading that closed. A lower disputed count under them says that fewer
+sources were misread as silent. It says nothing about how often the comparison is right, and a
+count before and a count after answer different questions and are **not comparable**.
+
+What keeps the score honest is what a group is not allowed to do. It agrees with whatever it holds,
+so scoring it would raise the agreement by construction. A unit the metadata names only through a
+group is therefore left out of both sides of the pairings and out of the classification, and
+counted as `group_confirmed_units`; a transition where every unit is confirmed that way is scored
+nowhere rather than as 1.000. A range and a lettered article are scored, because the source names
+the article.
+
+In the report of 2026-12-24 both group counts read 0, because no annotation and no instruction
+scored in the 18 transitions names a range, a division or a lettered article. So this corpus does
+not test these rules; the tests over the pinned acts in `tests/fixtures/eu/places/` do. One thing
+did change in it: two annotations of REACH's Annex XVII carry the role `A` and read `DELETED` where
+they read `INSERTED`. Both sit below the annex, so the unit is modified either way.
 
 **Table entries are in none of these figures.** The keyed diff of substance-table rows that rides
 on a change as `table_entries` has no labelled set to be scored against: the corpus metadata

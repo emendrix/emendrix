@@ -72,8 +72,9 @@ def _deterministic_rows(run: EvalRun) -> list[MetricRow]:
             f"F1 {instruction.micro_f1:.3f}",
             n=count(0 if instruction is None else instruction.cases, "transition"),
             meaning="A third, independent reading of the same question, from the amending act's "
-            "own prose. Weaker by construction: it cannot read a range or an instruction that "
-            "delegates to an annex, and those are counted as unread, never approximated.",
+            "own prose. Weaker by construction: it cannot read an instruction that delegates to an "
+            "annex, which is counted as unread, never approximated, and it reads a clause naming "
+            "two ranges as its first member only.",
         ),
         MetricRow(
             measure="Disputed changes (signals disagree)",

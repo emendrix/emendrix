@@ -1508,4 +1508,12 @@ that it names neither, and the list of units no change carries gains `group_only
 `group_confirmed` and `1.4` among its versions. No signal names a division yet, so no page's
 verdict, count or agreement figure moved. **No `id=` is new or gone**, no `<title>` or description
 moved, the tree holds 97 HTML files as before, and the stylesheet and the script did not move.
+
+Read again on 2026-12-24, a third time, when the evaluation was run again after ranges, divisions
+and lettered articles began to be read through the act's own structure. One file moved and none was
+added: the methodology page (21 702 to 21 752 bytes), whose provenance line names the report of that
+date at revision `4f90ed3` where it named the one at `e676b17`, which the later report supersedes,
+and whose row on the instruction parse no longer says that a range cannot be read.
+Every figure on it reads as before. **No `id=` is new or gone**, no `<title>` or description moved,
+the tree holds 97 HTML files as before, and the stylesheet and the script did not move.
 """

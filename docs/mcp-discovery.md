@@ -138,9 +138,10 @@ and what moved is the answer for a provision whose newest stored version marks i
 keep `exists` at `no` and say in `sentence` that it was deleted, none of the three lists nearest
 locations for it, and `provision_text` carries `deleted`, with the deleting act and the version
 holding its last text where they are known. A search service that sends no `deleted` field is
-answered as `0.7.0` answered it. `tools/list` over the record's test fixtures measures 149,548
-bytes. In `0.7.0` the tools, resources and prompts were those of `0.6.0`, and what moved is what they
-say and how much: every tool description, parameter description and result-schema description
+answered as `0.7.0` answered it. `tools/list` over the record's test fixtures measures 149,951
+bytes, where it measured 149,548 before `group_only_units` joined the event rows the same day, and
+a test holds it to 150,000. In `0.7.0` the tools, resources and prompts were those of `0.6.0`, and
+what moved is what they say and how much: every tool description, parameter description and result-schema description
 states what the tool takes and returns, and none tells the calling
 model what to do, the relay rules they carried (give each act's `url` when listing acts, repeat a
 read citation's `sentence`, hand a search result's `text_args` to `provision_text`, pass a

@@ -119,9 +119,9 @@ the text the model sees and a count in the run statistics.
 Failure is a value, as everywhere else: a provider error yields `ExplanationUnavailable` on that one
 change and the other forty-four still ship. The same applies to a change with nothing *to* explain.
 Corroboration appends one per unit that the corpus metadata named and the diff did not, and since
-the diff is the only signal carrying text, those reach this stage with no quotable text at all (210
-of the 3 723 changes in the published changelogs on 2026-12-24). They keep their slot, carry the
-reason, and never raise.
+the diff is the only signal carrying text, those reach this stage with no quotable text at all (81
+of the 3 882 changes in the published changelogs at the end of 2026-12-24). They keep their slot,
+carry the reason, and never raise.
 
 Two rules, both in force since 2026-10-08, keep a signal from saying more than it knows. An
 instruction parse that read its amending act and claims nothing in the consolidation's window is
@@ -133,10 +133,20 @@ textless change: it is published by name in the entry's corroboration report as
 carries no text, naming a unit no other signal names, is not evidence of a change in this
 consolidation, so it is moved from the change list to the report and never dropped.
 
+A third rule, since 2026-12-24, says what a chapter's name is worth. A signal can name a division of
+the act (a part, title, chapter or section) rather than its articles. The division **confirms and
+never adds**: a changed article inside it that no claim of the signal names reads `observed`, with
+the division named in `detail`, and an article in it whose text did not change is listed by name in
+the report as `group_only_units`. "Chapter 2 is replaced" can mean that only the heading was, so
+claiming every article would publish changes nobody made. Because a division agrees with whatever
+it holds, the eval scores no unit confirmed only that way and counts it instead. A range of
+articles is different: the source names the articles, so each one is a claim and can add a change.
+
 There are three signals and no fourth. Since 2026-12-24 the parser cuts the text a consolidation
 marks as deleted, and the marks name the act that deleted it, but they come from the same file the
 structural diff reads. They decide what a version's text is, and they never corroborate a change:
-a deletion only the diff found ships `disputed` as before.
+a deletion only the diff found ships `disputed` as before, and one whose chapter the metadata names
+as deleted is confirmed by the metadata, not by the mark.
 
 **Entries published before these rules are brought under them by `emendrix repair signals`.**
 It applies the two rules above and one more, also in force since 2026-10-08: the metadata's

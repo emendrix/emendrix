@@ -79,6 +79,14 @@ that, because a mark comes from the same file as the text and is not a second wi
 cannot be read cuts nothing and is counted in `ParserCoverage.marks_unread`. What the rule leaves
 out is in [`./limitations.md`](./limitations.md).
 
+**An act's outline is read beside the tree** (`outline.py`), since 2026-12-24. The tree leaves
+parts, titles, chapters and sections out, because the unit of change is the article. The metadata
+and amending acts still name them, so the outline lists every article and annex in document order,
+each article with the divisions around it. `eu/places.py` resolves a range, a division or a
+lettered article through it. It is read only when a window names such a place, no location or
+stored text depends on it, and outside `eu/` a division is only a name with its member units
+(`core.GroupClaim`).
+
 **Table rows ride beside the tree, never in it.** A `TBL` contributes its prose to the enclosing
 provision's text and no coordinates of its own, so a change inside an annex table lands on the
 section or annex that holds it. For the eight acts whose substance tables are profiled, the

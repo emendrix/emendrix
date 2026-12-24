@@ -199,6 +199,10 @@ def test_the_legacy_annex_numbers_name_the_annexes_the_markup_names(run: EvalRun
 def test_nothing_is_dropped_across_the_whole_corpus(run: EvalRun) -> None:
     """2 disputed of 98 changes, and every one of them ships.
 
+    The two group counts read 0 because no annotation in this corpus names a division, a range or
+    a Latin suffix. The rules of 2026-12-24 that resolve those therefore move nothing here, and
+    this corpus says nothing about how well they read.
+
     It read 6 of 100, with `(4, 2)` for the two unit counts, until the metadata's location
     codes were read as the markup's units on 2026-10-08. REACH's `@20081012` shipped `AN 4` and
     `AN 5` as textless metadata-only changes and `AN IV` and `AN V` as diff-only ones, all four

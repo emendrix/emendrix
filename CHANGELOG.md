@@ -1950,7 +1950,7 @@ Named rather than discovered later; the eval report's disagreement list is the l
   before it offered 179, and the subset recording holds 9 schema repairs where it held 7, both
   counts of one recording. Judged faithfulness reads 15 of 20 (0.750) with the same five entries
   failing, the sample digest moved, and `human review` stays `pending`. The two reports are
-  `reports/eval/2026-10-08-dfe620a.md` and `reports/eval/2026-12-24-e676b17.md`, and neither is
+  `reports/eval/2026-10-08-dfe620a.md` and `reports/eval/2026-12-24-4f90ed3.md`, and neither is
   adjusted for the other.
 - **REACH 2008 to 2009 ships 45 changes, 37 of them disputed, since 2026-12-24**, where it shipped
   40 and 32. The pair is outside the labelled corpus. The CLP Regulation deleted REACH's Title XI,
@@ -1998,3 +1998,62 @@ Named rather than discovered later; the eval report's disagreement list is the l
   still reads `changed`. `tools/list` over the record package's test fixtures measures 149,548
   bytes. The MCP Registry carries `0.8.0` only once an image serving the card with that version is
   deployed and the operator publishes it.
+- **A range, a chapter and a lettered article are read through the act's own structure, since
+  2026-12-24.** The EU's metadata and the amending acts sometimes name a change by "Articles 495i to
+  495v", "Chapter III" or "Article 22 bis", and until that date the articles meant were published as
+  ones that source had not named, `disputed`. An article inside a longer metadata code is now that
+  article. A range is a claim on every article the act holds between its two ends, in the metadata
+  and in an amending act's prose. A Latin suffix is the lettered article when the text holds it. The
+  metadata's role `A` means deleted, not added: over the watched acts it covers a whole article 73
+  times and all 73 are deleted. **A part, title, chapter or section confirms and never adds**: it
+  makes the metadata agree about a changed article it holds, and the articles in it whose text did
+  not change are listed as `group_only_units` in the report and the act index, never as changes. An
+  amending article that is one instruction now claims every provision it quotes, and a list under a
+  numbered paragraph is read when that paragraph opens with "is amended as follows". The payload is
+  schema `1.4`, whose signals carry `groups`; in an older document their absence means that a
+  division, if one was named, was only counted. With the new list `tools/list` of the MCP server
+  measures 149,951 bytes over the test fixtures, where it measured 149,548 earlier that day.
+- **What those readings still leave out, as of 2026-12-24.** Counted in the signal's note: a code
+  that names only a heading, a recital or a bare annex; a division the act prints twice or not at all
+  under that name; a range whose ends are not both in the text; and a lettered article no compared
+  version holds, which stays a claim on the article without the letter. An amending act's
+  instruction that names a division and no article claims none of its articles. Not counted
+  anywhere: a clause that names two ranges is read as its first article only, and an article number
+  is read with one letter after it, so "Article 325az" is read as Article 325a.
+  `docs/limitations.md` has the full list.
+- **No evaluation figure moved when ranges and divisions began to be read on 2026-12-24.** The corpus
+  names no range, division or lettered article in its 18 transitions, so it does not test these
+  rules, and the pinned acts under `tests/fixtures/eu/places/` do. The report gains two counts,
+  `group_confirmed_units` and `group_only_units`, both 0: a unit the metadata names only through a
+  division is left out of both sides of every pairing and out of the classification, because a
+  division agrees with whatever it holds. Two annotations of REACH's Annex XVII in the window ending
+  2021-02-15 read `DELETED` where they read `INSERTED`, below a unit that is modified either way. No
+  prompt changed, no recording was made, and `human review` stays `pending`. A re-score on the same
+  date supersedes the earlier one, so `reports/eval/2026-12-24-e676b17.md` is replaced by
+  `reports/eval/2026-12-24-4f90ed3.md` rather than joined by it, and the two carry the same figures.
+  Its review sheet is the one already generated for that date, over the same twenty entries.
+- **REACH 2008 to 2009 ships 32 disputed changes of 45 under these readings**, where it shipped 37
+  earlier on 2026-12-24. The metadata's `TIT XI` confirms the deletion of Articles 112 to 116, and
+  nothing else in the pair moved. The structural diff against the metadata leaves those five units
+  out and reads precision 0.200, recall 1.000 and F1 0.333 over 40 units, where it read 0.178, 1.000
+  and 0.302 over 45. The two are not comparable, because the denominator is a different one.
+- **The published changelogs count these gaps of our own reading as disputes until they are
+  repaired, measured 2026-12-24.** `emendrix repair places` was run over a clone of the public
+  repository at `e95d54d` (72 acts, 467 entries). It would rewrite 82 entries, and in 46 of them the
+  signals of at least one change move. The clone then holds 3 878 changes where 3 882 are published,
+  621 disputed where 1 118 are, and 77 rows with no text on either side where 81 are; the Capital
+  Requirements Regulation (`32013R0575`) reads 223 disputed where it reads 446. **The two sets
+  answer different questions and are not comparable.** No text was compared again and no change was
+  judged again: a source that named a chapter or a range had been counted as naming nothing. 493
+  changes stop being disputed and none starts. Nine rows go, all with no text and no prose: `AR
+  495i-495v`, and eight for the plain article a Latin suffix had been read as. Five come, with no
+  text and disputed: Article 220a of `32013R1308` and Articles 6a, 6b, 8a and 8d of `32009R1060`. 15
+  articles are listed in `group_only_units`. Of the 621, the metadata alone is silent about 258,
+  both other signals about 126 and the instruction parse alone about 116; 77 have no text on either
+  side, and in 44 the signals name different kinds of change. The pass asks no model and carries
+  every explanation over. It leaves two things as they are: `02008R1272-20270101`, because its
+  notice has gained an annotation since it was published, and 14 entries whose amending act today's
+  reader finds one article in (13 consolidations dated 2024-01-09 made by `32023R2869`, and
+  `02012R0236-20240116` made by `32023R2845`), because the repair corrects a signal and does not add
+  one that took no part. The hosted record had not been repaired when this was measured, so a page
+  served then still shows the earlier counts.

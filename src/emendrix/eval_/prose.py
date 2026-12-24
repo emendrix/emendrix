@@ -133,10 +133,12 @@ they affect was removed from the corpus.
    REACH's 20 annotated annex units. The metadata's annex numbers are now read as the units the
    markup names, so one annex is one unit to both signals, and this class no longer produces a
    dispute. A report dated before 2026-10-08 counts it.
-4. **The instruction parse has two named blind spots.** It cannot read an instruction that
-   delegates to the amending act's own annex, or one that expresses a range (*"Annexes VI to X"*),
-   and it names an annex section without its annex when the prose does. These are counted as
-   unread instructions, never approximated.
+4. **The instruction parse has named blind spots.** It cannot read an instruction that delegates
+   to the amending act's own annex, and it names an annex section without its annex when the prose
+   does. A range (*"Annexes VI to X"*) was a third until 2026-12-24. Since that date it is read as
+   every unit the act's own structure holds from the first to the last; one that cannot be resolved
+   is claimed as its first member and counted in the signal's note. A clause that names two ranges
+   is read as its first member only, and is not counted.
 
 **Text a consolidation marks as deleted is cut before anything here is computed, since
 2026-12-24.** The Publications Office still prints a deleted article, paragraph or table row in
@@ -148,4 +150,15 @@ is read better. No precision, recall, F1, classification or disputed figure move
 marks are how one version is read and never a fourth signal: they come from the same file as the
 text the diff compares. The JSON beside this report counts the passages cut (`deleted_spans`)
 and the marks that could not be read (`marks_unread`); an unread mark cuts nothing.
+
+**Ranges, divisions and lettered articles are read through the act's own structure, since
+2026-12-24.** A range of articles and an article written with a Latin suffix (`AR 22 BI`, Article
+22a) are claims like any other. A part, title, chapter or section is a *group*: it confirms a
+change found in an article it holds and adds none. A unit the metadata names only through a group
+is left out of both sides of the pairings and out of the classification, because a group agrees
+with whatever it holds, and it is counted as *group-confirmed* instead. No annotation in this
+corpus names such a place, so both group counts read 0 and no figure above moved with the rule. Two
+annotations of REACH's Annex XVII in the window ending 2021-02-15 changed kind, because the role
+`A` is read as a deletion since that date; both sit below the annex, so the annex is modified
+either way.
 """

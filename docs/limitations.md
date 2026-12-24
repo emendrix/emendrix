@@ -38,10 +38,10 @@ What a reader should know about the rule:
 - *A deleted part of a provision still in force is not listed.* It leaves the text and the
   provision reads `MODIFIED`; only whole articles and annexes are listed by name as deleted, so a
   question about a deleted paragraph is answered as "no such provision".
-- *A deletion the metadata names only by its chapter or title ships `disputed`*, because such a code
-  is not resolved to the articles under it, as the next paragraph says. Over the published record,
-  120 of the 158 deletions the rule adds as new changes are disputed. That is a gap in what the
-  other signals say about them, not a doubt about the text.
+- *A deletion the metadata names only by its chapter or title is confirmed by that name*, since
+  2026-12-24, when the name can be read as one division of the older text (the next paragraph says
+  when it cannot). An entry published before that shows it `disputed` until `emendrix repair places`
+  corrects it.
 - *A mark that cannot be read cuts nothing and is counted* as `ParserCoverage.marks_unread`. None
   was found in the 541 versions the published changelogs named on 2026-12-24. The count is in the
   evaluation and not in the hosted poll's summary, so an unreadable mark in a later version would
@@ -51,7 +51,7 @@ What a reader should know about the rule:
   238 `DELETED` changes since. 62 changes there stay unexplained, because the character cap would
   leave a prompt two identical texts.
 
-**The metadata names some changes by a code that is not a unit, and those are counted, not
+**The metadata names some changes by a code that is not a unit, and not every one of those can be
 resolved.** Since 2026-10-08 the corpus metadata's location codes are read as the units the
 Formex markup names before they are compared: a legacy annex number in Arabic (`AN 4`) is the
 markup's Roman one (`AN IV`), by an explicit converter that refuses rather than guesses beyond
@@ -60,12 +60,36 @@ REACH's `AN 4` and `AN 5` shipped as two textless units beside the `AN IV` and `
 found, all four `disputed`; that was a difference of notation, and the published entries written
 before the date still carry it until they are repaired. A code naming a part, chapter, title,
 section or recital (`PRT`, `CHA`, `TIT`, `TIS`, `SCT`, `SECTION`, `P`, `CONSID`, or a bare `AN`)
-is not a unit of change at all. It is no longer appended as a textless change: the metadata
-signal's note says how many annotations in the window named one. **The articles under such a
-container are not resolved from it**, because that needs the provision tree the notice does not
-carry, so a diff unit whose only annotation names its chapter still reads as one the metadata
-did not name, and ships `disputed`. A dotted annex code (`AN I.7`) is not rewritten either and
-still reads as its own unit.
+is not a unit of change at all, and is not appended as a textless change. A dotted annex code
+(`AN I.7`) is not rewritten and still reads as its own unit.
+
+Since 2026-12-24 such codes are read through the act's own structure, taken from the two versions
+being compared. An article named inside a longer code (`CHA III AR 15`) is that article. A range
+(`AR 495i-495v`) is every article the act holds between its two ends. An article with a Latin
+suffix (`AR 22 BI`) is the lettered one, Article 22a, when the text holds it. A part, title,
+chapter or section confirms a change found in an article it holds, and never adds one: "replaced"
+can mean that only its heading was. Its other articles are listed by name in the entry's
+corroboration report, as `group_only_units`.
+
+What stays a counted gap, and a changed article whose only annotation is one of these still ships
+`disputed`:
+
+- a code that names only a heading, a recital, a bare `AN`, or a division with no number or with a
+  Latin suffix;
+- a division the act prints more than once under that name, or not at all, or whose own heading
+  could not be read;
+- a range whose two ends are not both in the text, in that order;
+- a Latin suffix naming an article the version does not hold. It is claimed as the article without
+  the letter, as before, and counted.
+
+**The same names in an amending act's own sentences are read less fully.** "Articles 15 to 21 are
+replaced" is claimed as every article between the two ends, and a range that cannot be resolved is
+claimed as its first member and counted. An instruction that names a division and no article claims
+none of its articles: "Chapter 6 is deleted" is an unread clause, which lowers the coverage figure
+in the signal's note, and "Section 2 is deleted" is a claim on a section, listed under
+`instruction_only_units`. Two gaps are *not* counted, so nothing in an entry shows them. A clause
+naming two ranges is read as the first member of the first one. And an article number is read with
+one letter after it, so "Article 325az" is read as Article 325a, which is another article.
 
 **Text extraction degrades on older Formex generations.** Structure is stable from the 2006 schema
 to the 2016 one; whitespace at element boundaries is not, and uncorrected it once reported *every*
@@ -93,14 +117,17 @@ the text" is one annotation and dozens of touched provisions. Precision against 
 collapses and the diff is the one that is right. Those units are counted as their own class, not
 as false positives, and the transitions stay in the corpus.
 
-**An amending article that states its instructions in prose contributes one claim.** The
+**An amending article that states its instructions in prose is read as one instruction.** The
 instruction parser reads a list item at a time where the drafting uses a list, and where it does
 not, the whole article is a single clause: every alinea and paragraph of it is flattened into one
-string and one record is written from that, keyed on the first coordinate at each depth found
-anywhere in the merged text. An article stating two or three amendments in prose therefore names
-at most one of them. This is not measurable from the published record, because a collapsed
-instruction leaves nothing behind to count: there is no second claim missing from a total anybody
-can recompute. The third signal is a measured cross-check rather than ground truth, which is the
+string and one instruction is read from that, keyed on the first coordinate at each depth found
+anywhere in the merged text. Since 2026-12-24 such an instruction claims every article a range in
+it covers and, where it inserts, every provision it quotes. An article stating two or three
+separate amendments in prose still names at most one of them. A list under a numbered paragraph is
+read since the same date, but only where that paragraph's own opening says "is amended as follows",
+and the other paragraphs of that article are then not read. This is not measurable from the
+published record, because a collapsed instruction leaves nothing behind to count: there is no
+second claim missing from a total anybody can recompute. The third signal is a measured cross-check rather than ground truth, which is the
 standing reason a gap in it is counted and stated rather than approximated.
 
 **An amending act rarely dates its own instructions, and its notice cannot date the ones it

@@ -53,7 +53,7 @@ class Floors(BaseModel):
 
 
 FLOORS: Final = Floors(
-    source="reports/eval/2026-10-08-dfe620a.md",
+    source="reports/eval/2026-12-24-4f90ed3.md",
     # Recall is the number that matters most: across every transition traced since 2026-08-05 the
     # structural diff has missed exactly the provisions the two location vocabularies spell
     # differently (`AN 4` vs `AN IV`, that report's known-class 3) and no others. Micro precision
@@ -92,6 +92,13 @@ FLOORS: Final = Floors(
     # found: the same 17 transitions and 83 diff units, the right-hand side re-keyed rather than
     # re-measured. Recall therefore stops reporting the notation gap the comment above names.
     # Silence of the instruction parse and its lone claims moved nothing here the same day.
+    #
+    # `source` moved on 2026-12-24 and no floor value moved with it. Two readings changed that
+    # day: text a consolidation marks as deleted left the parse, and ranges, divisions and
+    # lettered articles are resolved through the act's own structure. In every transition here the
+    # deleted text was on both sides or inside a unit that changes anyway, and no annotation names
+    # such a place. A unit the metadata names only through a division is scored in neither
+    # localisation nor classification, so that rule cannot raise what is floored here.
     localisation_micro_f1=0.988,
     localisation_micro_recall=1.000,
     localisation_macro_f1=0.974,
