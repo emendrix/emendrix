@@ -1,7 +1,7 @@
 """What a provision's history is checked against when it has no row: existence and neighbours.
 
 `guard` asks the search service, with one text lookup of `max_chars=1`, whether the newest
-stored version of an act has a provision, and answers one of three states with the version read
+stored version of an act has a provision, and answers one of four states with the version read
 and the reason; it never raises. `related` lists the touched units numbered like the one asked,
 related by numbering only, and `candidates` the stored locations nearest a missing one in
 document order: both are string rules over stored locations, never a match on meaning.
@@ -26,7 +26,7 @@ __all__ = ["HistoryState", "RelatedUnit", "candidates", "guard", "related"]
 
 _FROZEN = ConfigDict(frozen=True)
 
-HistoryState = Literal["changed", "unchanged", "not_a_provision", "unchecked"]
+HistoryState = Literal["changed", "unchanged", "deleted", "not_a_provision", "unchecked"]
 
 _CANDIDATES: Final = 5
 _STEM: Final = re.compile(r"(\d+|[IVXLCDM]+)([a-z]*)")
@@ -91,8 +91,10 @@ async def guard(
 ) -> tuple[HistoryState, str | None, str]:
     """`(state, version, why)`: whether the newest stored version of `act` has `location`.
 
-    `state` is `unchanged` when it has, `not_a_provision` when the service read a version that
-    has not, and `unchecked` when no service answered for the act; `why` is '' when it has.
+    `state` is `unchanged` when it has, `deleted` when that version's source marks the
+    provision's unit as deleted, `not_a_provision` when the service read a version that has not,
+    and `unchecked` when no service answered for the act. `why` is '' when it has, and for a
+    deletion the service's own sentence, which carries no full stop.
     """
     if client is None:
         return "unchecked", None, NO_SERVICE
@@ -102,6 +104,8 @@ async def guard(
     if found.page is not None:
         return "unchanged", found.version, ""
     why = "; ".join(found.unavailable) or "the search service returned no text"
+    if found.deleted is not None:
+        return "deleted", found.deleted.absent_from, why
     if found.corpus is not None and found.version is not None:
         return "not_a_provision", found.version, why
     return "unchecked", None, why

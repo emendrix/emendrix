@@ -150,7 +150,7 @@ def test_the_instructions_say_what_the_server_is_and_is_not() -> None:
     assert "decides nothing" in instructions and "no legal advice" in instructions
     for form in ("its label", "`AR 50`", "`Article 50(7)`", "`Annex IV`", "`resolved`"):
         assert form in instructions, form
-    for state in ("`unchanged`", "`not_a_provision`", "`unchecked`", "`related`"):
+    for state in ("`unchanged`", "`deleted`", "`not_a_provision`", "`unchecked`", "`related`"):
         assert state in instructions, state
 
 

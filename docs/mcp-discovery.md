@@ -132,15 +132,22 @@ the `/mcp` and `/mcp/server-card` the `MCP` prose names; `server.json`'s remote 
 **Releasing a new version.** `__version__` in `packages/emendrix-mcp/src/emendrix_mcp/__init__.py`,
 `version` in `packages/emendrix-mcp/pyproject.toml` and `version` in
 `packages/emendrix-mcp/server.json`, together; `uv lock` then moves the member's one line in
-`uv.lock`. The source version is `0.7.0`. Its tools, resources and prompts are those of `0.6.0`,
-and what moved is what they say and how much: every tool description, parameter description and
-result-schema description states what the tool takes and returns, and none tells the calling
+`uv.lock`. The source version is `0.8.0`. Its tools, resources and prompts are those of `0.7.0`,
+and what moved is the answer for a provision whose newest stored version marks it as deleted:
+`provision_history` with no row gains the `state` `deleted`, `changes_to` and `resolve_citation`
+keep `exists` at `no` and say in `sentence` that it was deleted, none of the three lists nearest
+locations for it, and `provision_text` carries `deleted`, with the deleting act and the version
+holding its last text where they are known. A search service that sends no `deleted` field is
+answered as `0.7.0` answered it. `tools/list` over the record's test fixtures measures 149,548
+bytes. In `0.7.0` the tools, resources and prompts were those of `0.6.0`, and what moved is what they
+say and how much: every tool description, parameter description and result-schema description
+states what the tool takes and returns, and none tells the calling
 model what to do, the relay rules they carried (give each act's `url` when listing acts, repeat a
 read citation's `sentence`, hand a search result's `text_args` to `provision_text`, pass a
 `watermark` back as `since_watermark`) being said once, in `INSTRUCTIONS`, and no description
 ending with a pointer to them; the published input and result schemas carry no pydantic
 `title` keywords and the longest descriptions repeated across tools are one clause each, so
-`tools/list` over the record's test fixtures measures 148,767 bytes where it measured 175,873,
+`tools/list` over the record's test fixtures measured 148,767 bytes where it had measured 175,873,
 with every answer unchanged because arguments and results are validated against the models;
 `get_event` pages 15 rows by default where `0.6.0` paged 20, and returns the event's
 `corroboration` on the first page only, null on a page reached by `cursor`; and the usage counts
@@ -165,8 +172,8 @@ compact JSON, `get_event` pages 20 rows by default, the `list_acts` default row 
 the newest in-force date and the reason a page address is missing to `detail`, and `changes_since`
 takes and returns a `watermark`, its `since` null when only a watermark was given. `0.4.0` added
 titles and read-only hints, one `events` map, cursor paging, every name of an act and a provision,
-and the budget of 120 requests a minute. The registry entry for `0.7.0` follows only once an image
-built from that source serves the card with `0.7.0`, and is published by the operator. The registry
+and the budget of 120 requests a minute. The registry entry for `0.8.0` follows only once an image
+built from that source serves the card with `0.8.0`, and is published by the operator. The registry
 description, `server.json`'s `description`, equals the card's `DESCRIPTION` in `card.py` and is at
 most 100 characters. The plugin's `plugin.json` states no version on purpose, so an install follows
 the repository and nothing there moves with a release. Then publish the registry entry again, which

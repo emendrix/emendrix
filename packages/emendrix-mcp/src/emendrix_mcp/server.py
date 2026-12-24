@@ -104,10 +104,11 @@ INSTRUCTIONS: Final = (
     "act by its key or its label; a provision as `AR 50`, `Article 50(7)` or `Annex IV`; every "
     "answer says how it read them, in `resolved`. A point below a paragraph is left unread and "
     "said, never guessed. When `provision_history` has no row, its `state` says whether the "
-    "provision is in the newest stored version (`unchanged`), is not (`not_a_provision`, with "
-    "`candidates`) or could not be checked (`unchecked`); `related` names units numbered like "
-    "it, related by numbering only. Hand a CAS or EC number to `find_substance`. Say the "
-    "provenance you relied on.\n\n"
+    "provision is in the newest stored version (`unchanged`), was deleted (`deleted`; when "
+    "`sentence` names a version holding its last text, `provision_text` returns it for that "
+    "`version`), is not there (`not_a_provision`, with `candidates`) or could not be checked "
+    "(`unchecked`); `related` names units numbered like it, related by numbering only. Hand a "
+    "CAS or EC number to `find_substance`. Say the provenance you relied on.\n\n"
     f"{WINDOW_SENTENCE} {DISPUTED_SENTENCE} {APPLIES_FROM_SENTENCE} {CERTAINTY_SENTENCE} "
     f"{TEXT_DATES_SENTENCE} {ONE_SIGNAL_SENTENCE} {ENVELOPE_SENTENCE}\n\n{BUDGET_SENTENCE}\n\n"
     f"{DISCLAIMER}"
@@ -217,8 +218,8 @@ def build_server(
         "Every recorded change to one provision, newest first, with the window the record "
         "covers for the act: rows are filed by top-level unit, and a sub-provision keeps the "
         "rows whose `changed_within` touches it. With no row, `state` says whether the "
-        "provision exists unchanged, does not exist (with `candidates`) or could not be "
-        "checked; `related` lists units numbered like it, never merged into the rows.",
+        "provision exists unchanged, was deleted, does not exist (with `candidates`) or could "
+        "not be checked; `related` lists units numbered like it, never merged into the rows.",
     )
     async def provision_history_tool(act: Act, location: Location) -> HistoryResult:
         return await provision_history(record, search, act, location)

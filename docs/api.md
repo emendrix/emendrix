@@ -554,7 +554,7 @@ validated against the server's own models, so the schemas say the same with fewe
 | `list_acts` | every watched act, one short row each: label, page `url`, whether a change is recorded yet and, if not, why (`unrecorded_reason`), newest version, `updated_on` and counts; beside them `checked_through`, `waiting` and `freshness`; `detail` adds the sector, title, aliases, feed, newest in-force date, why a page address is missing and the stored index row |
 | `find_provisions` | the touched provisions of one act whose location or stored heading contains a string |
 | `changes_since` | recorded changes on or after a date, by `version_date` (the default with a date), `updated_on`, `detected_on` or `in_force`, or newer than a `since_watermark` an earlier answer returned, paged, with `checked_through`, `waiting`, `freshness` and a `watermark` for the next call |
-| `provision_history` | every recorded change to one provision, newest first; with none, whether the provision is in the newest stored version (`state`), and the units numbered like it (`related`) |
+| `provision_history` | every recorded change to one provision, newest first; with none, whether the provision is in the newest stored version or was deleted (`state`), and the units numbered like it (`related`) |
 | `get_change` | one change in full: the verbatim texts, paged behind a visible marker, its citations, signals and dates; a sub-provision is read as its top-level unit |
 | `get_event` | one event of one act: its counts, repairs, stored corroboration and its rows, paged (15 by default, at most 500), with the corroboration on the first page only |
 | `list_disputed` | disputed changes grouped by `dispute_reason`, with the sentence the site prints for each, paged |
@@ -627,8 +627,9 @@ and is newer than `since` or the watermark; the newest five such rows are listed
 the date its id carries), `pending` (no such row, and the act has a consolidation
 announced and not yet readable, which may or may not touch the item), `no_change_recorded` (no
 such row and nothing waiting, with `exists` saying whether the provision is in the newest stored
-version: `yes`, `no` with `candidates`, or `unchecked`, which is what every check past the first
-100 of a call reads), `not_watched` (the act is not one the record or catalogue names) or `unread`
+version: `yes`, `no` with `candidates`, `no` with none when the `sentence` says it was deleted, or
+`unchecked`, which is what every check past the first 100 of a call reads), `not_watched`
+(the act is not one the record or catalogue names) or `unread`
 (the item could not be read as an act and provision, with the reason). `no_change_recorded` says
 the record holds no change inside its window, not that the law did not change. It pages over
 items, 100 by default and at most 500, and every answer carries `watermark`: pass it back
@@ -657,8 +658,8 @@ reason), `act_only` (an act and nothing else), `location_only` (a provision and 
 `not_a_reference` (no provision reads). It never guesses a point below a paragraph: `candidates`
 lists the coordinates the record's change rows name under the read location that end with the
 unread groups, and `candidates_note` says that they are those and not every node of the text.
-`exists` is asked of the search service, and without one, or with `check_exists` off, it reads
-`unchecked`.
+`exists` is asked of the search service; a deleted provision reads `no`, and the `sentence` says it
+was deleted. Without a service, or with `check_exists` off, it reads `unchecked`.
 
 `amending_act` reads one instrument by its key (`32026R1744`), number
 (`Regulation (EU) 2026/1744`), label or title, the last three from the site's
@@ -756,10 +757,13 @@ for the service or the twin map to answer for itself.
 with those that name no part (a whole insertion or deletion, or a change with no text), and its
 `sentence` names both. The act index lists only touched provisions, so when there is no row to
 give, one text lookup with `max_chars=1` asks the search service whether the act's newest stored
-version has the provision, and `state` says which of four answers it is: `changed` (rows are
+version has the provision, and `state` says which of five answers it is: `changed` (rows are
 given), `unchanged` (the provision is in the newest stored version and no recorded change in the
-window touches it), `not_a_provision` (that version has no such provision; `candidates` lists up
-to five stored locations nearest it in document order, and `unavailable` says why) or
+window touches it), `deleted` (that version's source marks the article or annex as deleted; the
+`sentence` is the search service's own, naming the act that deleted it where known and the version
+holding its last text where one is stored, and `candidates` is empty), `not_a_provision` (that
+version has no such provision; `candidates` lists up to five stored locations nearest it in
+document order, and `unavailable` says why) or
 `unchecked` (no search service, or it did not answer, or it holds no version of the act;
 `unavailable` says which, and the sentence says this is not a statement that the provision
 exists unchanged). It never answers a bare "no recorded change" for a provision named

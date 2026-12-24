@@ -258,6 +258,8 @@ async def _exists(
         said = f" Whether it exists was not checked: {why}."
         if state == "unchanged":
             exists, said = "yes", f" It is in the newest stored version, {version}."
+        elif state == "deleted":
+            exists, said = "no", f" {why}."
         elif state == "not_a_provision":
             exists, said = (
                 "no",

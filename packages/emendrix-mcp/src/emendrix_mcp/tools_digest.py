@@ -69,7 +69,8 @@ class ItemAnswer(BaseModel):
     rows_omitted: int = Field(default=0, ge=0, description="Older matching rows not listed.")
     exists: Exists | None = Field(default=None, description="Is it in the newest stored version?")
     candidates: tuple[str, ...] = Field(
-        default=(), description="When `exists` is `no`, the nearest stored locations."
+        default=(),
+        description="When `exists` is `no`, the nearest stored locations; empty if deleted.",
     )
     resolved: Resolved = ()
 

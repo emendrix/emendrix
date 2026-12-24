@@ -265,7 +265,7 @@ def register_search(
         "offset=M]' and paged by `offset`; `parts` names the locations below it, so a large "
         "annex is read a part per call. `pending` is true when an amendment is announced "
         "and not yet consolidated. Consolidated text is documentation; only the Official "
-        "Journal is authentic. `unavailable` says why there is no text.",
+        "Journal is authentic. `unavailable` says why there is no text, `deleted` if deleted.",
     )
     async def provision_text_tool(
         act: _ACT,

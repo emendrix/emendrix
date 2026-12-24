@@ -238,6 +238,8 @@ async def _existence(
         state, version, why = await guard(client, act_name, location)
     if state == "unchanged":
         return "yes", (), f"The newest stored version ({version}) has {location}."
+    if state == "deleted":
+        return "no", (), f"{why}."
     if state == "not_a_provision":
         near = () if act.index is None else candidates(act.index, act.links, location)
         said = f"The newest stored version ({version}) has no provision {location}"

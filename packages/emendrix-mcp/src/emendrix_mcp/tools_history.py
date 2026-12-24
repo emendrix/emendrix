@@ -3,12 +3,13 @@
 The act index lists only the provisions a change touched, so an empty history alone cannot tell
 an unchanged provision from one the act does not have. When there is no row to give, one text
 lookup with `max_chars=1` asks the search service whether the newest stored version has the
-provision, and the answer is one of four states, each said in words: `changed`, `unchanged`,
-`not_a_provision` (with the nearest stored locations in document order) and `unchecked` (no
-service, or no answer from it). Units numbered like the one asked (`AR 10a` beside `AR 10`) are
-listed in `related` by name, related by numbering only and never merged into the rows; the
-existence check and both string rules are in `history_checks.py`. `provision_text` asks the
-same service for one provision's text, a page at a time.
+provision, and the answer is one of five states, each said in words: `changed`, `unchanged`,
+`deleted` (that version's source marks it as deleted), `not_a_provision` (with the nearest stored
+locations in document order) and `unchecked` (no service, or no answer from it). Units numbered
+like the one asked (`AR 10a` beside `AR 10`) are listed in `related` by name, related by
+numbering only and never merged into the rows; the existence check and both string rules are in
+`history_checks.py`. `provision_text` asks the same service for one provision's text, a page at a
+time.
 """
 
 from __future__ import annotations
@@ -51,8 +52,8 @@ class HistoryResult(BaseModel):
     unavailable: tuple[str, ...] = Field(description="What could not be read, in words.")
     state: HistoryState = Field(
         description="`changed` when rows are given; with none, `unchanged` (the newest stored "
-        "version has the provision), `not_a_provision` (it has not) or `unchecked` (existence "
-        "could not be checked)."
+        "version has the provision), `deleted` (its source marks it deleted), "
+        "`not_a_provision` (it has not) or `unchecked` (existence could not be checked)."
     )
     location: str = Field(description="The canonical location read, else the text as asked.")
     unit: str | None = Field(description="The top-level unit the rows are filed under.")
@@ -135,6 +136,8 @@ async def provision_history(
                 f"{name} is in the newest stored version ({version}), and no recorded change "
                 f"in the window touches it. {span.sentence}"
             )
+        elif state == "deleted":
+            sentence = f"{why}."
         elif state == "not_a_provision":
             nearest = candidates(index, links, asked)
             unavailable = (why,)
