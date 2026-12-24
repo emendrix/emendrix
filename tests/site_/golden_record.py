@@ -1499,4 +1499,13 @@ named the one of 2026-10-08 at `dfe620a`. Every figure on it reads as before, be
 and the parser counts that did move are printed in the report and not on the site. **No `id=` is
 new or gone**, no `<title>` or description moved, the tree holds 97 HTML files as before, and the
 stylesheet and the script did not move.
+
+Read again on 2026-12-24, later the same day, when a signal became able to name a division of an
+act rather than its units. Three files moved and none was added. The API page, by 266 bytes
+(20 894 to 21 160): `observed` says the signal names the unit or a division it sits in, `absent`
+that it names neither, and the list of units no change carries gains `group_only_units`. The
+`entry` and `act-index` schemas gain that list, `entry` also a signal's `groups`, an agreement's
+`group_confirmed` and `1.4` among its versions. No signal names a division yet, so no page's
+verdict, count or agreement figure moved. **No `id=` is new or gone**, no `<title>` or description
+moved, the tree holds 97 HTML files as before, and the stylesheet and the script did not move.
 """

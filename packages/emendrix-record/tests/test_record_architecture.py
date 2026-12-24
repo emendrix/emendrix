@@ -65,6 +65,7 @@ def test_the_scan_sees_the_modules() -> None:
     expected = {
         "__init__.py",
         "certainty.py",
+        "corroboration.py",
         "identifiers.py",
         "links.py",
         "locations.py",

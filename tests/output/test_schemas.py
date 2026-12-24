@@ -88,6 +88,7 @@ def test_an_act_index_event_lists_the_units_no_change_carries() -> None:
     event = _schema("act-index")["$defs"]["EventRow"]["properties"]
     assert "instruction_only_units" in event
     assert "metadata_only_units" in event
+    assert "group_only_units" in event
 
 
 def test_a_payload_has_only_keys_its_schema_names() -> None:

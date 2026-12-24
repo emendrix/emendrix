@@ -360,6 +360,15 @@
           "title": "From Version",
           "type": "string"
         },
+        "group_only_units": {
+          "default": [],
+          "description": "Units a signal names only as members of a group, that the structural diff did not name; published here and never appended as changes, because a group confirms a change and is not evidence of one in each member.",
+          "items": {
+            "$ref": "#/$defs/ProvisionLocation"
+          },
+          "title": "Group Only Units",
+          "type": "array"
+        },
         "instruction_only_units": {
           "default": [],
           "description": "Units only the instruction parse named; published here and not appended as changes, because one signal that carries no text naming a unit no other signal names is not evidence of a change in this consolidation.",
@@ -1001,6 +1010,82 @@
       "title": "GateStats",
       "type": "object"
     },
+    "GroupClaim": {
+      "description": "One signal's statement that a named group of units changed. It confirms, it never adds.\n\n`members` are top-level units, resolved by whoever read the source. `change_type` is what the\nsignal says happened to each member, and stays empty where it speaks of the group alone.",
+      "properties": {
+        "amending_act": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ActId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The act whose amendment this claim reports, where the signal names one."
+        },
+        "change_type": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ChangeType"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "What the signal says happened to every member, if it says."
+        },
+        "in_force": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The date the signal says the change took effect (clock 1).",
+          "title": "In Force"
+        },
+        "members": {
+          "default": [],
+          "description": "The top-level units the group holds.",
+          "items": {
+            "$ref": "#/$defs/ProvisionLocation"
+          },
+          "title": "Members",
+          "type": "array"
+        },
+        "name": {
+          "description": "The group, as the signal's source names it.",
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Where in the signal's source this came from; for audit only.",
+          "title": "Source"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "GroupClaim",
+      "type": "object"
+    },
     "Identifier": {
       "description": "One identifier a row carries, in the canonical form of its scheme.",
       "properties": {
@@ -1241,6 +1326,13 @@
           "title": "F1",
           "type": "number"
         },
+        "group_confirmed": {
+          "default": 0,
+          "description": "Units left out of every other figure here, because one of the two signals names them only through a group.",
+          "minimum": 0,
+          "title": "Group Confirmed",
+          "type": "integer"
+        },
         "kind_mismatches": {
           "default": 0,
           "description": "Shared units the two signals classify differently.",
@@ -1434,7 +1526,7 @@
       "type": "string"
     },
     "SignalUnits": {
-      "description": "One signal's verdict: the top-level units it named, and the claims behind them.\n\n`units` is the comparison surface, deduplicated to top level, and it is what every\nagreement figure is computed over. `claims` is what the signal actually said, at the depth\nit said it, kept because a corpus that annotates `AR 5 PA 1 ALN 1 PTA (bb)` is saying\nsomething the unit-level comparison throws away. The structural diff carries no claims: it\nproduces the changes themselves, so a copy here would be a second delta.",
+      "description": "One signal's verdict: the top-level units it named, and the claims behind them.\n\n`units` is the comparison surface, deduplicated to top level, and it is what every\nagreement figure is computed over. `claims` is what the signal actually said, at the depth\nit said it, kept because a corpus that annotates `AR 5 PA 1 ALN 1 PTA (bb)` is saying\nsomething the unit-level comparison throws away. The structural diff carries no claims: it\nproduces the changes themselves, so a copy here would be a second delta. `groups` is what the\nsignal named only as a group; its members are not in `units` unless a claim names them too.",
       "properties": {
         "available": {
           "default": true,
@@ -1448,6 +1540,15 @@
             "$ref": "#/$defs/SignalClaim"
           },
           "title": "Claims",
+          "type": "array"
+        },
+        "groups": {
+          "default": [],
+          "description": "Named groups of units this signal says changed, each with its members. A group confirms a changed member and is never a claim about each one.",
+          "items": {
+            "$ref": "#/$defs/GroupClaim"
+          },
+          "title": "Groups",
           "type": "array"
         },
         "note": {
@@ -1694,12 +1795,13 @@
       "type": "array"
     },
     "schema_version": {
-      "default": "1.3",
+      "default": "1.4",
       "enum": [
         "1.0",
         "1.1",
         "1.2",
-        "1.3"
+        "1.3",
+        "1.4"
       ],
       "title": "Schema Version",
       "type": "string"

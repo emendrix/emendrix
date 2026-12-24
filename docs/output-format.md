@@ -93,8 +93,8 @@ no such pair: it takes today's text, records its digest and stays unexplained.
 **A change to a profiled table gains its entry diff and keeps everything else.** `emendrix repair
 tables` re-parses both versions of each published entry with a change to a unit holding a
 profiled table, sets `table_entries` on those changes exactly as the loop computes it today, and
-moves the document to `1.3`; every verbatim text, explanation, citation, signal and date is
-carried over byte-identical, and no model is asked anything. An entry with no such change is left
+moves the document to the current `schema_version`; every verbatim text, explanation,
+citation, signal and date is carried over byte-identical, and no model is asked anything. An entry with no such change is left
 at the version it was written under, where `null` already means what it says. A version the
 cache cannot produce leaves its entry as it is, counted and named. After the entries it writes
 each profiled act's register from the act's newest published version, one commit per act.
@@ -134,6 +134,19 @@ annotation on `AR 5 PA 1 ALN 1 PTA (bb)` survives into the artifact instead of b
 `AR 5`. The structural diff publishes none: it produces the changes themselves, so a copy there
 would be a second delta. Neither field is a schema bump: both have defaults.
 
+**A signal can also name a division rather than its units**, such as a chapter, and those are
+published apart, in `corroboration.signals[].groups`: each has the division's `name` as the source
+writes it, its `members` as top-level units, and the `change_type`, `in_force`, `source` and
+`amending_act` the signal states, `null` where it states none. A group confirms and never adds:
+
+- a change in a member that no claim of the signal names reads `observed` for that signal, with
+  `via` and the division's name in `detail`;
+- a member the structural diff did not find is not a change. It is listed by name in
+  `corroboration.group_only_units`, unless a claim of the same signal names it;
+- a unit either signal of a pairing names only through a group is left out of both sides of
+  `corroboration.agreements[]`, kind mismatches included, and counted in `group_confirmed`,
+  because a division agrees with whatever it holds and scoring it would inflate the figure.
+
 **Every disputed change says which signal disagreed and how**, in `dispute_reason`, a code read
 off the change's own `signals` and `null` exactly when `disputed` is false. It is computed, never
 stored apart from the signals: a document whose `dispute_reason` contradicts its own signals is
@@ -160,7 +173,11 @@ the field has a default reading, derived from data every document already carrie
 absence from an older document means nothing a consumer has to interpret, so `schema_version`
 did not move for it.
 
-`schema_version` is `1.3`. It moved there on 2026-10-16, when a change gained `table_entries`:
+`schema_version` is `1.4`. It moved there on 2026-12-24, when a signal gained `groups`. **A
+document without them is one whose divisions, if a signal met any, were only counted in that
+signal's `note`**, never one where no division was named, and that reading of absence is the bump.
+
+`schema_version` moved to `1.3` on 2026-10-16, when a change gained `table_entries`:
 the keyed diff of the rows of the unit's profiled tables, computed by the structural diff beside
 the text comparison and carried through corroboration, explanation and the gate untouched.
 **`null` means the entries were not read**, because no profiled table sits in the unit on either
@@ -335,6 +352,7 @@ key, the slug of `to_version`, compared descending, the order `CHANGELOG.md` is 
 | `evidence` | whether the payload carries any evidence digest |
 | `metadata_only_units` | units only the corpus metadata names, copied from the payload's `corroboration`; empty when it has none |
 | `instruction_only_units` | units only the instruction parse names, copied the same way; these are published by name and are not changes |
+| `group_only_units` | units a signal names only through a division they sit in and the structural diff does not, copied the same way; not changes either, and absent from an index written before the list existed |
 
 Each provision maps to its rows, newest event first, then by `occurrence`:
 
@@ -396,8 +414,8 @@ It is written in the same commit as the act's newest entry, and only when the en
 newest: an older entry written later, as a backfill writes them, leaves a newer register where it
 is, and re-emitting identical bytes commits nothing. `emendrix backfill` writes entries without
 one; `emendrix repair tables` writes each profiled act's register from its newest published
-version, one commit per act, after bringing the act's entries up to `1.3`. It is the newest
-version's list and never a diff or a history: the history of an entry is in the payloads'
+version, one commit per act, after bringing the act's entries up to the current
+`schema_version`. It is the newest version's list and never a diff or a history: the history of an entry is in the payloads'
 `table_entries`, and the register's own history is the repository's.
 
 | Field | Meaning |

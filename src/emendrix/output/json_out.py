@@ -55,7 +55,7 @@ __all__ = [
     "slug",
 ]
 
-SCHEMA_VERSION: Final = "1.3"
+SCHEMA_VERSION: Final = "1.4"
 """Bumped whenever a consumer would have to change to keep reading these documents.
 
 `1.0` is the first published shape. A field added with a default is *not* a bump; a field
@@ -75,8 +75,14 @@ one whose entries did not move. Again the field has a default and the reading of
 is the bump: a consumer that took a missing delta for "no row changed" would be wrong about
 every document published before 2026-10-16, and about every unit nobody profiled.
 
-Documents already published say `1.0`, `1.1` or `1.2` and stay readable, which is why the
-field's type is a union of the four. An entry written under `1.0` reads back with `textless`
+`1.4` says a signal may carry `groups`, the named divisions of an act it says changed, and that
+a document without them is one whose divisions, if the signal met any, were only counted in its
+`note`. The field has a default and the reading of its absence is the bump: a consumer that took
+missing groups for "no division was named" would be wrong about every document whose version is
+lower.
+
+Documents already published say `1.0` to `1.3` and stay readable, which is why the field's type
+is a union of the five. An entry written under `1.0` reads back with `textless`
 at 0, the `substantive` its own run computed, no evidence and no table entries at all; it is
 corrected when something rewrites it, not in bulk, and no rewrite ever invents a digest for it.
 """
@@ -146,7 +152,7 @@ class ChangelogEntry(BaseModel):
 
     model_config = ConfigDict(frozen=True)
 
-    schema_version: Literal["1.0", "1.1", "1.2", "1.3"] = SCHEMA_VERSION
+    schema_version: Literal["1.0", "1.1", "1.2", "1.3", "1.4"] = SCHEMA_VERSION
     disclaimer: str = DISCLAIMER
     act: ActId
     from_version: VersionId

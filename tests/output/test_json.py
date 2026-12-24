@@ -37,7 +37,7 @@ from emendrix.output.json_out import DIFF_ONLY_NOTE, slug
 
 def test_the_document_declares_its_schema_version_and_its_disclaimer() -> None:
     payload = json.loads(toy_entry().to_json())
-    assert payload["schema_version"] == SCHEMA_VERSION == "1.3"
+    assert payload["schema_version"] == SCHEMA_VERSION == "1.4"
     assert payload["disclaimer"] == DISCLAIMER
 
 
@@ -156,7 +156,7 @@ def test_a_disputed_change_carries_its_reason_and_round_trips_with_it() -> None:
     assert restored.to_json() == entry.to_json()
 
 
-@pytest.mark.parametrize("version", ["1.0", "1.2"])
+@pytest.mark.parametrize("version", ["1.0", "1.1", "1.2", "1.3"])
 def test_a_document_written_before_the_reason_existed_reads_back_with_it(version: str) -> None:
     """Every published payload predates the field. Reading one fills it from the signals the
     change already carries, and never fails, or the site build over the published repository
@@ -170,7 +170,7 @@ def test_a_document_written_before_the_reason_existed_reads_back_with_it(version
         DisputeReason.TEXTLESS_METADATA_ONLY
     ]
     assert entry.to_json() == disputed_entry().to_json().replace(
-        '"schema_version": "1.3"', f'"schema_version": "{version}"'
+        '"schema_version": "1.4"', f'"schema_version": "{version}"'
     )
 
 

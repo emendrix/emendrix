@@ -16,6 +16,9 @@ writes what it finds onto every `Change`:
   `CorroborationReport.instruction_only_units`: one signal that carries no text, naming a unit
   no other signal names, is not evidence of a change in this consolidation, and a change row
   with no text, no reference label and no diff would claim one;
+- a unit a signal names only through a group is `OBSERVED` where the diff found it, with the
+  group in `detail`. A group appends nothing: a member nothing else names is published by name in
+  `CorroborationReport.group_only_units`;
 - `Change.in_force` is filled from whatever date the metadata gives the unit (clock 1).
 
 Everything is core types. No corpus vocabulary reaches this module: the roles, the verbs and the
@@ -42,6 +45,7 @@ from emendrix.core import (
     Change,
     ChangeType,
     Delta,
+    GroupClaim,
     ProvisionLocation,
     ProvisionRef,
     Signal,
@@ -136,6 +140,8 @@ def _observation(
         return SignalObservation(status=SignalStatus.UNAVAILABLE, detail=report.note)
     claimed = kinds.get(unit.canonical)
     if claimed is None:
+        if groups := report.groups_for(unit):
+            return _through_groups(groups)
         return SignalObservation(status=SignalStatus.ABSENT, detail=report.note)
     sources = [claim.source for claim in report.claims_for(unit) if claim.source]
     return SignalObservation(
@@ -145,22 +151,34 @@ def _observation(
     )
 
 
+def _through_groups(groups: tuple[GroupClaim, ...]) -> SignalObservation:
+    """The verdict on a unit no claim names and these groups hold."""
+    named = [
+        f"via {group.name}: {group.source}" if group.source else f"via {group.name}"
+        for group in groups
+    ]
+    stated = {group.member_kind for group in groups if group.member_kind is not None}
+    return SignalObservation(
+        status=SignalStatus.OBSERVED,
+        detail="; ".join(dict.fromkeys(named)),
+        change_types=tuple(sorted(stated)),
+    )
+
+
 def _amending_acts(others: tuple[SignalReport, ...], unit: ProvisionLocation) -> tuple[ActId, ...]:
-    """Every act the signals name as amending `unit`, deduplicated, first mention first.
+    """Every act the signals name as amending `unit`, deduplicated, claims before groups.
 
     Order is stable because `others` is consulted in the fixed order `Signal` declares and each
-    report's claims are in document order, so two runs of one delta produce identical bytes.
-    `ActId` hashes on `(corpus, key)`, so the same act named by two signals appears once.
+    report's claims and groups are in document order, so two runs of one delta produce
+    identical bytes. `ActId` hashes on `(corpus, key)`, so the same act named by two signals
+    appears once.
     """
-    return tuple(
-        dict.fromkeys(
-            claim.amending_act
-            for report in others
-            if report.available
-            for claim in report.claims_for(unit)
-            if claim.amending_act is not None
-        )
+    available = [report for report in others if report.available]
+    named = (
+        *(claim.amending_act for report in available for claim in report.claims_for(unit)),
+        *(group.amending_act for report in available for group in report.groups_for(unit)),
     )
+    return tuple(dict.fromkeys(act for act in named if act is not None))
 
 
 def _signal_set(

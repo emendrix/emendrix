@@ -23,6 +23,7 @@ from emendrix.core.changes import (
 from emendrix.core.citations import Citation
 from emendrix.core.claims import (
     COMPARABLE_KIND,
+    GroupClaim,
     SignalClaim,
     SignalReport,
     comparable_kind,
@@ -92,6 +93,7 @@ __all__ = [
     "EntryKind",
     "EntryOrder",
     "EntryTable",
+    "GroupClaim",
     "Identifier",
     "KeyRef",
     "LocationCode",

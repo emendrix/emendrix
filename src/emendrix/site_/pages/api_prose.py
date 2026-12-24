@@ -90,8 +90,8 @@ field to sort by to see what moved since you last looked.
 Three signals look at every transition: `structural_diff`, `corpus_metadata` and
 `instruction_parse`. Each reports one status per change:
 
-- `observed`: the signal names this unit.
-- `absent`: the signal could speak about this window and does not name this unit.
+- `observed`: the signal names this unit, or names a division it sits in.
+- `absent`: the signal could speak about this window and names neither.
 - `unavailable`: the signal could not speak about this window at all. It is not dissent and
 never makes a dispute.
 
@@ -108,6 +108,9 @@ RECORD: Final = """
 - `metadata_only_units`, on each row of `events`: units the corpus metadata names that no
 change of that version carries.
 - `instruction_only_units`, on each row of `events`: units only the instruction parse names.
+- `group_only_units`, on each row of `events`: units a signal names only through a division they
+sit in, where the text comparison found no change. A division confirms a change in a unit it
+holds and never adds one.
 
 ## corrections Corrections
 

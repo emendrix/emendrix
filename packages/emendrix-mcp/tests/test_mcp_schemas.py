@@ -5,7 +5,7 @@ nulls left out. Over the record's test fixtures it measured 175,873 bytes on 202
 pydantic's titles in every schema and every description ending in a pointer to the
 instructions; without the titles, the pointer and the longest repeated descriptions it measured
 148,767 bytes the same day, and it is held to 150,000. With the `deleted` answers it measured
-149,548 on 2026-12-24.
+149,548 on 2026-12-24, and 149,951 the same day with the units named only through a division.
 """
 
 from __future__ import annotations

@@ -129,7 +129,7 @@ def test_the_repair_moves_table_entries_and_nothing_else(seeded: Path) -> None:
     for (before, after), target, result in zip(PAIRS, targets, results, strict=True):
         rebuilt = result.entry
         assert rebuilt is not None and result.remaining == 0
-        assert rebuilt.schema_version == "1.3"
+        assert rebuilt.schema_version == "1.4"
         original = json.loads(target.entry.to_json())
         assert _without(json.loads(rebuilt.to_json())) == _without(original)
         expected = [item.change.table_entries for item in _today(before, after).changes]
@@ -191,7 +191,7 @@ def test_a_pass_commits_each_entry_then_the_register_and_a_second_finds_nothing(
     assert subjects[0].startswith(f"{REACH}: register of 02006R1907-20170704 (")
     assert subjects[1] == f"{REACH}: 02006R1907-20170704 {KIND} repaired (2 of 2 changes)"
     for target in read_targets(repo):
-        assert target.entry.schema_version == "1.3"
+        assert target.entry.schema_version == "1.4"
         assert [record.kind for record in target.entry.repairs] == [KIND]
     register = json.loads((repo / register_path(ACT)).read_text(encoding="utf-8"))
     assert register["version"] == "02006R1907-20170704"

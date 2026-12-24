@@ -11,9 +11,9 @@
       "detected_on": "2026-08-06",
       "in_force": [],
       "updated_on": "2026-08-06",
-      "schema_version": "1.3",
+      "schema_version": "1.4",
       "path": "toy/garden-rules/changes/v2.json",
-      "sha256": "52523ffbba9d8c0696e65ef947f30e260d4f814511c30593a7daceb61bc6fb02",
+      "sha256": "23226e5cb938f2914b2a049ed2097b8cea1cba619def1a0353da52d23a76fe40",
       "diff_only": true,
       "counts": {
         "touched": 5,
@@ -27,7 +27,8 @@
       "repairs": [],
       "evidence": false,
       "metadata_only_units": [],
-      "instruction_only_units": []
+      "instruction_only_units": [],
+      "group_only_units": []
     }
   ],
   "provisions": {

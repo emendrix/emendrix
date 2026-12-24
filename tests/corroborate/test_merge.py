@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 from datetime import date
+from pathlib import Path
 
 import pytest
 
@@ -16,18 +17,22 @@ from emendrix.core import (
     ActId,
     ChangeType,
     Delta,
+    GroupClaim,
     ProvisionLocation,
     Signal,
     SignalClaim,
     SignalReport,
     SignalStatus,
 )
-from emendrix.corroborate import agreement, corroborate
+from emendrix.core.changes import DisputeReason
+from emendrix.corroborate import Corroboration, agreement, corroborate
 from emendrix.corroborate.report import SignalUnits
 from emendrix.diff import compute_delta
 from emendrix.gate import GateOutcome
 from emendrix.graph.report import EmittedChange, EmittedDelta
 from emendrix.output import ChangelogEntry
+from emendrix.repair import RepairTarget
+from emendrix.repair.corroborate import instructions_of, remerge, signals_of
 from toy_corpus import HOUSE_RULES, V1, V2, ToyCorpusAdapter
 
 OBSERVED_ON = date(2026, 8, 6)
@@ -59,8 +64,46 @@ def claim(
     )
 
 
-def report(signal: Signal, *claims: SignalClaim) -> SignalReport:
-    return SignalReport(signal=signal, claims=claims)
+def report(
+    signal: Signal, *claims: SignalClaim, groups: tuple[GroupClaim, ...] = ()
+) -> SignalReport:
+    return SignalReport(signal=signal, claims=claims, groups=groups)
+
+
+def group(
+    name: str,
+    *members: str,
+    kind: ChangeType | None = None,
+    in_force: date | None = None,
+    source: str | None = None,
+    amending_act: ActId | None = None,
+) -> GroupClaim:
+    return GroupClaim(
+        name=name,
+        members=tuple(ProvisionLocation.parse(member) for member in members),
+        change_type=kind,
+        in_force=in_force,
+        source=source,
+        amending_act=amending_act,
+    )
+
+
+def entry_of(merged: Corroboration) -> ChangelogEntry:
+    return ChangelogEntry.of(
+        EmittedDelta(
+            act=merged.delta.act,
+            from_version=merged.delta.from_version,
+            to_version=merged.delta.to_version,
+            summary=merged.delta.summary,
+            changes=tuple(
+                EmittedChange(change=change, outcome=GateOutcome.UNEXPLAINED)
+                for change in merged.delta.changes
+            ),
+            corroboration=merged.report,
+        ),
+        detected_on=OBSERVED_ON,
+        diff_only=True,
+    )
 
 
 def units(delta: Delta) -> set[str]:
@@ -336,21 +379,7 @@ def test_an_instruction_only_unit_is_in_the_published_payload(delta: Delta) -> N
     merged = corroborate(
         delta, instructions=report(Signal.INSTRUCTION_PARSE, claim("AR 9", ChangeType.MODIFIED))
     )
-    entry = ChangelogEntry.of(
-        EmittedDelta(
-            act=merged.delta.act,
-            from_version=merged.delta.from_version,
-            to_version=merged.delta.to_version,
-            summary=merged.delta.summary,
-            changes=tuple(
-                EmittedChange(change=change, outcome=GateOutcome.UNEXPLAINED)
-                for change in merged.delta.changes
-            ),
-            corroboration=merged.report,
-        ),
-        detected_on=OBSERVED_ON,
-        diff_only=True,
-    )
+    entry = entry_of(merged)
     payload = json.loads(entry.to_json())
     assert payload["corroboration"]["instruction_only_units"] == ["AR 9"]
     read_back = ChangelogEntry.model_validate_json(entry.to_json())
@@ -405,6 +434,168 @@ def test_an_appended_change_carries_the_amending_act_that_named_its_unit(delta: 
     appended = next(c for c in merged.delta.changes if c.unit.canonical == "AR 9")
     assert appended.disputed
     assert appended.amending_acts == (AMENDER_ONE,)
+
+
+# ------------------------------------------------------------------------ groups
+
+
+def test_a_group_holding_a_changed_unit_confirms_it(delta: Delta) -> None:
+    """The signal named the group the unit sits in, which is not silence about the unit."""
+    named = claim("AR 2", ChangeType.MODIFIED)
+    alone = corroborate(delta, metadata=report(Signal.CORPUS_METADATA, named))
+    merged = corroborate(
+        delta,
+        metadata=report(
+            Signal.CORPUS_METADATA,
+            named,
+            groups=(
+                group("G1", "AR 3", "AR 4", source="row 7", in_force=IN_FORCE),
+                group("G2", "AR 4", amending_act=AMENDER_ONE),
+            ),
+        ),
+    )
+    before = {c.unit.canonical: c.disputed for c in alone.delta.changes}
+    after = {c.unit.canonical: c for c in merged.delta.changes}
+    assert before["AR 4"] and not after["AR 4"].disputed
+    seen = after["AR 4"].signals.corpus_metadata
+    assert seen.status is SignalStatus.OBSERVED
+    assert seen.detail == "via G1: row 7; via G2"
+    assert seen.change_types == ()
+    assert after["AR 4"].in_force == IN_FORCE
+    assert after["AR 4"].amending_acts == (AMENDER_ONE,)
+    assert after["AN I"].disputed, "a unit no group holds is still disputed"
+
+
+def test_a_group_holding_an_unchanged_unit_lists_it_and_appends_nothing(delta: Delta) -> None:
+    held = group("G1", "AR 10", "AR 2", "AR 9", kind=ChangeType.DELETED)
+    merged = corroborate(delta, metadata=report(Signal.CORPUS_METADATA, groups=(held,)))
+    assert units(merged.delta) == units(delta)
+    assert merged.report.group_only_units == (
+        ProvisionLocation.parse("AR 9"),
+        ProvisionLocation.parse("AR 10"),
+    )
+    assert merged.report.metadata_only_units == ()
+    assert merged.report.units_of(Signal.CORPUS_METADATA) == ()
+
+
+def test_a_unit_a_claim_names_is_not_listed_as_a_groups(delta: Delta) -> None:
+    metadata = report(
+        Signal.CORPUS_METADATA, claim("AR 9", ChangeType.MODIFIED), groups=(group("G1", "AR 9"),)
+    )
+    merged = corroborate(delta, metadata=metadata)
+    assert merged.report.metadata_only_units == (ProvisionLocation.parse("AR 9"),)
+    assert merged.report.group_only_units == ()
+
+
+def test_an_unavailable_signals_groups_say_nothing(delta: Delta) -> None:
+    silent = SignalReport(
+        signal=Signal.CORPUS_METADATA, available=False, groups=(group("G1", "AR 2", "AR 9"),)
+    )
+    merged = corroborate(delta, metadata=silent)
+    assert merged.report.group_only_units == ()
+    assert all(
+        change.signals.corpus_metadata.status is SignalStatus.UNAVAILABLE
+        for change in merged.delta.changes
+    )
+
+
+def test_a_claim_decides_the_kind_over_a_group_on_the_same_unit(delta: Delta) -> None:
+    metadata = report(
+        Signal.CORPUS_METADATA,
+        claim("AR 4", ChangeType.INSERTED, amending_act=AMENDER_TWO),
+        groups=(group("G1", "AR 4", kind=ChangeType.DELETED, amending_act=AMENDER_ONE),),
+    )
+    change = next(
+        c for c in corroborate(delta, metadata=metadata).delta.changes if c.unit.canonical == "AR 4"
+    )
+    assert change.signals.corpus_metadata.change_types == (ChangeType.INSERTED,)
+    assert not change.disputed
+    assert change.amending_acts == (AMENDER_TWO, AMENDER_ONE)
+
+
+@pytest.mark.parametrize(
+    ("kind", "reason"),
+    [(ChangeType.INSERTED, DisputeReason.KIND_MISMATCH), (None, None)],
+)
+def test_only_a_group_that_states_a_kind_can_mismatch(
+    delta: Delta, kind: ChangeType | None, reason: DisputeReason | None
+) -> None:
+    metadata = report(Signal.CORPUS_METADATA, groups=(group("G1", "AR 2", kind=kind),))
+    merged = corroborate(delta, metadata=metadata)
+    change = next(c for c in merged.delta.changes if c.unit.canonical == "AR 2")
+    assert change.dispute_reason is reason
+    pair = merged.report.agreement_of(Signal.STRUCTURAL_DIFF, Signal.CORPUS_METADATA)
+    assert pair is not None and pair.kind_mismatches == 0
+
+
+def test_a_group_cannot_raise_a_score(delta: Delta) -> None:
+    """The figures are those of the same signals with the grouped units taken out."""
+    claims = (claim("AR 2", ChangeType.MODIFIED), claim("AR 9", ChangeType.MODIFIED))
+    instructions = report(Signal.INSTRUCTION_PARSE, claim("AR 2"), claim("AR 3"))
+    merged = corroborate(
+        delta,
+        metadata=report(
+            Signal.CORPUS_METADATA, *claims, groups=(group("G1", *sorted(units(delta)), "AR 8"),)
+        ),
+        instructions=instructions,
+    )
+    without = delta.model_copy(
+        update={"changes": tuple(c for c in delta.changes if c.unit.canonical == "AR 2")}
+    )
+    expected = corroborate(
+        without,
+        metadata=report(Signal.CORPUS_METADATA, *claims),
+        instructions=report(Signal.INSTRUCTION_PARSE, claim("AR 2")),
+    )
+    for right, confirmed in ((Signal.STRUCTURAL_DIFF, 3), (Signal.INSTRUCTION_PARSE, 1)):
+        ends = (
+            (right, Signal.CORPUS_METADATA)
+            if right is Signal.STRUCTURAL_DIFF
+            else (Signal.CORPUS_METADATA, right)
+        )
+        scored, plain = merged.report.agreement_of(*ends), expected.report.agreement_of(*ends)
+        assert scored is not None and plain is not None
+        assert plain.group_confirmed == 0
+        assert scored == plain.model_copy(update={"group_confirmed": confirmed})
+
+
+def test_a_stored_entry_keeps_its_groups_through_a_second_merge(delta: Delta) -> None:
+    """A repair that lost the groups would raise every dispute they had settled."""
+    merged = corroborate(
+        delta,
+        metadata=report(
+            Signal.CORPUS_METADATA,
+            claim("AR 2", ChangeType.MODIFIED),
+            groups=(group("G1", "AR 3", "AR 4", "AR 9", "AN I", source="row 7"),),
+        ),
+    )
+    assert merged.disputed == 0
+    entry = entry_of(merged)
+    stored = ChangelogEntry.model_validate_json(entry.to_json())
+    assert stored == entry
+    result = remerge(
+        RepairTarget(path=Path("changes/v2.json"), entry=stored),
+        metadata=signals_of(stored),
+        instructions=instructions_of(stored),
+    )
+    assert result.entry is None and result.repaired == 0
+
+
+@pytest.mark.parametrize("version", ["1.0", "1.1", "1.2", "1.3"])
+def test_a_document_written_before_groups_existed_still_reads(delta: Delta, version: str) -> None:
+    metadata = report(Signal.CORPUS_METADATA, claim("AR 2", ChangeType.MODIFIED))
+    entry = entry_of(corroborate(delta, metadata=metadata))
+    payload = json.loads(entry.to_json())
+    payload["schema_version"] = version
+    stored = payload["corroboration"]
+    del stored["group_only_units"]
+    for signal in stored["signals"]:
+        del signal["groups"]
+    for pair in stored["agreements"]:
+        del pair["group_confirmed"]
+    read = ChangelogEntry.model_validate(payload)
+    assert read.schema_version == version
+    assert read.corroboration == entry.corroboration
 
 
 # ------------------------------------------------------------- the published claims

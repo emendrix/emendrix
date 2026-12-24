@@ -12,8 +12,8 @@ The core therefore never learns what a role code or an instruction verb is, and
 
 ## The comparison convention
 
-Two rules turn a claim into something comparable at the unit of change, and both are here
-rather than in any adapter because both are about the change model, not about any corpus.
+Three rules turn a claim into something comparable at the unit of change, and all are here
+rather than in any adapter because all are about the change model, not about any corpus.
 
 1. **`DEFERRED` and `RENUMBERED` compare as `MODIFIED`.** They are refinements the structural
    diff makes and no other signal can make: a corpus that annotates "replaced" is not
@@ -24,10 +24,14 @@ rather than in any adapter because both are about the change model, not about an
    manufacture a disagreement with the diff on every act. Verified against the AI Act's 88
    annotations on 2026-08-06: this rule maps them onto exactly the diff's 7 insertions and 38
    modifications, with no disagreement (asserted by `tests/diff/test_eu_ai_act.py`).
+3. **A group confirms a unit, it never adds one.** A signal can name a group of units instead of
+   the units themselves. That supports a change found in a member, and it is no evidence that
+   every member changed, so a member named only this way is never in `SignalReport.units`.
 """
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from datetime import date
 from typing import Final, Self
 
@@ -37,7 +41,7 @@ from emendrix.core.changes import ChangeType, Signal
 from emendrix.core.identifiers import ActId
 from emendrix.core.location import ProvisionLocation
 
-__all__ = ["COMPARABLE_KIND", "SignalClaim", "SignalReport", "comparable_kind"]
+__all__ = ["COMPARABLE_KIND", "GroupClaim", "SignalClaim", "SignalReport", "comparable_kind"]
 
 COMPARABLE_KIND: Final[dict[ChangeType, ChangeType]] = {
     ChangeType.INSERTED: ChangeType.INSERTED,
@@ -94,6 +98,39 @@ class SignalClaim(BaseModel):
         return ChangeType.MODIFIED
 
 
+class GroupClaim(BaseModel):
+    """One signal's statement that a named group of units changed. It confirms, it never adds.
+
+    `members` are top-level units, resolved by whoever read the source. `change_type` is what the
+    signal says happened to each member, and stays empty where it speaks of the group alone.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    name: str = Field(min_length=1, description="The group, as the signal's source names it.")
+    members: tuple[ProvisionLocation, ...] = Field(
+        default=(), description="The top-level units the group holds."
+    )
+    change_type: ChangeType | None = Field(
+        default=None, description="What the signal says happened to every member, if it says."
+    )
+    in_force: date | None = Field(
+        default=None, description="The date the signal says the change took effect (clock 1)."
+    )
+    source: str | None = Field(
+        default=None, description="Where in the signal's source this came from; for audit only."
+    )
+    amending_act: ActId | None = Field(
+        default=None,
+        description="The act whose amendment this claim reports, where the signal names one.",
+    )
+
+    @property
+    def member_kind(self) -> ChangeType | None:
+        """The kind each member is compared as, or None where the signal states none."""
+        return None if self.change_type is None else comparable_kind(self.change_type)
+
+
 class SignalReport(BaseModel):
     """Everything one signal has to say about one pair of versions.
 
@@ -108,6 +145,7 @@ class SignalReport(BaseModel):
     signal: Signal
     available: bool = True
     claims: tuple[SignalClaim, ...] = ()
+    groups: tuple[GroupClaim, ...] = ()
     note: str | None = Field(
         default=None, description="Why this signal is unavailable, or what it is scoped to."
     )
@@ -119,12 +157,24 @@ class SignalReport(BaseModel):
 
     @property
     def units(self) -> tuple[ProvisionLocation, ...]:
-        """The distinct top-level units this signal names, in canonical order."""
+        """The distinct top-level units a claim names, in canonical order. Never a group's."""
         seen = {claim.unit.canonical: claim.unit for claim in self.claims}
         return tuple(sorted(seen.values(), key=lambda unit: unit.sort_key))
 
+    @property
+    def grouped_units(self) -> tuple[ProvisionLocation, ...]:
+        """The distinct units some group holds and no claim names, in canonical order."""
+        named = {claim.unit.canonical for claim in self.claims}
+        held = {member.canonical: member for group in self.groups for member in group.members}
+        return tuple(
+            sorted(
+                (unit for key, unit in held.items() if key not in named),
+                key=lambda unit: unit.sort_key,
+            )
+        )
+
     def kinds_by_unit(self) -> dict[str, frozenset[ChangeType]]:
-        """Unit → every kind this signal claimed for it. A unit can carry more than one."""
+        """Unit → every kind a claim gives it. A unit can carry more than one."""
         collected: dict[str, set[ChangeType]] = {}
         for claim in self.claims:
             kinds = collected.setdefault(claim.unit.canonical, set())
@@ -133,18 +183,31 @@ class SignalReport(BaseModel):
         return {unit: frozenset(kinds) for unit, kinds in collected.items()}
 
     def in_force_by_unit(self) -> dict[str, date]:
-        """Unit → the earliest date this signal gives it (clock 1), where it gives one."""
-        dates: dict[str, date] = {}
-        for claim in self.claims:
-            if claim.in_force is None:
-                continue
-            key = claim.unit.canonical
-            found = dates.get(key)
-            if found is None or claim.in_force < found:
-                dates[key] = claim.in_force
-        return dates
+        """Unit → the earliest date a claim gives it (clock 1), else the earliest a group does."""
+        claimed = _earliest((claim.unit, claim.in_force) for claim in self.claims)
+        grouped = _earliest(
+            (member, group.in_force) for group in self.groups for member in group.members
+        )
+        return grouped | claimed
 
     def claims_for(self, unit: ProvisionLocation) -> tuple[SignalClaim, ...]:
         """Every claim that lands in `unit`, in the order the signal published them."""
         key = unit.canonical
         return tuple(claim for claim in self.claims if claim.unit.canonical == key)
+
+    def groups_for(self, unit: ProvisionLocation) -> tuple[GroupClaim, ...]:
+        """Every group that holds `unit`, in the order the signal published them."""
+        key = unit.canonical
+        return tuple(
+            group
+            for group in self.groups
+            if any(member.canonical == key for member in group.members)
+        )
+
+
+def _earliest(dated: Iterable[tuple[ProvisionLocation, date | None]]) -> dict[str, date]:
+    dates: dict[str, date] = {}
+    for unit, day in dated:
+        if day is not None:
+            dates[unit.canonical] = min(day, dates.get(unit.canonical, day))
+    return dates

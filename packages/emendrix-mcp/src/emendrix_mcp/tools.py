@@ -62,7 +62,9 @@ TEXT_DATES_SENTENCE: Final = (
 )
 ONE_SIGNAL_SENTENCE: Final = (
     "Units named by only one signal are listed by name on their event "
-    "(`metadata_only_units`, `instruction_only_units`), never as changes."
+    "(`metadata_only_units`, `instruction_only_units`), never as changes; so are units a signal "
+    "names only through a division they sit in and the text comparison does not "
+    "(`group_only_units`)."
 )
 NO_SERVICE: Final = "search is not configured on this server"
 

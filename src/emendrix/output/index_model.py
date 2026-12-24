@@ -129,6 +129,12 @@ class EventRow(BaseModel):
         description="Canonical units only the instruction parse names, as the payload's "
         "corroboration report stores them; empty when it has none."
     )
+    group_only_units: tuple[str, ...] = Field(
+        default=(),
+        description="Canonical units a signal names only through a division they sit in and the "
+        "structural diff does not, as the payload's corroboration report stores them; empty "
+        "when it has none, and absent from an older index.",
+    )
 
 
 class ActIndex(BaseModel):

@@ -102,6 +102,7 @@ def test_event_rows_name_the_units_only_one_signal_names(tmp_path: Path) -> None
         at_version(plain, "v3", SECOND_EVENT_ON),
         metadata_only=("AR 9",),
         instruction_only=("AR 12", "AN II"),
+        group_only=("AR 20",),
     )
     write_payload(tmp_path, plain)
     write_payload(tmp_path, named)
@@ -110,7 +111,19 @@ def test_event_rows_name_the_units_only_one_signal_names(tmp_path: Path) -> None
     assert newest.metadata_only_units == ("AR 9",)
     assert newest.instruction_only_units == ("AR 12", "AN II")
     assert plain.corroboration is None
+    assert newest.group_only_units == ("AR 20",)
     assert (oldest.metadata_only_units, oldest.instruction_only_units) == ((), ())
+    assert oldest.group_only_units == ()
+
+
+def test_an_index_stored_before_the_group_list_existed_still_reads(tmp_path: Path) -> None:
+    """The writer reads every other act's stored index back to rebuild the root's."""
+    write_payload(tmp_path, toy_entry())
+    index = act_index(tmp_path, _ACT_DIR)
+    stored = json.loads(render_index(index))
+    for event in stored["events"]:
+        del event["group_only_units"]
+    assert ActIndex.model_validate(stored) == index
 
 
 def test_the_order_payloads_are_written_in_does_not_move_a_byte(tmp_path: Path) -> None:

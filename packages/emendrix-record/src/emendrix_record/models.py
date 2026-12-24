@@ -129,6 +129,9 @@ class EventRow(BaseModel):
     instruction_only_units: tuple[str, ...] = Field(
         description="Units only the instruction parse names; never change rows."
     )
+    group_only_units: tuple[str, ...] = Field(
+        default=(), description="Units named only through a division; never change rows."
+    )
 
 
 class ActIndex(BaseModel):

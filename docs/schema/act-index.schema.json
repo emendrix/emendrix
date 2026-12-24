@@ -84,6 +84,15 @@
           "title": "From Version",
           "type": "string"
         },
+        "group_only_units": {
+          "default": [],
+          "description": "Canonical units a signal names only through a division they sit in and the structural diff does not, as the payload's corroboration report stores them; empty when it has none, and absent from an older index.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Group Only Units",
+          "type": "array"
+        },
         "in_force": {
           "description": "The in-force dates the changes report.",
           "items": {

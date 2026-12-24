@@ -48,7 +48,11 @@ def repaired(entry: ChangelogEntry, kind: str, repaired_on: date) -> ChangelogEn
 
 
 def with_units(
-    entry: ChangelogEntry, *, metadata_only: tuple[str, ...], instruction_only: tuple[str, ...]
+    entry: ChangelogEntry,
+    *,
+    metadata_only: tuple[str, ...],
+    instruction_only: tuple[str, ...],
+    group_only: tuple[str, ...] = (),
 ) -> ChangelogEntry:
     report = CorroborationReport(
         act=entry.act,
@@ -56,6 +60,7 @@ def with_units(
         to_version=entry.to_version,
         metadata_only_units=tuple(ProvisionLocation.parse(unit) for unit in metadata_only),
         instruction_only_units=tuple(ProvisionLocation.parse(unit) for unit in instruction_only),
+        group_only_units=tuple(ProvisionLocation.parse(unit) for unit in group_only),
     )
     return entry.model_copy(update={"corroboration": report})
 

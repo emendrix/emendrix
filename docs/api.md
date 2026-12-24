@@ -84,8 +84,9 @@ Three signals look at every transition: the structural diff of the two consolida
 (`structural_diff`), CELLAR's modification metadata (`corpus_metadata`) and the parse of the
 amending act's instructions (`instruction_parse`). Each reports one status per change:
 
-- `observed`: the signal names this unit;
-- `absent`: the signal could speak about this window and does not name this unit;
+- `observed`: the signal names this unit, or names a division it sits in, such as a chapter; the
+  signal's `detail` in the payload then reads `via` and the division's name;
+- `absent`: the signal could speak about this window and names neither;
 - `unavailable`: the signal could not speak about this window at all, for example no metadata was
   published for it or no instruction was parsed. It is not dissent and never makes a dispute.
 
@@ -121,15 +122,18 @@ the reason or on the signal triple, never on `disputed` alone**.
 
 ## Units no change carries
 
-An event row carries two lists, both canonical location strings and both empty when the event has
+An event row carries three lists, all canonical location strings and all empty when the event has
 none:
 
 - `metadata_only_units`: units the corpus metadata names that no change of the event carries;
-- `instruction_only_units`: units only the instruction parse names.
+- `instruction_only_units`: units only the instruction parse names;
+- `group_only_units`: units a signal names only through a division they sit in, where the
+  structural diff found no change. A division confirms a change in a unit it holds and never adds
+  one. An act index written before this list existed has no such key.
 
 They are published by name so that no signal's claim is silently dropped, and they are never
 appended as changes: a unit with no text and one signal behind it is a claim to look at, not a
-change to act on. Both are copied from the payload's `corroboration` report, never recomputed.
+change to act on. All three are copied from the payload's `corroboration` report, never recomputed.
 
 ## The catalogue
 

@@ -108,9 +108,10 @@ def _payload() -> bytes:
         ],
         "metadata_only_units": ["AR 500", "AR 501"],
         "instruction_only_units": ["AR 502"],
+        "group_only_units": [],
     }
     payload = {
-        "schema_version": "1.3",
+        "schema_version": "1.4",
         "disclaimer": DISCLAIMER,
         "act": {"corpus": "eu", "key": KEY, "display_name": "Capital Requirements Regulation"},
         "from_version": PREVIOUS,
@@ -167,7 +168,7 @@ def _index(sha256: str) -> dict[str, Any]:
         "detected_on": "2025-07-20",
         "in_force": ["2025-07-09"],
         "updated_on": "2026-10-08",
-        "schema_version": "1.3",
+        "schema_version": "1.4",
         "path": PAYLOAD,
         "sha256": sha256,
         "diff_only": False,
@@ -176,6 +177,7 @@ def _index(sha256: str) -> dict[str, Any]:
         "evidence": True,
         "metadata_only_units": ["AR 500", "AR 501"],
         "instruction_only_units": ["AR 502"],
+        "group_only_units": [],
     }
     return {
         "index_schema": "1.0",

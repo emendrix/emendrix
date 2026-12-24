@@ -8,6 +8,7 @@ from emendrix.core import (
     COMPARABLE_KIND,
     ActId,
     ChangeType,
+    GroupClaim,
     ProvisionLocation,
     Signal,
     SignalClaim,
@@ -109,6 +110,53 @@ def test_the_earliest_date_a_signal_gives_a_unit_wins() -> None:
     dates = report.in_force_by_unit()
     assert dates["AR 4"] == date(2026, 7, 27)
     assert "AR 9" not in dates
+
+
+def group(name: str, *members: str, **kwargs: object) -> GroupClaim:
+    return GroupClaim(
+        name=name,
+        members=tuple(ProvisionLocation.parse(member) for member in members),
+        change_type=kwargs.get("change_type"),  # type: ignore[arg-type]
+        in_force=kwargs.get("in_force"),  # type: ignore[arg-type]
+    )
+
+
+def test_a_group_names_no_unit_of_its_own() -> None:
+    """A group confirms and never adds, so its members stay apart from the claimed units."""
+    report = SignalReport(
+        signal=Signal.CORPUS_METADATA,
+        claims=(claim("AR 4 PA 1", ChangeType.MODIFIED),),
+        groups=(group("G1", "AR 10", "AR 4", "AR 9"), group("G2", "AR 9")),
+    )
+    assert [unit.canonical for unit in report.units] == ["AR 4"]
+    assert [unit.canonical for unit in report.grouped_units] == ["AR 9", "AR 10"]
+    assert set(report.kinds_by_unit()) == {"AR 4"}
+    assert [g.name for g in report.groups_for(ProvisionLocation.parse("AR 9"))] == ["G1", "G2"]
+    assert report.groups_for(ProvisionLocation.parse("AR 5")) == ()
+
+
+def test_a_groups_kind_is_compared_like_any_other() -> None:
+    assert group("G1", "AR 4").member_kind is None
+    inserted = group("G1", "AR 4", change_type=ChangeType.INSERTED)
+    assert inserted.member_kind is ChangeType.INSERTED
+    deferred = group("G1", "AR 4", change_type=ChangeType.DEFERRED)
+    assert deferred.member_kind is ChangeType.MODIFIED
+
+
+def test_a_claims_date_is_taken_before_an_earlier_one_from_a_group() -> None:
+    report = SignalReport(
+        signal=Signal.CORPUS_METADATA,
+        claims=(claim("AR 4", in_force=date(2027, 1, 1)), claim("AR 5")),
+        groups=(
+            group("G1", "AR 4", "AR 5", "AR 6", in_force=date(2026, 9, 1)),
+            group("G2", "AR 6", in_force=date(2026, 7, 27)),
+        ),
+    )
+    assert report.in_force_by_unit() == {
+        "AR 4": date(2027, 1, 1),
+        "AR 5": date(2026, 9, 1),
+        "AR 6": date(2026, 7, 27),
+    }
 
 
 def test_an_unavailable_signal_is_not_an_empty_one() -> None:

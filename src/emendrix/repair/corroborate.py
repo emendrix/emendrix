@@ -174,6 +174,7 @@ def _report_of(entry: ChangelogEntry, signal: Signal) -> SignalReport | None:
                 signal=committed.signal,
                 available=committed.available,
                 claims=committed.claims,
+                groups=committed.groups,
                 note=committed.note,
             )
     return None

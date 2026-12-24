@@ -135,6 +135,9 @@ def _event_row(entry: ChangelogEntry, path: str, raw: bytes) -> EventRow:
         instruction_only_units=()
         if report is None
         else tuple(unit.canonical for unit in report.instruction_only_units),
+        group_only_units=()
+        if report is None
+        else tuple(unit.canonical for unit in report.group_only_units),
     )
 
 
