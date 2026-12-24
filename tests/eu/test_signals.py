@@ -14,13 +14,30 @@ from pathlib import Path
 import httpx
 import pytest
 
-from emendrix.core import ActId, Signal, SignalReport, VersionId
+from emendrix.core import (
+    ActId,
+    ChangeType,
+    GroupClaim,
+    ProvisionLocation,
+    Signal,
+    SignalReport,
+    VersionId,
+)
 from emendrix.eu.cache import DiskResponseCache, FixtureResponseCache, cache_key
 from emendrix.eu.cellar import CellarClient
+from emendrix.eu.formex import outline_of
 from emendrix.eu.http import ACCEPT_TREE_NOTICE, BASE_URL, CellarHttp
-from emendrix.eu.identifiers import Celex
-from emendrix.eu.signals import EuSignalSource, act_dates, instruction_signal_for
+from emendrix.eu.identifiers import Celex, act_id
+from emendrix.eu.packages import FormexPackage
+from emendrix.eu.signals import (
+    EuSignalSource,
+    act_dates,
+    committed_metadata,
+    instruction_signal_for,
+    outlines_for,
+)
 from eu_pins import DIGITAL_OMNIBUS, MDR, MDR_POSTPONEMENT, OBSERVED_ON
+from places_pins import CABLEWAYS, CABLEWAYS_2016, CABLEWAYS_2026, places_client
 
 MDR_ACT = ActId(corpus="eu", key=MDR)
 
@@ -252,3 +269,60 @@ def test_an_acts_published_dates_are_read_again_once_its_notice_has_aged(
     clock[0] += timedelta(seconds=61)
     assert act_dates(client, celex).default == date(2026, 7, 27)
     assert http.network_calls == 2
+
+
+def _count_outlines(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """Every version an outline is read of, in order."""
+    from emendrix.eu import signals
+
+    read: list[str] = []
+
+    def counting(package: FormexPackage) -> object:
+        read.append(str(package.requested_version))
+        return outline_of(package)
+
+    monkeypatch.setattr(signals, "outline_of", counting)
+    return read
+
+
+def test_a_window_of_plain_articles_reads_no_outline(
+    source: EuSignalSource, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    read = _count_outlines(monkeypatch)
+    both(source, "02017R0745-20170505", "02017R0745-20200424")
+    assert read == []
+
+
+def test_a_window_naming_a_chapter_reads_each_version_once(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    read = _count_outlines(monkeypatch)
+    source = EuSignalSource(places_client())
+    pair = act_id(Celex.parse(CABLEWAYS)), VersionId(CABLEWAYS_2016), VersionId(CABLEWAYS_2026)
+    first = source.signals_for(*pair)
+    assert source.signals_for(*pair) == first
+    assert read == [CABLEWAYS_2016, CABLEWAYS_2026]
+    assert first.metadata is not None
+    assert [group.name for group in first.metadata.groups] == ["CHA Va"]
+
+
+def test_a_version_with_no_text_is_a_side_with_no_outline(client: CellarClient) -> None:
+    outlines = outlines_for(
+        client,
+        Celex.parse(MDR),
+        VersionId("02017R0745-19000101"),
+        VersionId("02017R0745-20200424"),
+        cache={},
+    )
+    assert outlines.before is None
+    assert outlines.after is not None
+
+
+def test_a_published_signal_of_groups_alone_comes_back_as_it_was() -> None:
+    group = GroupClaim(
+        name="CHA Va",
+        members=(ProvisionLocation.parse("AR 36a"),),
+        change_type=ChangeType.INSERTED,
+    )
+    report = SignalReport(signal=Signal.CORPUS_METADATA, groups=(group,), note="1 annotation")
+    assert committed_metadata(report) == report

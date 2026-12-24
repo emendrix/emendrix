@@ -76,6 +76,10 @@ def _headline(metrics: EvalMetrics) -> list[str]:
         "instruction parse alone and listed in each transition's corroboration report rather "
         "than shipped as changes, because one textless signal naming a unit no other signal "
         "names is not evidence of a change.",
+        f"- **Group-confirmed units**: {metrics.group_confirmed_units}, named by the metadata only "
+        "through a division they sit in, and left out of the pairings and the classification.",
+        f"- **Group-only units**: {metrics.group_only_units}, in such a division with no change "
+        "found in their text, listed in the corroboration report and never shipped as changes.",
         f"- **Reference labels consumed** — {metrics.annotations} modification annotations.",
         "",
     ]

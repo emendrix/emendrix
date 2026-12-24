@@ -24,6 +24,7 @@ import pytest
 from emendrix.core import (
     ChangeType,
     Delta,
+    GroupClaim,
     ProvisionLocation,
     ProvisionTree,
     Signal,
@@ -228,3 +229,32 @@ def test_a_unit_only_the_instruction_parse_names_is_counted_beside_metadata_only
     assert metrics.per_act[0].instruction_only_units == 2
     assert metrics.instruction_agreement is not None
     assert metrics.instruction_agreement.right_units == 10
+
+
+def test_a_unit_named_only_through_a_group_is_counted_and_scored_nowhere(delta: Delta) -> None:
+    """The group agrees with whatever it holds, so scoring its units would be partly automatic."""
+    named = labels(AR_3=None, AR_4=None)
+    held = GroupClaim(
+        name="G1", members=tuple(ProvisionLocation.parse(unit) for unit in ("AR 3", "AR 4", "AR 9"))
+    )
+    result = scored(delta, named.model_copy(update={"groups": (held,)}))
+    assert (result.changes, result.disputed, result.diff_only_units) == (4, 0, 0)
+    assert (result.group_confirmed_units, result.group_only_units) == (2, 1)
+    metrics = aggregate((result, result))
+    assert (metrics.group_confirmed_units, metrics.group_only_units) == (4, 2)
+    assert metrics.per_act[0].group_confirmed_units == 4
+    assert metrics.per_act[0].group_only_units == 2
+    assert metrics.classification_units == 4
+    assert metrics.localisation is not None
+    assert (metrics.localisation.left_units, metrics.localisation.shared) == (4, 4)
+
+
+def test_a_transition_only_groups_confirm_is_not_a_perfect_score(delta: Delta) -> None:
+    """With every unit left out the pair reads 1.000 over nothing, which macro must not average."""
+    every = GroupClaim(name="G1", members=tuple(change.unit for change in delta.changes))
+    grouped = scored(delta, SignalReport(signal=Signal.CORPUS_METADATA, groups=(every,)))
+    assert aggregate((grouped,)).localisation is None
+    thin = scored(delta, labels(AN_I=None))
+    alone, beside = aggregate((thin,)), aggregate((thin, grouped))
+    assert beside.localisation == alone.localisation
+    assert beside.group_confirmed_units == 4

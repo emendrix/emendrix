@@ -29,12 +29,13 @@ from emendrix.corroborate import Corroboration, corroborate
 from emendrix.diff import compute_delta
 from emendrix.eu.cache import FixtureMissing
 from emendrix.eu.cellar import CellarClient
-from emendrix.eu.formex import Formex4Parser, ParsedAct
+from emendrix.eu.formex import ActOutline, Formex4Parser, Outlines, ParsedAct
 from emendrix.eu.identifiers import Celex, act_id
 from emendrix.eu.instructions import Window, instruction_signal, parse_instructions
 from emendrix.eu.modmeta import ModificationSet, metadata_signal, parse_branch_modifications
 from emendrix.eu.packages import FormexPackage
-from emendrix.eu.signals import act_dates
+from emendrix.eu.places import needs_outlines
+from emendrix.eu.signals import act_dates, outlines_for
 from emendrix.eval_.aggregate import EvalMetrics, aggregate
 from emendrix.eval_.corpus import CorpusCase, EvalCorpus
 from emendrix.eval_.judge import FaithfulnessReport
@@ -95,6 +96,7 @@ class CorpusReader:
         self.client = client
         self.parser = parser if parser is not None else Formex4Parser()
         self._mods: dict[str, ModificationSet] = {}
+        self._outlines: dict[str, ActOutline | None] = {}
 
     def modifications(self, celex: str) -> ModificationSet:
         found = self._mods.get(celex)
@@ -108,6 +110,10 @@ class CorpusReader:
         if isinstance(fetched, FormexPackage):
             return self.parser.read_version(fetched)
         return fetched
+
+    def outlines(self, celex: str, before: VersionId, after: VersionId) -> Outlines:
+        """What the metadata signal resolves ranges and divisions through, as the loop reads it."""
+        return outlines_for(self.client, Celex.parse(celex), before, after, cache=self._outlines)
 
     def instructions(
         self, celex: str, amended: ActId, window: Window
@@ -174,10 +180,11 @@ def prepare_case(reader: CorpusReader, case: CorpusCase) -> PreparedCase | CaseR
     its own copy of the pipeline measures nothing. A `CaseResult` comes back instead when a
     document was unreadable: a counted first-class state, never an exception.
     """
-    before = reader.version(case.act, version_id(case, case.from_version))
+    versions = version_id(case, case.from_version), version_id(case, case.to_version)
+    before = reader.version(case.act, versions[0])
     if not isinstance(before, ParsedAct):
         return _state(case, before, "from")
-    after = reader.version(case.act, version_id(case, case.to_version))
+    after = reader.version(case.act, versions[1])
     if not isinstance(after, ParsedAct):
         return _state(case, after, "to")
 
@@ -200,7 +207,9 @@ def prepare_case(reader: CorpusReader, case: CorpusCase) -> PreparedCase | CaseR
     corroboration = corroborate(
         compute_delta(before.tree, after.tree),
         metadata=metadata_signal(
-            window, note=f"{len(window)} annotations in ({case.from_date}, {case.to_date}]"
+            window,
+            note=f"{len(window)} annotations in ({case.from_date}, {case.to_date}]",
+            outlines=reader.outlines(case.act, *versions) if needs_outlines(window) else None,
         ),
         instructions=instructions,
     )

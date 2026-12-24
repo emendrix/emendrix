@@ -52,6 +52,8 @@ class ActMetrics(BaseModel):
     diff_only_units: int = Field(default=0, ge=0)
     metadata_only_units: int = Field(default=0, ge=0)
     instruction_only_units: int = Field(default=0, ge=0)
+    group_confirmed_units: int = Field(default=0, ge=0)
+    group_only_units: int = Field(default=0, ge=0)
 
 
 class EvalMetrics(BaseModel):
@@ -72,6 +74,8 @@ class EvalMetrics(BaseModel):
     diff_only_units: int = Field(default=0, ge=0)
     metadata_only_units: int = Field(default=0, ge=0)
     instruction_only_units: int = Field(default=0, ge=0)
+    group_confirmed_units: int = Field(default=0, ge=0)
+    group_only_units: int = Field(default=0, ge=0)
     annotations: int = Field(default=0, ge=0)
     parser: CoverageStats = CoverageStats()
     instruction_cases: int = Field(default=0, ge=0)
@@ -95,6 +99,8 @@ def _pair(results: tuple[CaseResult, ...], left: Signal, right: Signal) -> PairM
         for result in results
         if result.report is not None
         and (pair := result.report.agreement_of(left, right)) is not None
+        # Every unit left out as a group's: an F1 of 1.000 over nothing, not an agreement.
+        and (pair.left_units or pair.right_units or not pair.group_confirmed)
     ]
     if not scored:
         return None
@@ -142,6 +148,8 @@ def _act_metrics(results: tuple[CaseResult, ...]) -> tuple[ActMetrics, ...]:
             diff_only_units=sum(result.diff_only_units for result in slice_),
             metadata_only_units=sum(result.metadata_only_units for result in slice_),
             instruction_only_units=sum(result.instruction_only_units for result in slice_),
+            group_confirmed_units=sum(result.group_confirmed_units for result in slice_),
+            group_only_units=sum(result.group_only_units for result in slice_),
         )
         for act in acts
         if (slice_ := tuple(result for result in results if result.act == act))
@@ -170,6 +178,8 @@ def aggregate(results: tuple[CaseResult, ...]) -> EvalMetrics:
         diff_only_units=sum(result.diff_only_units for result in results),
         metadata_only_units=sum(result.metadata_only_units for result in results),
         instruction_only_units=sum(result.instruction_only_units for result in results),
+        group_confirmed_units=sum(result.group_confirmed_units for result in results),
+        group_only_units=sum(result.group_only_units for result in results),
         annotations=sum(result.annotations for result in results),
         parser=parser,
         instruction_cases=sum(1 for r in results if r.instruction_coverage is not None),

@@ -23,6 +23,10 @@ Four things are measured, and they are not the same kind of claim (the rigour ta
 blanket amendment once and does not enumerate where it lands, so a unit only the diff names
 may be the reference set being incomplete rather than the diff being wrong. The number appears
 in the report next to the precision it explains.
+
+**A unit the metadata names only through a group is scored nowhere.** A group agrees with whatever
+it holds, so such a unit is left out of the pairings and the classification and counted apart, as
+`group_confirmed_units`.
 """
 
 from __future__ import annotations
@@ -124,6 +128,8 @@ class CaseResult(BaseModel):
     diff_only_units: int = Field(default=0, ge=0)
     metadata_only_units: int = Field(default=0, ge=0)
     instruction_only_units: int = Field(default=0, ge=0)
+    group_confirmed_units: int = Field(default=0, ge=0)
+    group_only_units: int = Field(default=0, ge=0)
     annotations: int = Field(default=0, ge=0)
     confusion: tuple[ConfusionCell, ...] = ()
     parser: CoverageStats = NO_COVERAGE
@@ -157,7 +163,12 @@ def score(
     instruction_note: str = "",
 ) -> CaseResult:
     """Turn one corroborated delta into a scored case. Pure: no corpus, no I/O, no clock."""
-    delta = corroboration.delta
+    delta, report = corroboration.delta, corroboration.report
+    grouped = next(
+        (item.group_only for item in report.signals if item.signal is Signal.CORPUS_METADATA),
+        frozenset[str](),
+    )
+    pair = report.agreement_of(Signal.STRUCTURAL_DIFF, Signal.CORPUS_METADATA)
     confusion: dict[tuple[str, str], int] = {}
     diff_only = 0
     for change in delta.changes:
@@ -167,6 +178,8 @@ def score(
             diff_only += 1
         if not (diff_seen.status is SignalStatus.OBSERVED and meta_seen.observed):
             continue
+        if change.unit.canonical in grouped:
+            continue
         key = (comparable_kind(change.change_type).value, _kind_label(meta_seen.change_types))
         confusion[key] = confusion.get(key, 0) + 1
     return CaseResult(
@@ -174,13 +187,15 @@ def score(
         act=delta.act.key,
         from_version=str(delta.from_version),
         to_version=str(delta.to_version),
-        report=corroboration.report,
+        report=report,
         changes=len(delta.changes),
         unchanged_units=delta.unchanged_units,
         disputed=corroboration.disputed,
         diff_only_units=diff_only,
-        metadata_only_units=len(corroboration.report.metadata_only_units),
-        instruction_only_units=len(corroboration.report.instruction_only_units),
+        metadata_only_units=len(report.metadata_only_units),
+        instruction_only_units=len(report.instruction_only_units),
+        group_confirmed_units=0 if pair is None else pair.group_confirmed,
+        group_only_units=len(report.group_only_units),
         annotations=annotations,
         confusion=tuple(
             ConfusionCell(diff=diff, metadata=metadata, count=count)

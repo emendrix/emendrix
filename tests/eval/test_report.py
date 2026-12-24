@@ -110,6 +110,7 @@ def test_a_report_committed_before_the_mark_counters_still_loads() -> None:
     parser = committed.metrics.parser
     assert parser.units > 0
     assert (parser.deleted_spans, parser.marks_unread) == (0, 0)
+    assert (committed.metrics.group_confirmed_units, committed.metrics.group_only_units) == (0, 0)
 
 
 def test_the_report_states_what_it_does_not_measure(run: EvalRun, corpus: EvalCorpus) -> None:

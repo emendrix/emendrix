@@ -258,6 +258,7 @@ def test_nothing_is_dropped_across_the_whole_corpus(run: EvalRun) -> None:
     assert (run.metrics.changes, run.metrics.disputed) == (98, 2)
     assert (run.metrics.diff_only_units, run.metrics.metadata_only_units) == (2, 0)
     assert run.metrics.instruction_only_units == 0
+    assert (run.metrics.group_confirmed_units, run.metrics.group_only_units) == (0, 0)
     assert sum(len(case.report.disagreements) for case in run.cases if case.report) == 2
 
 

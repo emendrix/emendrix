@@ -18,7 +18,8 @@ histogram among them.
 2. **Both fields are `{CODE|authority-uri}` templates**, and legacy notices mix expanded and
    bare codes in one location value. `core.normalize_location` strips the template; the role
    is stripped here by the same rule. `eu/cellar_locations.py` then reads the code as the unit
-   the markup names, or as a container or a range that is counted and never claimed.
+   the markup names, or as a container or a range, which `eu/places.py` resolves through the
+   act's own outline where a caller has it and which is counted where it cannot.
 3. **The role vocabulary has no published English labels**, so it is empirical and lives in
    `eu/mod_roles.py` with the evidence for each reading. Anything outside it is carried as
    `UnknownRole` and counted.
@@ -52,10 +53,18 @@ from emendrix.core import (
     SignalReport,
     normalize_location,
 )
-from emendrix.eu.cellar_locations import CodeGap, ContainerKey, RangeKey, gap_note, unit_code
+from emendrix.eu.cellar_locations import (
+    CodeGap,
+    ContainerKey,
+    RangeKey,
+    lettered_article,
+    unit_code,
+)
 from emendrix.eu.dates import iso_date
+from emendrix.eu.formex import Outlines
 from emendrix.eu.identifiers import CORPUS
 from emendrix.eu.mod_roles import RoleCode, UnknownRole, change_type_of, parse_role
+from emendrix.eu.places import resolve_places
 from emendrix.eu.xml_ import fromstring
 
 __all__ = [
@@ -82,6 +91,9 @@ class ModificationRecord(BaseModel):
     start_of_validity: date | None = None
     gap: CodeGap | None = Field(
         default=None, description="Why `location` names no unit of change; `None` for a unit."
+    )
+    lettered: ProvisionLocation | None = Field(
+        default=None, description="The lettered article a Latin suffix names, if the act holds it."
     )
 
     @property
@@ -217,6 +229,7 @@ def parse_branch_modifications(
                 ranges += 1
             elif gap is not None:
                 unconverted += 1
+            lettered = lettered_article(normalize_location(raw_location))
             role = parse_role(annotation.findtext("ROLE2"))
             if role is None:
                 missing_roles += 1
@@ -233,6 +246,7 @@ def parse_branch_modifications(
                     role=role,
                     start_of_validity=validity,
                     gap=gap,
+                    lettered=None if lettered is None else ProvisionLocation.parse(lettered),
                 )
             )
 
@@ -271,7 +285,10 @@ def touched_units(records: Iterable[ModificationRecord]) -> tuple[ProvisionLocat
 
 
 def metadata_signal(
-    records: Iterable[ModificationRecord], *, note: str | None = None
+    records: Iterable[ModificationRecord],
+    *,
+    note: str | None = None,
+    outlines: Outlines | None = None,
 ) -> SignalReport:
     """The corpus-metadata signal, in the corpus-agnostic shape corroboration takes.
 
@@ -296,10 +313,14 @@ def metadata_signal(
     inside it into dissent. This is also the answer the instruction signal built from the same
     records gives, so the two second opinions of one pair agree about when they have nothing to
     say.
+
+    With `outlines`, a range, a division or a Latin suffix is read through the act's own
+    structure (`eu/places.py`), and a window naming only a division has something to say.
     """
-    window = tuple(records)
-    claims = tuple(record.to_claim() for record in window if record.gap is None)
-    note = gap_note(note, tuple(record.gap for record in window))
-    if not claims:
+    read = resolve_places(records, outlines)
+    note = read.note(note)
+    if not read.claims and not read.groups:
         return SignalReport.unavailable(Signal.CORPUS_METADATA, note=note)
-    return SignalReport(signal=Signal.CORPUS_METADATA, claims=claims, note=note)
+    return SignalReport(
+        signal=Signal.CORPUS_METADATA, claims=read.claims, groups=read.groups, note=note
+    )
