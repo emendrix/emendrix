@@ -173,6 +173,16 @@ def test_a_repair_never_invents_a_digest_for_an_entry_that_carries_none(
     assert not moved(older, rebuilt)
 
 
+def test_the_schema_version_alone_is_not_a_move(changelog_repo: Path) -> None:
+    entry = read_targets(changelog_repo)[0].entry
+    older = entry.model_copy(update={"schema_version": "1.3"})
+    rebuilt = rebuild(
+        older, delta=delta_of(older), corroboration=older.corroboration, changes=older.changes
+    )
+    assert rebuilt.schema_version != older.schema_version
+    assert not moved(older, rebuilt)
+
+
 def test_detected_on_is_the_date_the_amendment_was_detected(spoiled: Path) -> None:
     """A repair is not a detection, so the date the entry carries does not move."""
     target = poisoned_target(spoiled)

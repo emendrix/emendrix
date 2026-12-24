@@ -6,6 +6,7 @@ uv run emendrix repair explanations --cassettes live --limit 20 # a tranche of t
 uv run emendrix repair unexplained --dry-run                    # notes quoting a library
 uv run emendrix repair evidence --dry-run                       # stale evidence, and the price
 uv run emendrix repair signals --dry-run                        # the signal rules, as counts
+uv run emendrix repair places --dry-run                         # ranges and divisions, resolved
 uv run emendrix repair tables --dry-run                         # table entries, per act
 ```
 
@@ -19,13 +20,12 @@ and core types only, so the whole package would run over a corpus that is not la
 prints, and writes nothing at all.**
 
 `corroboration` recomputes the third signal, the parse of the amending act's own instructions,
-against the entry's stored delta: a cache read, or a fetch where the cache lacks the package, and
-`--fixture-dir` pins it to a committed fixture set. Its window is read off the entry's own
-version pair (`window_of`). It calls no model and carries every explanation over untouched.
+against the entry's stored delta, through the cache or a pinned `--fixture-dir`, over the window
+the entry's own version pair gives (`window_of`). It calls no model and keeps every explanation.
 
 `explanations` asks the model again for a change that shipped with no explanation because the
-answer was unusable, rebuilding the prompt from the entry's own stored texts, so it fetches
-nothing. It spends money: `--limit` counts **changes**, and `--dry-run` prices them first.
+answer was unusable, from the entry's own stored texts, so it fetches nothing. It spends money:
+`--limit` counts **changes**, and `--dry-run` prices them first.
 
 `unexplained` restates a note that quoted the provider library's own error text and stamps the
 counted kind beside it; `signals` rebuilds both second opinions from the claims an entry already
@@ -34,7 +34,7 @@ carries, under today's rules. Both read the committed document alone: no network
 `evidence` re-parses both versions and re-derives the delta, because its defect is in the stored
 text itself; it asks again only where evidence moved, so `--limit` counts changes. `tables`
 (`cli_entries.py`) re-parses both to set the keyed diff of table entries on published changes,
-and takes its stamp (`stamp_of`) and profiled units (`profiled_units`) from here.
+and `places` (`cli_places.py`) asks for both second opinions again; both take their stamp from here.
 """
 
 from __future__ import annotations
@@ -48,11 +48,12 @@ from typing import Annotated
 import typer
 
 from emendrix.backfill.inputs import celex_of, delay_of, watchlist_at
+from emendrix.eu.formex import ActOutline
 from emendrix.eu.http import POLITE_DELAY_ENV, POLITE_DELAY_S, today_utc
 from emendrix.eu.identifiers import ConsolidatedId, parse_identifier
 from emendrix.eu.identifiers import celex_of as celex_for
 from emendrix.eu.instructions import Window
-from emendrix.eu.signals import committed_metadata, instruction_signal_for
+from emendrix.eu.signals import committed_metadata, instruction_signal_for, outlines_for
 from emendrix.eu.substances.profiles import PROFILES
 from emendrix.explain import CassetteMode, ExplainSettings
 from emendrix.graph.cli import SummaryFormat
@@ -166,15 +167,17 @@ def corroboration(
     """
     stamp = stamp_of(repaired_on)
     repo, targets = _opened(watchlist_path, output_repo, act)
+    read: dict[str, ActOutline | None] = {}
     with adapter_for(fixture_dir, stamp, polite_delay_s=delay_of(polite_delay_s)) as adapter:
 
         def corrected(target: RepairTarget) -> RepairResult:
             amender = amending_act_of(target.entry)
             assert amender is not None, "`needs` admits only an entry naming one amending act"
-            signal = instruction_signal_for(
-                adapter.client, celex_for(amender), target.entry.act, window=window_of(target.entry)
-            )
-            return repair(target, signal)
+            entry, client = target.entry, adapter.client
+            pair = (celex_for(entry.act), entry.from_version, entry.to_version)
+            outlines = partial(outlines_for, client, *pair, cache=read)
+            read_now = partial(instruction_signal_for, window=window_of(entry), outlines=outlines)
+            return repair(target, read_now(client, celex_for(amender), entry.act))
 
         results, examined = walk(targets, needs, corrected, limit=limit)
     finish(repo, results, examined, KIND, corroborated_subject, stamp, dry_run, summary)
@@ -324,4 +327,4 @@ def evidence(
     report_summary(summary, results, kind=kind, examined=counts.examined, written=written)
 
 
-from emendrix.repair import cli_entries  # noqa: E402, F401  (mounts `tables` on `app`)
+from emendrix.repair import cli_entries, cli_places  # noqa: E402, F401  (mounts both on `app`)

@@ -55,7 +55,7 @@ from emendrix.eu.instructions import (
     parse_act_dates,
     parse_instructions,
 )
-from emendrix.eu.modmeta import ModificationSet, parse_branch_modifications
+from emendrix.eu.modmeta import ModificationRecord, ModificationSet, parse_branch_modifications
 from emendrix.eu.modmeta import metadata_signal as build_metadata_signal
 from emendrix.eu.packages import FormexPackage
 from emendrix.eu.places import needs_outlines
@@ -188,6 +188,11 @@ def committed_metadata(report: SignalReport | None) -> SignalReport | None:
     return report.model_copy(update={"claims": tuple(claims), "note": note})
 
 
+def _window_note(records: tuple[ModificationRecord, ...], window: Window) -> str:
+    start, end = window
+    return f"{len(records)} annotations in ({start or 'the act itself'}, {end}]"
+
+
 class EuSignalSource:
     """Modification annotations and amending-act instructions, per transition, cached per act.
 
@@ -207,20 +212,16 @@ class EuSignalSource:
     ) -> TransitionSignals:
         """Both signals for one version pair, each with the note that explains its absence."""
         celex = celex_of(act)
-        modifications = self._modification_set(celex)
         window = self._window(celex, from_version, to_version)
         if window is None:
             return TransitionSignals(
-                metadata=SignalReport.unavailable(
-                    Signal.CORPUS_METADATA,
-                    note=f"the tree notice dates neither {from_version} nor {to_version}",
-                ),
+                metadata=self.unresolved_metadata(act, from_version, to_version),
                 instructions=SignalReport.unavailable(
                     Signal.INSTRUCTION_PARSE, note="no dated window to select an amending act"
                 ),
             )
         start, end = window
-        records = modifications.between(start, end)
+        records = self._modification_set(celex).between(start, end)
 
         def outlines() -> Outlines:
             return outlines_for(self.client, celex, from_version, to_version, cache=self._outlines)
@@ -229,11 +230,29 @@ class EuSignalSource:
         return TransitionSignals(
             metadata=build_metadata_signal(
                 records,
-                note=f"{len(records)} annotations in ({start or 'the act itself'}, {end}]",
+                note=_window_note(records, window),
                 outlines=outlines() if needs_outlines(records) else None,
             ),
             instructions=self._instructions(act, amending, window, outlines),
         )
+
+    def unresolved_metadata(
+        self, act: ActId, from_version: VersionId, to_version: VersionId
+    ) -> SignalReport:
+        """The metadata signal by its codes alone, with nothing looked up in either text.
+
+        What a published signal is held against to tell whether the notice still says what it
+        said, because an entry can carry claims no resolved reading spells the same way.
+        """
+        celex = celex_of(act)
+        window = self._window(celex, from_version, to_version)
+        if window is None:
+            return SignalReport.unavailable(
+                Signal.CORPUS_METADATA,
+                note=f"the tree notice dates neither {from_version} nor {to_version}",
+            )
+        records = self._modification_set(celex).between(*window)
+        return build_metadata_signal(records, note=_window_note(records, window))
 
     # ---------------------------------------------------------------- the pieces
 

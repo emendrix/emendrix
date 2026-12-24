@@ -8,7 +8,7 @@ mounted on the same `app` by the import at the end of `cli.py`.
 **Nothing is asked of any model, and every explanation is carried over.** The pass re-parses
 both versions of each entry it addresses through the adapter's cache, one parse per version, and
 sets `table_entries` on the changes to a profiled unit; every other field keeps its bytes but
-the schema version, which becomes `1.3`, and the record of the repair, which is appended. One
+the schema version, which becomes `1.4`, and the record of the repair, which is appended. One
 commit per entry rewritten, then one per profiled act for its register, written from the act's
 newest published version. `--dry-run` reads and prints, per act, what would move, and writes
 nothing; `--fixture-dir` pins every read to a committed fixture set, never the network.

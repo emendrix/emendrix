@@ -34,6 +34,7 @@ select        which committed entries a repair kind would touch, over a whole re
 corroborate   the deterministic repair: the third signal recomputed
 signals       the offline repair: both second opinions rebuilt from the committed claims
 explanations  the paid repair: a change with no explanation, asked again from its payload
+places        the re-reading repair: both second opinions asked for again and resolved
 unexplained   the restating repair: a note that quoted a library, put in the house register
 staleness     whether a change still reads as the evidence its explanation was written about
 rederive      today's parse of a transition already published, and its merged delta
@@ -44,6 +45,8 @@ render        the table an operator decides from, before anything is written
 commit        opening the repository, committing what moved, and naming the commit
 options       the flags every verb shares
 cli           `emendrix repair`: the EU composition root and the sub-verbs
+cli_entries   `emendrix repair tables`, mounted on the same app
+cli_places    `emendrix repair places`, mounted on the same app
 ```
 
 Everything except `cli` is generic over any corpus, exactly as `backfill/` is: core types, the

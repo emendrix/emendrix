@@ -183,11 +183,12 @@ def _carried(
 def moved(before: ChangelogEntry, after: ChangelogEntry) -> bool:
     """Whether the rebuild is a real change, comparing `to_json()` on both sides.
 
-    Both sides are serialised through today's model, so a field the schema gained since the
-    entry was written is on both sides and never counts as a change on its own. Without that, a
-    repair run over a whole repository would rewrite every file it read.
+    Both sides are serialised through today's model and under one schema version, so neither a
+    field the schema gained since the entry was written nor the version itself counts as a change
+    on its own. Without that, a repair run over a whole repository would rewrite every file it read.
     """
-    return before.to_json() != after.to_json()
+    alike = before.model_copy(update={"schema_version": after.schema_version})
+    return alike.to_json() != after.to_json()
 
 
 def with_record(entry: ChangelogEntry, record: RepairRecord) -> ChangelogEntry:

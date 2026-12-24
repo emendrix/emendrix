@@ -20,7 +20,7 @@ from emendrix.core import ActId, VersionId
 from emendrix.corroborate.sources import SignalSource
 from emendrix.eu.adapter import EuCorpusAdapter
 from emendrix.eu.cache import FixtureResponseCache, ResponseCache
-from emendrix.eu.signals import EuSignalSource
+from emendrix.eu.signals import EuSignalSource, committed_metadata
 from emendrix.explain import CassetteMode, ExplainEngine, ExplainSettings
 from emendrix.graph.build import build_pipeline, run_pipeline
 from emendrix.graph.deps import PipelineDeps, WatchSource
@@ -28,7 +28,14 @@ from emendrix.graph.report import RunReport
 from emendrix.graph.state import PipelineState
 from emendrix.watch.events import AmendmentEvent
 
-__all__ = ["adapter_for", "deps_for", "execute", "manual_event"]
+__all__ = [
+    "adapter_for",
+    "committed_metadata",
+    "deps_for",
+    "execute",
+    "manual_event",
+    "signal_source",
+]
 
 
 def adapter_for(
@@ -46,6 +53,11 @@ def adapter_for(
     )
 
 
+def signal_source(adapter: EuCorpusAdapter) -> EuSignalSource:
+    """The loop's two second opinions, read through the adapter's own client and cache."""
+    return EuSignalSource(adapter.client)
+
+
 def deps_for(
     adapter: EuCorpusAdapter,
     observed_on: date,
@@ -57,7 +69,7 @@ def deps_for(
     settings = ExplainSettings.from_env()
     if cassettes is not None:
         settings = settings.model_copy(update={"cassette_mode": cassettes})
-    signals: SignalSource = EuSignalSource(adapter.client)
+    signals: SignalSource = signal_source(adapter)
     return PipelineDeps(
         adapter=adapter,
         engine=ExplainEngine(settings),

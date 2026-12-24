@@ -31,6 +31,7 @@ from emendrix.output.json_out import ChangelogEntry, RepairRecord
 from emendrix.repair import corroborate as corroboration_repair
 from emendrix.repair import evidence as evidence_repair
 from emendrix.repair import explanations as explain_repair
+from emendrix.repair import places as places_repair
 from emendrix.repair import signals as signals_repair
 from emendrix.repair import unexplained as unexplained_repair
 from emendrix.repair.entry import RepairResult, with_record
@@ -42,6 +43,7 @@ __all__ = [
     "corroborated_subject",
     "explained_subject",
     "finish",
+    "placed_subject",
     "rederived_subject",
     "repository",
     "restated_subject",
@@ -195,6 +197,15 @@ def signalled_subject(entry: ChangelogEntry, result: RepairResult) -> str:
     subject naming those alone would hide how many rows the entry held.
     """
     phrase = f"{signals_repair.KIND} repaired ({result.repaired} of {result.addressed} changes)"
+    return _message(entry, phrase)
+
+
+def placed_subject(entry: ChangelogEntry, result: RepairResult) -> str:
+    """`32013R0575: 02013R0575-20270101 places repaired (14 of 15 changes)`.
+
+    Both counts, for the reason the signals repair gives them.
+    """
+    phrase = f"{places_repair.KIND} repaired ({result.repaired} of {result.addressed} changes)"
     return _message(entry, phrase)
 
 
