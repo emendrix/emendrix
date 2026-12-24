@@ -25,7 +25,7 @@ from emendrix.core import (
 )
 from emendrix.eu.cache import DiskResponseCache, FixtureResponseCache, cache_key
 from emendrix.eu.cellar import CellarClient
-from emendrix.eu.formex import outline_of
+from emendrix.eu.formex import Outlines, outline_of
 from emendrix.eu.http import ACCEPT_TREE_NOTICE, BASE_URL, CellarHttp
 from emendrix.eu.identifiers import Celex, act_id
 from emendrix.eu.packages import FormexPackage
@@ -37,7 +37,15 @@ from emendrix.eu.signals import (
     outlines_for,
 )
 from eu_pins import DIGITAL_OMNIBUS, MDR, MDR_POSTPONEMENT, OBSERVED_ON
-from places_pins import CABLEWAYS, CABLEWAYS_2016, CABLEWAYS_2026, places_client
+from places_pins import (
+    CABLEWAYS,
+    CABLEWAYS_2016,
+    CABLEWAYS_2026,
+    CABLEWAYS_AMENDER,
+    RATING_AGENCIES,
+    RATING_AGENCIES_AMENDER,
+    places_client,
+)
 
 MDR_ACT = ActId(corpus="eu", key=MDR)
 
@@ -326,3 +334,23 @@ def test_a_published_signal_of_groups_alone_comes_back_as_it_was() -> None:
     )
     report = SignalReport(signal=Signal.CORPUS_METADATA, groups=(group,), note="1 annotation")
     assert committed_metadata(report) == report
+
+
+@pytest.mark.parametrize(
+    ("celex", "amender", "reads"),
+    [(CABLEWAYS, CABLEWAYS_AMENDER, 0), (RATING_AGENCIES, RATING_AGENCIES_AMENDER, 1)],
+)
+def test_the_third_signal_reads_outlines_only_for_a_range(
+    celex: str, amender: str, reads: int
+) -> None:
+    """`32011R0513` replaces "Articles 15 to 21"; `32024R2748` names no range at all."""
+    asked: list[Outlines] = []
+
+    def outlines() -> Outlines:
+        asked.append(Outlines())
+        return asked[-1]
+
+    act = act_id(Celex.parse(celex))
+    signal = instruction_signal_for(places_client(), Celex.parse(amender), act, outlines=outlines)
+    assert signal.available
+    assert len(asked) == reads

@@ -19,6 +19,7 @@ elsewhere it is `UNAVAILABLE`, which is silence and not dissent.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
 
@@ -112,25 +113,32 @@ class CorpusReader:
         return fetched
 
     def outlines(self, celex: str, before: VersionId, after: VersionId) -> Outlines:
-        """What the metadata signal resolves ranges and divisions through, as the loop reads it."""
+        """What both signals resolve ranges and divisions through, as the loop reads it."""
         return outlines_for(self.client, Celex.parse(celex), before, after, cache=self._outlines)
 
     def instructions(
-        self, celex: str, amended: ActId, window: Window
+        self, celex: str, amended: ActId, window: Window, outlines: Callable[[], Outlines]
     ) -> tuple[SignalReport, float, int] | None:
         """The third signal for one amending act, with its coverage. `None` if it has no text.
 
         `window` is the transition's own `(after, until]`, the same value the metadata signal
         selects its annotations with, and `dates` is what that act's own notice publishes about
         its dates, both read exactly as the shipped signal source reads them: a harness with its
-        own copy of the pipeline scores a pipeline nobody runs.
+        own copy of the pipeline scores a pipeline nobody runs. `outlines` is called only when
+        a claimed instruction names a range.
         """
         parsed = Celex.parse(celex)
         fetched = self.client.fetch_formex(parsed, parsed.version)
         if not isinstance(fetched, FormexPackage):
             return None
         read = parse_instructions(fetched, dates=act_dates(self.client, parsed))
-        return instruction_signal(read, amended, window=window), read.coverage, len(read.unread)
+        signal = instruction_signal(
+            read,
+            amended,
+            window=window,
+            outlines=outlines() if read.in_window(amended, window).names_ranges else None,
+        )
+        return signal, read.coverage, len(read.unread)
 
 
 def _coverage(*parsed: ParsedAct) -> CoverageStats:
@@ -191,10 +199,14 @@ def prepare_case(reader: CorpusReader, case: CorpusCase) -> PreparedCase | CaseR
     covers: Window = (None if case.from_original else case.from_date, case.to_date)
     window = reader.modifications(case.act).between(*covers)
     amended = act_id(Celex.parse(case.act))
+
+    def outlines() -> Outlines:
+        return reader.outlines(case.act, *versions)
+
     third = (
         None
         if case.instruction_source is None
-        else reader.instructions(case.instruction_source, amended, covers)
+        else reader.instructions(case.instruction_source, amended, covers, outlines)
     )
     instructions = (
         third[0]
@@ -209,7 +221,7 @@ def prepare_case(reader: CorpusReader, case: CorpusCase) -> PreparedCase | CaseR
         metadata=metadata_signal(
             window,
             note=f"{len(window)} annotations in ({case.from_date}, {case.to_date}]",
-            outlines=reader.outlines(case.act, *versions) if needs_outlines(window) else None,
+            outlines=outlines() if needs_outlines(window) else None,
         ),
         instructions=instructions,
     )

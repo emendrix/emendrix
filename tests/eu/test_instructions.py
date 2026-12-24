@@ -17,8 +17,9 @@ from xml.etree import ElementTree
 
 import pytest
 
-from emendrix.core import ActId, ChangeType, ProvisionLocation, Signal
+from emendrix.core import ActId, ChangeType, ProvisionLocation, Signal, VersionId
 from emendrix.eu.cellar import CellarClient
+from emendrix.eu.formex import ActOutline, Outlines, outline_of
 from emendrix.eu.identifiers import Celex, act_id
 from emendrix.eu.instructions import (
     EffectDateSource,
@@ -29,7 +30,8 @@ from emendrix.eu.instructions import (
 )
 from emendrix.eu.instructions.effect import clause_effect_date, source_location
 from emendrix.eu.instructions.final_provisions import read_effect_dates
-from emendrix.eu.references import parse_reference, resolve
+from emendrix.eu.packages import FormexPackage
+from emendrix.eu.references import article_range, parse_reference, read_range, resolve
 from eu_pins import (
     AI_ACT,
     DIGITAL_OMNIBUS,
@@ -40,6 +42,18 @@ from eu_pins import (
     REACH,
     REACH_2008_AMENDER,
     package,
+)
+from places_pins import (
+    ACCREDITATION,
+    ACCREDITATION_AMENDER,
+    CRR,
+    CRR_AMENDER,
+    PLANT_HEALTH_AMENDER,
+    RATING_AGENCIES,
+    RATING_AGENCIES_2009,
+    RATING_AGENCIES_2011,
+    RATING_AGENCIES_AMENDER,
+    places_client,
 )
 
 INSERTED_UNITS = ("AR 4a", "AR 60a", "AR 75a", "AR 75b", "AR 75c", "AR 75d", "AN XIV")
@@ -59,6 +73,10 @@ IFR_DEFERRED_CLAUSE = (
 
 def act(celex: str) -> ActId:
     return act_id(Celex.parse(celex))
+
+
+def places_parse(celex: str) -> InstructionParse:
+    return parse_instructions(package(places_client(), celex, celex))
 
 
 @pytest.fixture
@@ -266,6 +284,136 @@ def test_a_hybrid_claim_keeps_its_deeper_coordinates_under_the_right_article(
     assert [record.location.canonical for record in records] == ["AR 44 PA 10"]
 
 
+def test_an_article_without_a_list_reads_every_article_it_quotes() -> None:
+    """`32026R1221` says "the following Articles 495i to 495v are inserted" and quotes all
+    fourteen, so the identifiers come from the quotations and no range is expanded."""
+    records = places_parse(CRR_AMENDER).for_act(act(CRR))
+    assert [record.location.canonical for record in records] == [
+        f"AR 495{letter}" for letter in "ijklmnopqrstuv"
+    ]
+    assert {record.change_type for record in records} == {ChangeType.INSERTED}
+    assert all(record.from_quotation and record.through is None for record in records)
+
+
+# --------------------------------------------- the lists under a numbered paragraph
+
+
+def test_a_list_under_a_numbered_paragraph_is_read() -> None:
+    """`32019R1020` Article 39(1) holds the list, and 39(2) only says how to read references.
+
+    Annex III is named in 39(2) and is an annex of the amending act itself.
+    """
+    parse = places_parse(ACCREDITATION_AMENDER)
+    assert [unit.canonical for unit in parse.units(act(ACCREDITATION))] == [
+        "AR 1",
+        "AR 2",
+        "AR 15",
+        "AR 32",
+    ]
+    (chapter,) = [r for r in parse.for_act(act(ACCREDITATION)) if r.through is not None]
+    assert chapter.location.canonical == "AR 15"
+    assert chapter.through == ProvisionLocation.parse("AR 29")
+    assert chapter.change_type is ChangeType.DELETED
+    assert chapter.source_ref == "AR 039(1) (4)"
+
+
+def test_a_list_whose_lead_in_amends_nothing_is_not_read() -> None:
+    """`32017R0625` Article 164(2) lists provisions of directives that "continue to apply"."""
+    records = places_parse(PLANT_HEALTH_AMENDER).for_act(act("32016R0429"))
+    assert {record.source_ref.split()[1] for record in records} == {"164(1)"}
+    assert {record.unit.canonical for record in records} == {"AR 4", "AR 229", "AR 281"}
+
+
+# ------------------------------------------------------------------ ranges of articles
+
+
+@pytest.mark.parametrize(
+    ("clause", "ends"),
+    [
+        ("Articles 15 to 21 are replaced by the following:", ("AR 15", "AR 21")),
+        ("the following Articles 495i to 495v are inserted:", ("AR 495i", "AR 495v")),
+        ("Chapter III, containing Articles 15 to 29, is deleted;", ("AR 15", "AR 29")),
+        ("Annexes VI to X to Regulation (EC) No 1907/2006 are amended", ("AN VI", "AN X")),
+        ("Annexes I to Va are amended", ("AN I", "AN VA")),
+        ("Articles 7 and 9 are deleted;", None),
+        ("Article 5 is replaced by the following:", None),
+        ("Articles 15 to 21 and Articles 23 to 27 are deleted;", None),
+    ],
+)
+def test_one_range_in_a_clause_is_read_as_its_two_ends(
+    clause: str, ends: tuple[str, str] | None
+) -> None:
+    assert article_range(clause) == ends
+
+
+@pytest.mark.parametrize(
+    ("clause", "first", "last"),
+    [
+        # The division is where the articles sit, and the order is about the articles.
+        (IFR_DEFERRED_CLAUSE, "AR 95", "AR 98"),
+        (
+            "in Part III, Chapter VI, containing Articles 196 to 204, is deleted;",
+            "AR 196",
+            "AR 204",
+        ),
+        # A coordinate inside the articles is ordered of each of them.
+        ("in Articles 5 to 9, paragraph 2 is deleted;", "AR 5 PA 2", "AR 9"),
+        ("in Annexes VI to X, Section 2 is deleted;", "AN VI SCT 2", "AN X"),
+        # The record is about Article 3, and the range is only what the sentence mentions.
+        ("in Article 3, the reference to Articles 5 to 9 is deleted;", "AR 3", None),
+    ],
+)
+def test_a_range_keeps_only_the_coordinates_its_members_share(
+    clause: str, first: str, last: str | None
+) -> None:
+    named = parse_reference(clause)
+    assert named is not None
+    location, through = read_range(clause, named)
+    assert location.canonical == first
+    assert through == (None if last is None else ProvisionLocation.parse(last))
+
+
+def agencies_outlines() -> Outlines:
+    client, celex = places_client(), Celex.parse(RATING_AGENCIES)
+
+    def read(version: str) -> ActOutline:
+        fetched = client.fetch_formex(celex, VersionId(version))
+        assert isinstance(fetched, FormexPackage)
+        return outline_of(fetched)
+
+    return Outlines(before=read(RATING_AGENCIES_2009), after=read(RATING_AGENCIES_2011))
+
+
+def test_a_range_claims_every_article_the_amended_act_holds_between_its_ends() -> None:
+    """Articles 23 to 27 are eleven articles, because the newer text holds six lettered ones."""
+    parse = places_parse(RATING_AGENCIES_AMENDER)
+    report = instruction_signal(parse, act(RATING_AGENCIES), outlines=agencies_outlines())
+    claimed: dict[str, list[str]] = {}
+    for claim in report.claims:
+        claimed.setdefault(claim.source or "", []).append(claim.location.canonical)
+    assert claimed["AR 001 (9)"] == [f"AR {number}" for number in range(15, 22)]
+    assert claimed["AR 001 (11)"] == [
+        *("AR 23", "AR 23a", "AR 23b", "AR 23c", "AR 23d", "AR 23e"),
+        *("AR 24", "AR 25", "AR 25a", "AR 26", "AR 27"),
+    ]
+    assert report.note is not None and "first member" not in report.note
+
+
+def test_a_range_that_cannot_be_resolved_is_its_first_member_and_is_counted() -> None:
+    """One range ends at an article this outline does not hold; without outlines, both do."""
+    parse, texts = places_parse(RATING_AGENCIES_AMENDER), agencies_outlines()
+    assert texts.after is not None
+    units = texts.after.units
+    end = [item.unit.canonical for item in units].index("AR 27")
+    short = Outlines(before=texts.before, after=ActOutline(units=units[:end]))
+    for outlines, count in ((short, 1), (None, 2)):
+        report = instruction_signal(parse, act(RATING_AGENCIES), outlines=outlines)
+        sources = Counter(claim.source for claim in report.claims)
+        assert sources["AR 001 (11)"] == 1
+        assert report.note is not None
+        assert report.note.endswith(f"; {count} ranges read as their first member")
+
+
 # ------------------------------------------------------------- the reference grammar
 
 
@@ -377,6 +525,8 @@ def test_the_source_reference_folds_onto_the_grammars_own_spelling() -> None:
     """ "AR 001 (1)" and "Article 1, point (1)" are one coordinate written two ways."""
     folded = source_location("AR 001 (1) (b)")
     assert folded is not None and folded.canonical == "AR 1 PO 1 PTA (b)"
+    numbered = source_location("AR 039(1) (4)")
+    assert numbered is not None and numbered.canonical == "AR 39 PA 1 PO 4"
 
 
 def test_the_deferred_point_of_the_2024_amender_carries_its_tagged_date(

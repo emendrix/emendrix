@@ -16,7 +16,7 @@ from xml.etree.ElementTree import Element
 from emendrix.core import ActId, ChangeType, ProvisionLocation
 from emendrix.eu.formex.amending import named_act, quoted_location
 from emendrix.eu.formex.documents import act_documents, documents_of, unit_elements
-from emendrix.eu.formex.locations import annex_segment
+from emendrix.eu.formex.locations import annex_segment, decode_identifier
 from emendrix.eu.formex.model import CoverageCounter
 from emendrix.eu.formex.text import flat_text
 from emendrix.eu.instructions.effect import EffectDates, EffectDateSource, prose
@@ -24,7 +24,7 @@ from emendrix.eu.instructions.final_provisions import read_effect_dates
 from emendrix.eu.instructions.model import InstructionParse, InstructionRecord, UnreadInstruction
 from emendrix.eu.instructions.notice_dates import ActDates
 from emendrix.eu.packages import FormexPackage
-from emendrix.eu.references import parse_reference, resolve
+from emendrix.eu.references import parse_reference, read_range, resolve
 from emendrix.eu.xml_ import NOT_WELL_FORMED, fromstring
 
 __all__ = ["AMEND", "INSTRUCTION_VERBS", "parse_instructions"]
@@ -149,7 +149,13 @@ class _Reader:
             for element in lists:
                 self._read_list(element, None, source, target)
             return
-        self._read_clause(article, None, source, target)
+        numbered = _numbered_hosts(article)
+        for paragraph, host in numbered:
+            where = f"{source}({decode_identifier(paragraph.get('IDENTIFIER')) or '?'})"
+            for element in host.findall("LIST"):
+                self._read_list(element, _lead_in(host), where, target)
+        if not numbered:
+            self._read_clause(article, None, source, target)
 
     def _read_list(
         self, element: Element, context: ProvisionLocation | None, source: str, act: ActId | None
@@ -205,11 +211,12 @@ class _Reader:
         if location is None:
             self._miss(clause, where, "no provision reference")
             return
+        location, through = read_range(clause, location)
         if kind is ChangeType.INSERTED and location.depth == 1:
             # The prose never names what it inserts, so a lone top-level reference is the
             # host of the insertion, not the thing inserted.
             kind = ChangeType.MODIFIED
-        self._record(location, kind, where, act, dated, from_quotation=False)
+        self._record(location, kind, where, act, dated, from_quotation=False, through=through)
 
     def _record(
         self,
@@ -220,11 +227,13 @@ class _Reader:
         dated: tuple[date | None, EffectDateSource],
         *,
         from_quotation: bool,
+        through: ProvisionLocation | None = None,
     ) -> None:
         effective, source = dated
         self.records.append(
             InstructionRecord(
                 location=location,
+                through=through,
                 change_type=kind,
                 source_ref=where,
                 amended_act=act,
@@ -273,8 +282,25 @@ class _Reader:
         return ProvisionLocation.parse(f"{code} {value}")
 
 
+def _numbered_hosts(article: Element) -> list[tuple[Element, Element]]:
+    """The numbered paragraphs whose own lead-in opens an instruction list, with that alinea.
+
+    The lead-in is required because the next paragraph may list what is *not* amended:
+    `32017R0625` Article 164(2) lists provisions that "shall continue to apply".
+    """
+    return [
+        (paragraph, alinea)
+        for paragraph in article.findall("PARAG")
+        for alinea in paragraph.findall("ALINEA")
+        if alinea.find("LIST") is not None and _verb(_clause(alinea)) == AMEND
+    ]
+
+
 def _quoted_elements(node: Element) -> list[Element]:
-    """Outermost quoted provisions inside this instruction's own `P`, sub-lists excluded."""
+    """Outermost quoted provisions this instruction holds, sub-lists excluded.
+
+    An item quotes inside its own `P`; an article that is one instruction, inside its alineas.
+    """
     found: list[Element] = []
 
     def walk(element: Element, quoted: bool) -> None:
@@ -287,6 +313,6 @@ def _quoted_elements(node: Element) -> list[Element]:
             else:
                 walk(child, inside)
 
-    for paragraph in node.findall("P"):
-        walk(paragraph, False)
+    for part in (node,) if node.tag == "ARTICLE" else node.findall("P"):
+        walk(part, False)
     return found

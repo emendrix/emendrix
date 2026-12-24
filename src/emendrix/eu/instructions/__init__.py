@@ -31,10 +31,19 @@ instructions of one act's article must not be attributed to another's
 only in the regulation's own title) every instruction article is read, and the caller says
 which act the result is about.
 
-**A measured cross-check, never ground truth.** Two drafting shapes seen on the pinned acts
-are not handled: an instruction can **delegate** (*"Annexes VI to X … are amended in accordance
-with the Annex to this Regulation"*, `32022R0477`, on which the naive parser scores 0.000) and
-can express **ranges**. Both are counted as unread instructions rather than approximated.
+**A list can sit under a numbered paragraph** (`32019R1020` Article 39(1)). It is read when that
+paragraph's own lead-in says "is amended as follows", and the rest of the article is then not.
+
+**A range names its two ends and not its members.** *"Articles 23 to 27 are replaced"* is one
+record that carries its last unit in `through`, and `instruction_signal` claims every article the
+amended act's own outline holds between the two. What an insertion quotes is read from the
+quotation instead. A range the outline cannot resolve is claimed as its first member and counted
+in the signal's note.
+
+**A measured cross-check, never ground truth.** One drafting shape seen on the pinned acts is
+not handled: an instruction can **delegate** (*"Annexes VI to X … are amended in accordance with
+the Annex to this Regulation"*, `32022R0477`, on which the naive parser scores 0.000). It is
+counted as an unread instruction rather than approximated.
 
 **When each instruction takes effect** is read in `effect.py` and `final_provisions.py` from the
 act's own text, and in `notice_dates.py` from the day the Publications Office publishes beside

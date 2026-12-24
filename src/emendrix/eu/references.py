@@ -20,10 +20,15 @@ both forms and needs no separate rule for either.
 it starts at a top-level unit (`AR`/`AN`) and relative otherwise; `resolve` is where the two
 meet.
 
-What is deliberately *not* read: ranges ("Annexes VI to X"), enumerations beyond their first
-member ("points 7 and 9" → `PO 7`), and sentence coordinates ("in the first sentence"). Each
-lands one level shallower than the prose allows, which is a coarser coordinate and never a
-wrong unit, and the unit is what the metrics score.
+What is deliberately *not* read: enumerations beyond their first member ("points 7 and 9" →
+`PO 7`) and sentence coordinates ("in the first sentence"). Each lands one level shallower than
+the prose allows, which is a coarser coordinate and never a wrong unit, and the unit is what the
+metrics score.
+
+**A range is read as its two ends.** "Articles 15 to 21" does not say which articles stand between
+them (15a may, or 17 may be gone), so `resolve` answers with the first and `read_range` adds the
+last. The articles between come from the amended act's own outline, where the signal is built
+(`eu/instructions/model.py`).
 """
 
 from __future__ import annotations
@@ -33,7 +38,14 @@ from typing import Final
 
 from emendrix.core import LocationCode, LocationSegment, ProvisionLocation
 
-__all__ = ["ORDINALS", "parse_reference", "reference_segments", "resolve"]
+__all__ = [
+    "ORDINALS",
+    "article_range",
+    "parse_reference",
+    "read_range",
+    "reference_segments",
+    "resolve",
+]
 
 ORDINALS: Final[dict[str, int]] = {
     "first": 1,
@@ -93,6 +105,14 @@ is one point and "Part C, section 6.6.2" is two coordinates rather than one.
 """
 
 _TOP_LEVEL: Final = frozenset({LocationCode.AR, LocationCode.AN, LocationCode.APP})
+
+_RANGE: Final = re.compile(
+    r"\b(?:[Aa]rticles\s+(\d+[a-z]*)\s+to\s+(\d+[a-z]*)"  # "Articles 495i to 495v"
+    r"|[Aa]nnexes\s+([IVXLCDM]+[a-z]?)\s+to\s+([IVXLCDM]+[a-z]?))\b"  # "Annexes VI to X"
+)
+
+_DIVISIONS: Final = frozenset({LocationCode.PRT, LocationCode.SCT})
+"""Beside an article these name the division it sits in; inside an annex they are coordinates."""
 
 
 def _segments_of(matched: re.Match[str]) -> list[tuple[LocationCode, str | None]]:
@@ -167,3 +187,34 @@ def resolve(clause: str, context: ProvisionLocation | None) -> ProvisionLocation
     if context is None:
         return ProvisionLocation(segments=segments) if segments else None
     return ProvisionLocation(segments=(*context.segments, *segments))
+
+
+def article_range(clause: str) -> tuple[str, str] | None:
+    """The two ends of the one range of articles or annexes `clause` names, as unit codes.
+
+    Two ranges are `None`: a record has one location, and nothing says which range it is about.
+    """
+    found = _RANGE.findall(clause)
+    if len(found) != 1:
+        return None
+    first, last, first_annex, last_annex = found[0]
+    if first:
+        return f"AR {first}", f"AR {last}"
+    return f"AN {first_annex.upper()}", f"AN {last_annex.upper()}"
+
+
+def read_range(
+    clause: str, location: ProvisionLocation
+) -> tuple[ProvisionLocation, ProvisionLocation | None]:
+    """`location` as the first member of the range `clause` names, and the range's last unit.
+
+    *"Section 2 (Articles 95 to 98) is deleted"* is about whole articles, so a division named
+    beside a range of articles is dropped. Any other coordinate belongs to every member.
+    """
+    ends = article_range(clause)
+    if ends is None or location.top_level.canonical != ends[0]:
+        return location, None
+    unit, *tail = location.segments
+    if unit.code is LocationCode.AR and all(segment.code in _DIVISIONS for segment in tail):
+        location = location.top_level
+    return location, ProvisionLocation.parse(ends[1])

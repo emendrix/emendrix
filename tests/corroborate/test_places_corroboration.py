@@ -39,6 +39,8 @@ from places_pins import (
     CRR_2027,
     EBA,
     EBA_2013,
+    PLANT_HEALTH,
+    PLANT_HEALTH_2019,
     RATING_AGENCIES,
     RATING_AGENCIES_2009,
     RATING_AGENCIES_2011,
@@ -71,18 +73,19 @@ def reasons(result: Corroboration) -> Counter[DisputeReason | None]:
 
 
 def test_a_range_names_its_articles_and_never_ships_as_a_row() -> None:
-    """Still disputed: the instruction parse names only the first article, as a modification."""
+    """The metadata names the range, and the act quotes all fourteen articles it inserts."""
     crr = pair(CRR, CRR_2026, CRR_2027)
     assert crr.report.units_of(Signal.CORPUS_METADATA) == crr.report.units_of(
         Signal.STRUCTURAL_DIFF
     )
     assert len(rows(crr)) == 14
     assert "AR 495i-495v" not in rows(crr)
-    assert reasons(crr) == {
-        DisputeReason.INSTRUCTION_SILENT: 13,
-        DisputeReason.KIND_MISMATCH: 1,
-    }
-    assert rows(crr)["AR 495i"].dispute_reason is DisputeReason.KIND_MISMATCH
+    assert all(
+        verdict.observed
+        for change in rows(crr).values()
+        for verdict in (change.signals.corpus_metadata, change.signals.instruction_parse)
+    )
+    assert crr.disputed == 0
 
 
 def test_an_inserted_chapter_confirms_its_five_articles() -> None:
@@ -94,8 +97,8 @@ def test_an_inserted_chapter_confirms_its_five_articles() -> None:
     assert (scored.left_units, scored.right_units, scored.group_confirmed) == (1, 1, 5)
 
 
-def test_a_deleted_chapter_is_agreed_by_the_metadata() -> None:
-    """Still disputed: the instruction parse does not reach the clause that says so."""
+def test_a_deleted_chapter_is_agreed_by_all_three_signals() -> None:
+    """The metadata names the chapter, and the act names the articles it contains."""
     accreditation = pair(ACCREDITATION, ACCREDITATION, ACCREDITATION_2021)
     chapter = [rows(accreditation)[f"AR {number}"] for number in range(15, 30)]
     assert {change.change_type for change in chapter} == {ChangeType.DELETED}
@@ -103,7 +106,13 @@ def test_a_deleted_chapter_is_agreed_by_the_metadata() -> None:
         (ChangeType.DELETED,)
     }
     assert len(rows(accreditation)) == 18
-    assert reasons(accreditation) == {DisputeReason.INSTRUCTION_SILENT: 18}
+    assert accreditation.disputed == 0
+
+
+def test_a_list_under_a_numbered_paragraph_leaves_only_the_annex_it_does_not_name() -> None:
+    plants = pair(PLANT_HEALTH, PLANT_HEALTH, PLANT_HEALTH_2019)
+    assert len(rows(plants)) == 17
+    assert {unit for unit, change in rows(plants).items() if change.disputed} == {"AN VIII"}
 
 
 def test_a_title_lists_the_article_whose_text_did_not_change() -> None:
@@ -119,7 +128,11 @@ def test_a_title_lists_the_article_whose_text_did_not_change() -> None:
 
     assert rows(agencies)["AR 22a"].signals.corpus_metadata.observed
     assert "AR 22" not in rows(agencies)
-    assert (len(rows(agencies)), agencies.disputed) == (53, 23)
+    assert len(rows(agencies)) == 53
+    assert reasons(agencies) == {
+        DisputeReason.INSTRUCTION_SILENT: 7,
+        DisputeReason.KIND_MISMATCH: 6,
+    }
 
 
 def test_a_latin_suffix_ships_no_row_for_the_article_it_follows() -> None:

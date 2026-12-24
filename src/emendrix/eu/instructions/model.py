@@ -20,6 +20,7 @@ from emendrix.core import (
     SignalClaim,
     SignalReport,
 )
+from emendrix.eu.formex import Outlines, between
 from emendrix.eu.instructions.effect import EffectDateSource
 
 __all__ = [
@@ -45,6 +46,10 @@ class InstructionRecord(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     location: ProvisionLocation
+    through: ProvisionLocation | None = Field(
+        default=None,
+        description="The last unit of the range `location` opens, where the clause names one.",
+    )
     change_type: ChangeType
     source_ref: str = Field(description="Where the instruction sits, e.g. `AR 1 (7)(a)`.")
     amended_act: ActId | None = Field(
@@ -77,6 +82,22 @@ class InstructionRecord(BaseModel):
             return True
         after, until = window
         return (after is None or after < self.effect_date) and self.effect_date <= until
+
+    def members(self, outlines: Outlines | None) -> tuple[ProvisionLocation, ...] | None:
+        """Every location this instruction orders changed, or `None` for a range not resolved.
+
+        A deletion is looked up in the older text, where its articles still stand, and anything
+        else in the newer one. Each member keeps the coordinates the clause gives them all.
+        """
+        if self.through is None:
+            return (self.location,)
+        texts = Outlines() if outlines is None else outlines
+        side = texts.before if self.change_type is ChangeType.DELETED else texts.after
+        units = None if side is None else between(side, self.unit, self.through)
+        if units is None:
+            return None
+        tail = self.location.segments[1:]
+        return tuple(ProvisionLocation(segments=(*unit.segments, *tail)) for unit in units)
 
     def to_claim(self, *, amending_act: ActId | None = None) -> SignalClaim:
         """The corroboration-shaped claim. `amending_act` is the document this was parsed from.
@@ -121,6 +142,11 @@ class WindowedInstructions(BaseModel):
     undated: int = Field(
         default=0, description="Claimed records the five-tier read left with no effect date."
     )
+
+    @property
+    def names_ranges(self) -> bool:
+        """Whether any claimed record needs the amended act's outlines to be read in full."""
+        return any(record.through is not None for record in self.records)
 
     @property
     def summary(self) -> str:
@@ -208,12 +234,16 @@ def instruction_signal(
     *,
     window: Window | None = None,
     note: str | None = None,
+    outlines: Outlines | None = None,
 ) -> SignalReport:
     """The instruction-parse signal for one amended act, in corroboration's own shape.
 
     `window` is the consolidation's own `(after, until]`, passed down from the composition
     root. Without one the whole act is claimed under the unbounded window, which is what a
     caller holding no dates can honestly say, and the note counts the nothing it excluded.
+
+    `outlines` are the two versions' own structure, which is what says which articles a range
+    covers. A range they cannot resolve is claimed as its first member and counted in the note.
 
     **An amending act that claims nothing in the window is unavailable, not silent.** It was
     read and has no reading of this consolidation, so there is nothing for the diff to disagree
@@ -234,8 +264,17 @@ def instruction_signal(
             note=f"{head}, {claimed.summary}, nothing claimed in this window, "
             "so this signal has no reading of it",
         )
+    claims: list[SignalClaim] = []
+    unresolved = 0
+    for record in claimed.records:
+        claim, members = record.to_claim(amending_act=parse.act), record.members(outlines)
+        if members is None:
+            unresolved += 1
+            members = (record.location,)
+        claims.extend(claim.model_copy(update={"location": member}) for member in members)
+    ranges = f"; {unresolved} ranges read as their first member" if unresolved else ""
     return SignalReport(
         signal=Signal.INSTRUCTION_PARSE,
-        claims=tuple(record.to_claim(amending_act=parse.act) for record in claimed.records),
-        note=f"{head}, {claimed.summary}",
+        claims=tuple(claims),
+        note=f"{head}, {claimed.summary}{ranges}",
     )

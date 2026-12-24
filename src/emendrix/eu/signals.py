@@ -38,6 +38,7 @@ pinned branch notices; `eu/modmeta.py` carries the evidence):
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import date
 
 from emendrix.core import ActId, ProvisionLocation, Signal, SignalClaim, SignalReport, VersionId
@@ -126,6 +127,7 @@ def instruction_signal_for(
     *,
     window: Window | None = None,
     dates: ActDates | None = None,
+    outlines: Callable[[], Outlines] | None = None,
 ) -> SignalReport:
     """The third signal for one amended act, read out of one amending act's own package.
 
@@ -137,7 +139,8 @@ def instruction_signal_for(
     `window` is the consolidation's `(after, until]`, a value from the composition root. A
     caller holding none claims the whole act under the unbounded window, and the note counts
     what that window excluded either way. `dates` is the amending act's own published dates,
-    read here when a caller does not already hold them.
+    read here when a caller does not already hold them. `outlines` gives the two versions'
+    structure and is called only when a claimed instruction names a range of articles.
     """
     fetched = client.fetch_formex(celex, celex.version, allow_original_fallback=False)
     if not isinstance(fetched, FormexPackage):
@@ -151,6 +154,7 @@ def instruction_signal_for(
         act,
         window=window,
         note=f"{celex}, {parsed.coverage:.3f} of its instruction clauses read",
+        outlines=outlines() if outlines and parsed.in_window(act, window).names_ranges else None,
     )
 
 
@@ -217,19 +221,18 @@ class EuSignalSource:
             )
         start, end = window
         records = modifications.between(start, end)
-        outlines = (
-            outlines_for(self.client, celex, from_version, to_version, cache=self._outlines)
-            if needs_outlines(records)
-            else None
-        )
+
+        def outlines() -> Outlines:
+            return outlines_for(self.client, celex, from_version, to_version, cache=self._outlines)
+
         amending = tuple(dict.fromkeys(r.amending_celex for r in records if r.amending_celex))
         return TransitionSignals(
             metadata=build_metadata_signal(
                 records,
                 note=f"{len(records)} annotations in ({start or 'the act itself'}, {end}]",
-                outlines=outlines,
+                outlines=outlines() if needs_outlines(records) else None,
             ),
-            instructions=self._instructions(act, amending, window),
+            instructions=self._instructions(act, amending, window, outlines),
         )
 
     # ---------------------------------------------------------------- the pieces
@@ -265,7 +268,13 @@ class EuSignalSource:
         start = dates.get(str(from_version))
         return None if start is None else (start, end)
 
-    def _instructions(self, act: ActId, amending: tuple[str, ...], window: Window) -> SignalReport:
+    def _instructions(
+        self,
+        act: ActId,
+        amending: tuple[str, ...],
+        window: Window,
+        outlines: Callable[[], Outlines],
+    ) -> SignalReport:
         """The third signal, when exactly one amending act is in the window and it has text.
 
         The window goes down with the act: it selects *which* document is read, and then which
@@ -282,7 +291,12 @@ class EuSignalSource:
             )
         celex = Celex.parse(amending[0])
         return instruction_signal_for(
-            self.client, celex, act, window=window, dates=self._published_dates(celex)
+            self.client,
+            celex,
+            act,
+            window=window,
+            dates=self._published_dates(celex),
+            outlines=outlines,
         )
 
     def _published_dates(self, celex: Celex) -> ActDates:

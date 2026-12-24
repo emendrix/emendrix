@@ -82,6 +82,9 @@ own, and that phrase belongs to the text being replaced as often as to the instr
 QUOTED: Final = frozenset({"QUOT.S"})
 """What an act quotes is another act's prose, and never a statement about this act's dates."""
 
+_ARTICLE: Final = re.compile(r"([^()]+)(?:\((\w+)\))?")
+"""An amending article as the walk writes it: `001`, or `039(1)` for a list under paragraph 1."""
+
 _MARKER: Final = re.compile(r"^\(?([0-9A-Za-z]{1,4})\)?\.?$")
 
 
@@ -225,10 +228,13 @@ def source_location(source_ref: str) -> ProvisionLocation | None:
     tokens = source_ref.split()
     if len(tokens) < 2 or tokens[0] != str(LocationCode.AR):
         return None
-    article = decode_identifier(tokens[1])
-    if article is None:
+    written = _ARTICLE.fullmatch(tokens[1])
+    article = None if written is None else decode_identifier(written[1])
+    if written is None or article is None:
         return None
     segments = [LocationSegment(code=LocationCode.AR, value=article)]
+    if written[2] is not None:
+        segments.append(LocationSegment(code=LocationCode.PA, value=written[2]))
     for token in tokens[2:]:
         segment = marker_segment(token)
         if segment is None:
