@@ -52,7 +52,7 @@ def test_svc_migrate_upgrades_an_empty_database(
     result = runner.invoke(app, ["migrate"])
     assert result.exit_code == 0, result.output
     last = json.loads(result.stdout.strip().splitlines()[-1])
-    assert last == {"emendrix_service": "migrate", "status": "complete", "head": "0005"}
+    assert last == {"emendrix_service": "migrate", "status": "complete", "head": "0006"}
     assert anyio.run(at_head, empty_url)
     again = runner.invoke(app, ["migrate"])
     assert again.exit_code == 0, again.output
@@ -153,7 +153,7 @@ def test_svc_migrate_brings_a_0003_database_with_logged_queries_to_head(empty_ur
     assert grants == [("INSERT",), ("SELECT",), ("UPDATE",)]
 
 
-def test_svc_migrate_brings_a_0004_database_with_usage_counts_to_0005(empty_url: str) -> None:
+def test_svc_migrate_brings_a_0004_database_with_usage_counts_to_head(empty_url: str) -> None:
     config = alembic_config(service_settings(empty_url))
     command.upgrade(config, "0004")
     execute(
@@ -178,3 +178,19 @@ def test_svc_migrate_brings_a_0004_database_with_usage_counts_to_0005(empty_url:
         ).fetchall()
     assert usage == [("client", "claude-code", 2), ("request", "ping", 5)]
     assert len(checks) == 1 and "'request'" in checks[0][0]
+
+
+def test_svc_migrate_brings_a_0005_database_with_versions_to_0006(empty_url: str) -> None:
+    config = alembic_config(service_settings(empty_url))
+    command.upgrade(config, "0005")
+    execute(
+        empty_url,
+        "INSERT INTO search.versions (corpus, act_key, version, version_date, document_url, "
+        "current, units) VALUES ('toy', 'house-rules', 'v2', '2026-01-01', '', true, 2)",
+    )
+    command.upgrade(config, "head")
+    assert anyio.run(at_head, empty_url)
+    url = make_url(empty_url).set(drivername="postgresql").render_as_string(hide_password=False)
+    with psycopg.connect(url) as connection:
+        rows = connection.execute("SELECT version, units, deleted FROM search.versions").fetchall()
+    assert rows == [("v2", 2, None)], "a version indexed before the list is not known"

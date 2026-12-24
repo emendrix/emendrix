@@ -22,6 +22,7 @@ __all__ = [
     "VERSIONS_SCHEMA",
     "VERSION_SUFFIX",
     "StatesFile",
+    "StoredDeletion",
     "StoredNode",
     "StoredState",
     "StoredVersion",
@@ -31,7 +32,7 @@ __all__ = [
     "VersionsFile",
 ]
 
-STORE_SCHEMA: Final = "1.0"
+STORE_SCHEMA: Final = "1.1"
 MARKER_FILE: Final = ".emendrix-texts"
 STATES_FILE: Final = "states.json"
 VERSION_SUFFIX: Final = ".jsonl.gz"
@@ -39,12 +40,24 @@ VERSIONS_FILE: Final = "versions.json"
 VERSIONS_SCHEMA: Final = "1.0"
 
 
+class StoredDeletion(BaseModel):
+    """A top-level unit the version's source marks as wholly deleted. It carries no text."""
+
+    model_config = ConfigDict(frozen=True)
+
+    location: str = Field(description="The unit's canonical location string.")
+    heading: str | None = Field(description="The heading the unit had, verbatim.")
+    deleted_by: str | None = Field(
+        description="The deleting act's key; null when the source names none that can be read."
+    )
+
+
 class StoredVersion(BaseModel):
     """The first line of a version file: which version this is and how much follows."""
 
     model_config = ConfigDict(frozen=True)
 
-    store_schema: Literal["1.0"] = Field(description="The layout this file was written in.")
+    store_schema: Literal["1.0", "1.1"] = Field(description="The layout this file was written in.")
     corpus: str = Field(description="The adapter namespace the act belongs to.")
     key: str = Field(description="The act's opaque key within its corpus.")
     version: str = Field(description="The version asked for, which also names the file.")
@@ -54,6 +67,11 @@ class StoredVersion(BaseModel):
     language: str | None = Field(description="The language of the text, as the tree states it.")
     nodes: int = Field(ge=0, description="How many node lines follow this header.")
     units: int = Field(ge=0, description="How many of those nodes are top-level units.")
+    deleted: tuple[StoredDeletion, ...] | None = Field(
+        default=None,
+        description="Units the version's source marks as wholly deleted, in document order; null "
+        "in a file written before layout 1.1, where it is not known.",
+    )
 
 
 class StoredNode(BaseModel):
@@ -86,7 +104,7 @@ class StatesFile(BaseModel):
 
     model_config = ConfigDict(frozen=True)
 
-    store_schema: Literal["1.0"] = Field(description="The layout this file was written in.")
+    store_schema: Literal["1.0", "1.1"] = Field(description="The layout this file was written in.")
     states: tuple[StoredState, ...] = Field(default=(), description="Sorted by version.")
 
 

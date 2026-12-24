@@ -35,6 +35,7 @@ __all__ = [
     "STATES_FILE",
     "VERSIONS_FILE",
     "VERSION_SUFFIX",
+    "ShelfDeletion",
     "ShelfFile",
     "ShelfNode",
     "ShelfState",
@@ -60,12 +61,24 @@ def slug(value: str) -> str:
     return cleaned or "unnamed"
 
 
+class ShelfDeletion(BaseModel):
+    """A top-level unit the version's source marks as wholly deleted. It carries no text."""
+
+    model_config = _FROZEN
+
+    location: str = Field(description="The unit's canonical location.")
+    heading: str | None = Field(description="The heading the unit had, verbatim.")
+    deleted_by: str | None = Field(
+        description="The deleting act's key; null when the source names none that can be read."
+    )
+
+
 class ShelfVersion(BaseModel):
     """The first line of a version file: which version it is and how much follows."""
 
     model_config = _FROZEN
 
-    store_schema: Literal["1.0"] = Field(description="The layout the file was written in.")
+    store_schema: Literal["1.0", "1.1"] = Field(description="The layout the file was written in.")
     corpus: str = Field(description="The namespace the act belongs to.")
     key: str = Field(description="The act's opaque key within its corpus.")
     version: str = Field(description="The version asked for, which also names the file.")
@@ -73,6 +86,11 @@ class ShelfVersion(BaseModel):
     language: str | None = Field(description="The language of the text, as the tree states it.")
     nodes: int = Field(ge=0, description="How many node lines follow the header.")
     units: int = Field(ge=0, description="How many of those nodes are top-level units.")
+    deleted: tuple[ShelfDeletion, ...] | None = Field(
+        default=None,
+        description="Units the version's source marks as wholly deleted, in document order; null "
+        "in a file written before layout 1.1, where it is not known.",
+    )
 
 
 class ShelfNode(BaseModel):
@@ -110,7 +128,7 @@ class ShelfState(BaseModel):
 class _ShelfStates(BaseModel):
     model_config = _FROZEN
 
-    store_schema: Literal["1.0"]
+    store_schema: Literal["1.0", "1.1"]
     states: tuple[ShelfState, ...] = ()
 
 

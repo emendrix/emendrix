@@ -113,6 +113,7 @@ TEXT: dict[str, Any] = {
     "authentic": AUTHENTIC,
     "disclaimer": DISCLAIMER,
     "unavailable": [],
+    "deleted": None,
 }
 
 ANSWERS: dict[str, dict[str, Any]] = {

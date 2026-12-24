@@ -33,8 +33,9 @@ Three further readers take a directory or a file each, read on every call:
 - `texts.py` reads the text store `emendrix texts build` keeps beside the changelogs:
   `TextShelf` lists acts and stored versions, reads one version file whole with every check the
   pipeline's decoder makes (gzip, the header's version, the node and unit counts, every digest),
-  and reads `states.json` and `versions.json` (each version's date and document address, each
-  unit's citation anchor). The store is published to members but not to the public web: a
+  gives the units the version's source marks as deleted (`deleted` on the header, null when the
+  file predates the list and so does not say), and reads `states.json` and `versions.json` (each
+  version's date and document address, each unit's citation anchor). The store is published to members but not to the public web: a
   member may serve one provision per call from it and never the store whole. A directory without
   the store's marker file, a missing or damaged file and a missing `versions.json` are each an
   `Unavailable` with its reason.

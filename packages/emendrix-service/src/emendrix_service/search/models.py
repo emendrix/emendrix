@@ -20,6 +20,7 @@ __all__ = [
     "SIMILARITY_NOTE",
     "ChangeHit",
     "ChangeOrder",
+    "Deletion",
     "Match",
     "ProvisionHit",
     "ProvisionText",
@@ -238,6 +239,20 @@ class TextPage(BaseModel):
     )
 
 
+class Deletion(BaseModel):
+    """The deletion that explains why a version holds no text for a provision."""
+
+    model_config = _FROZEN
+
+    location: str = Field(description="The deleted article or annex: the provision or its unit.")
+    deleted_by: str | None = Field(description="The deleting act's key; null when not readable.")
+    absent_from: str = Field(description="The version read, which does not hold it.")
+    last_version: str | None = Field(
+        description="The newest earlier stored version that holds it, to pass as `version` for "
+        "its last text; null when none is known."
+    )
+
+
 class ProvisionText(BaseModel):
     """One provision's verbatim text, paged; `unavailable` says why there is none."""
 
@@ -264,3 +279,8 @@ class ProvisionText(BaseModel):
     authentic: str = Field(description="What the text is, and what is authentic.")
     disclaimer: str = Field(description="The not-legal-advice disclaimer.")
     unavailable: tuple[str, ...] = Field(description="Why there is no text; empty when there is.")
+    deleted: Deletion | None = Field(
+        default=None,
+        description="Set when there is no text because the version's source marks the provision "
+        "as deleted. Null says nothing about deletion: older indexed versions do not record it.",
+    )

@@ -17,6 +17,7 @@ from emendrix_service import DISCLAIMER
 from emendrix_service.db import Db, Tx, search_marks
 from emendrix_service.db import search_read as read
 from emendrix_service.db.search_read_history import change_dates
+from emendrix_service.search.deleted import deleted_note
 from emendrix_service.search.embedder import Embedder
 from emendrix_service.search.models import (
     NO_EMBEDDER,
@@ -230,7 +231,9 @@ async def search_provisions(
             notes.append(unread)
         exact = await _exact(tx, resolution, in_force_on)
         if resolution is not None and resolution.resolved.kind == "provision" and not exact:
-            notes.append(f"the version searched holds no {resolution.resolved.label} of that act")
+            gone = await deleted_note(tx, resolution.units[0], in_force_on)
+            missing = f"the version searched holds no {resolution.resolved.label} of that act"
+            notes.append(gone or missing)
         if sector is not None:
             within = await read.acts_in(tx, sector)
             exact = tuple(e for e in exact if (e.hit.corpus, e.hit.act_key) in within)

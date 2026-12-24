@@ -3,8 +3,8 @@
 When a query names something outright, the page answers it in a card above the list: the
 provision it named, lifted out of the list; the act it named, which the list is then limited
 to; the substance number it named; or the sentence saying the version searched holds no such
-provision. "Try instead" offers buttons that each change one thing about the search that found
-nothing. The example searches are `page_doors`'.
+provision, or that it was deleted. "Try instead" offers buttons that each change one thing about
+the search that found nothing. The example searches are `page_doors`'.
 """
 
 from __future__ import annotations
@@ -15,6 +15,9 @@ from typing import Final, Literal
 from markupsafe import Markup
 from pydantic import BaseModel, ConfigDict, Field
 
+from emendrix_record.locations import site_label
+from emendrix_record.references import unit_of
+from emendrix_service.search.deleted import deleted_opening
 from emendrix_service.search.models import ChangeHit, ProvisionHit, Resolved, SearchAnswer
 from emendrix_service.search.page_query import ActChoice, Button, PageQuery, carried
 from emendrix_service.search.page_rows import Row
@@ -114,13 +117,22 @@ def _substance_card(named: Resolved, site_url: str) -> Named | None:
     )
 
 
+def _missing_note(answer: SearchAnswer[ProvisionHit] | SearchAnswer[ChangeHit]) -> str | None:
+    """The engine's sentence on a named provision the version searched does not hold."""
+    named = answer.resolved
+    openings = [MISSING_NOTE]
+    if named is not None and named.location is not None:
+        openings.append(deleted_opening(site_label(unit_of(named.location))))
+    return next((note for note in answer.notes if note.startswith(tuple(openings))), None)
+
+
 def _missing_card(query: PageQuery, note: str) -> Named:
     every = None
     if query.act is not None:
         every = Button(text="Search every act", params=carried(query, act=None))
     return Named(
         variant="missing",
-        caption="Not found",
+        caption="Not found" if note.startswith(MISSING_NOTE) else "Deleted",
         title=f"{note[0].upper()}{note[1:]}.",
         button=every,
     )
@@ -146,7 +158,7 @@ def named_card(
     A named provision found is lifted out of the rows; everything else stays listed.
     """
     named = answer.resolved
-    missing = next((note for note in answer.notes if note.startswith(MISSING_NOTE)), None)
+    missing = _missing_note(answer)
     if query.cursor != 0:
         return None, tuple(rows)
     if missing is not None:

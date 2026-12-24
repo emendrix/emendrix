@@ -10,6 +10,8 @@ from datetime import date
 
 from pydantic import BaseModel, ConfigDict, field_validator
 
+from emendrix_record.texts import ShelfDeletion
+
 __all__ = [
     "ChangeDocRow",
     "ChangeSource",
@@ -34,6 +36,8 @@ class VersionRow(BaseModel):
     version_date: date | None
     document_url: str
     units: int
+    deleted: tuple[ShelfDeletion, ...] | None
+    """The units the version's source marks as deleted; null when its file does not say."""
 
 
 class UnitRow(BaseModel):

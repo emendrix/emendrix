@@ -202,6 +202,16 @@ paged behind the visible markers the MCP server's `get_change` uses, with the ch
 amendment published on or before `at` that is not yet consolidated. There is no bulk text
 endpoint.
 
+**A deleted article or annex** is never a result, because the version that deleted it stores no
+text for it. Asked for its text, or for the text of a point below it, the answer carries none:
+`deleted` names the unit, the act that deleted it, the version read and the newest earlier stored
+version that holds it, and `unavailable` says the same in a sentence. The caller may then ask for
+that version by name. A search that names such a unit carries the sentence as a note,
+shown on the page in the card for what was named. This rests on the list in the stored version's
+header alone ([`text-store.md`](./text-store.md)): a version indexed from a file without the
+list, or a unit not on it, is answered "has no provision at", and nothing is inferred from an
+absence.
+
 ## The page
 
 `/search` answers in the site's own words, and every navigation inside it is a GET form button,
@@ -322,7 +332,10 @@ needs the `vector` extension (pgvector 0.7.0 or later; the reference image is
 `pgvector/pgvector:pg17`). Twelve tables: `versions`, `units`, `trees`, `texts`, `verbatim`,
 `anchors`, `pages`, `change_docs`, `embeddings` (halfvec of 768 dimensions with an HNSW cosine
 index), `queries` (the query log), `usage` (the MCP server's usage counts, added by migration
-`0004`, its third kind admitted by `0005`) and `runs` (one row per index run).
+`0004`, its third kind admitted by `0005`) and `runs` (one row per index run). Migration `0006` adds
+`versions.deleted`, the units each version's source marks as deleted, null when its stored file
+does not say. A version already indexed is not read again, so after a store rebuild the lists
+reach the index with `search index --rebuild`.
 
 **It is derived and never backed up.** Every row but the query log, the usage counts and the run
 history is rebuilt

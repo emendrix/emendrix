@@ -15,6 +15,7 @@ __all__ = [
     "ChangeDetail",
     "ChangeDocHit",
     "ChangeKey",
+    "DeletedAnswer",
     "DocHit",
     "Headline",
     "IdentifierHit",
@@ -190,6 +191,21 @@ class StoredVersion(BaseModel):
     version_date: date | None
     document_url: str
     current: bool
+
+
+class DeletedAnswer(BaseModel):
+    """A unit one version's source marks as deleted, and where its last text is."""
+
+    model_config = _FROZEN
+
+    unit: str
+    deleted_by: str | None
+    version: str
+    """The version asked about, which does not hold the unit."""
+    dated: bool
+    """Whether that version is dated: with no date, no version can be called earlier."""
+    last_version: str | None
+    """The newest stored version dated before it that holds the unit."""
 
 
 class NodeText(BaseModel):

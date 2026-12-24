@@ -113,6 +113,7 @@ async def _write_version(
             version_date=version_date,
             document_url=document_url,
             units=len(unit_rows),
+            deleted=read.header.deleted,
         ),
     )
     trees_added = len({row.tree_key for row in trees})

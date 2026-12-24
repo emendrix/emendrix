@@ -37,12 +37,13 @@ children).
 
 | Header field | Meaning |
 |---|---|
-| `store_schema` | `"1.0"`, the layout this file was written in |
+| `store_schema` | `"1.1"`, the layout this file was written in; `"1.0"` in an older file, which still reads |
 | `corpus`, `key` | the act, as the adapter identifies it: `"eu"`, `"32017R0745"` |
 | `version` | the version asked for, which also names the file |
 | `served_version` | the version the adapter actually served; differs when it fell back to the Official Journal text for a consolidation with no English text of its own |
 | `language` | the language of the text, as the tree states it |
 | `nodes`, `units` | how many node lines follow, and how many of them are top-level units |
+| `deleted` | the top-level units the version's source marks as wholly deleted, in document order, each `{location, heading, deleted_by}`; `[]` when there are none, absent in a `1.0` file |
 
 | Node field | Meaning |
 |---|---|
@@ -52,6 +53,12 @@ children).
 | `text` | the provision's text, verbatim, and its **whole subtree**: a paragraph's text repeats inside its article's |
 | `comparison_text` | the whitespace-normalised form the structural diff compares |
 | `digest` | sha256 hex of `comparison_text` in UTF-8 |
+
+A deleted unit has no node line and its text is not in the file: the header names it, its heading
+as it was, and `deleted_by`, the deleting act's key, `null` when the source names none that can be
+read. **A `1.0` file does not know**: it was written before the list existed, so a reader gets
+`null` for `deleted` and may not read it as "nothing deleted". Only whole units are listed; a
+deleted part of a provision still in force is not.
 
 Each version file is self-contained: identical texts are not pooled across versions, so one
 file can be read, checked and replaced alone. `digest` is what lets a reader deduplicate.
@@ -66,7 +73,10 @@ the store is rebuildable when something needs them.
 - **Immutable.** A consolidated package is the same bytes forever, so a file that exists is
   never rewritten, except by `texts build --rebuild`. The two side files beside the version
   files, `states.json` and `versions.json`, carry everything that can change about an act;
-  adding `versions.json` changed no byte of any version file and left the layout at `1.0`.
+  adding `versions.json` changed no byte of any version file and left the layout as it was.
+- **Two layouts, read side by side.** `1.1` added `deleted` to the header. A build writes `1.1`
+  and leaves stored `1.0` files alone until `--rebuild`. A reader that knows only `1.0` refuses a
+  `1.1` file as unreadable, so upgrade every reader before the first build that writes one.
 - **Never half-written.** Every file is written to a temporary file in the same directory and
   moved into place.
 - **Never a crash on read.** A file that does not decompress, does not validate, disagrees with
@@ -81,7 +91,7 @@ and counted in the build summary:
 
 ```json
 {
-  "store_schema": "1.0",
+  "store_schema": "1.1",
   "states": [
     {"version": "02006R1907-20150513", "state": "structured_text_unavailable", "detail": "..."}
   ]

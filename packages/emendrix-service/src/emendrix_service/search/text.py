@@ -17,8 +17,10 @@ from emendrix_record.locations import parse_location
 from emendrix_service import DISCLAIMER
 from emendrix_service.db import Db
 from emendrix_service.db import search_read as read
-from emendrix_service.search.models import AUTHENTIC, ProvisionText, TextPage
-from emendrix_service.search.query_rows import ActName, DocHit, StoredVersion
+from emendrix_service.db.search_deleted import deleted_unit
+from emendrix_service.search.deleted import choose, deleted_sentence
+from emendrix_service.search.models import AUTHENTIC, Deletion, ProvisionText, TextPage
+from emendrix_service.search.query_rows import ActName, DocHit
 from emendrix_service.search.query_urls import absolute, act_filter, authority
 from emendrix_service.search.resolve import act_named, unit_of
 
@@ -85,24 +87,6 @@ def _natural(location: str) -> tuple[tuple[int, str], ...]:
     )
 
 
-def _choose(
-    versions: tuple[StoredVersion, ...], version: str | None, at: date | None
-) -> StoredVersion | str:
-    """The version to read, or why there is none."""
-    if version is not None:
-        named = [found for found in versions if found.version == version]
-        return named[0] if named else f"the act has no stored version {version}"
-    if at is not None:
-        dated = [found for found in versions if found.version_date is not None]
-        if not dated:
-            return "no stored version of the act is dated, so none can be chosen for a date"
-        before = [found for found in dated if found.version_date and found.version_date <= at]
-        if not before:
-            return f"{at.isoformat()} is before the first stored version of the act"
-        return before[-1]
-    return next((found for found in versions if found.current), versions[-1])
-
-
 async def provision_text(
     db: Db,
     site_url: str,
@@ -139,7 +123,7 @@ async def provision_text(
             return empty.model_copy(update={"unavailable": (f"no stored act is named {act}",)})
         corpus, key = listed[0].corpus, listed[0].act_key
         versions = tuple(found for found in listed if found.corpus == corpus)
-        chosen = _choose(versions, version, at)
+        chosen = choose(versions, version, at)
         named = act_named((corpus, key), await read.act_names(tx))
         update = {"corpus": corpus, "act": key, "pending": pending(named, at)}
         known = empty.model_copy(update=update)
@@ -156,9 +140,19 @@ async def provision_text(
             digest="",
         )
         details = await read.provision_details(tx, (hit,))
+        gone = await deleted_unit(tx, unit, chosen.version) if node is None else None
     found = known.model_copy(
         update={"version": chosen.version, "version_date": chosen.version_date}
     )
+    if gone is not None:
+        deletion = Deletion(
+            location=gone.unit,
+            deleted_by=gone.deleted_by,
+            absent_from=gone.version,
+            last_version=gone.last_version,
+        )
+        reason = deleted_sentence(gone, gone.unit)
+        return found.model_copy(update={"deleted": deletion, "unavailable": (reason,)})
     if node is None:
         reason = f"version {chosen.version} of the act has no provision at {canonical}"
         return found.model_copy(update={"unavailable": (reason,)})

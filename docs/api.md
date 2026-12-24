@@ -454,6 +454,33 @@ is read a part per call), `pending` (an amendment announced and not yet consolid
 EUR-Lex and page links, the sentence that only the Official Journal is authentic, and
 `unavailable` with the reasons when there is no text. There is no bulk text endpoint.
 
+**A deleted provision** has no text at the version that deleted it or after. When the stored
+version lists its article or annex as deleted, `page` is `null`, `unavailable` carries one sentence
+and `deleted` its parts:
+
+```json
+{
+  "location": "AR 4",
+  "version": "v3",
+  "page": null,
+  "unavailable": [
+    "AR 4 was deleted by act-9 and is not in version v3; its last text is in version v2"
+  ],
+  "deleted": {
+    "location": "AR 4",
+    "deleted_by": "act-9",
+    "absent_from": "v3",
+    "last_version": "v2"
+  }
+}
+```
+
+(Other fields left out.) `deleted.location` is the whole article or annex, also when a point below
+it was asked for. `deleted_by` is `null` when the source names no act that can be read, and
+`last_version` is `null` when no earlier dated version holding it is stored; otherwise pass it as
+`version` to read the last text. `deleted` is `null` in every other answer, and that is not a
+statement that nothing was deleted: a version stored before the lists existed does not say.
+
 Every response carries `X-Robots-Tag: noindex`, and a JSON answer `Cache-Control: public,
 max-age=300`. Each client address may make 60 requests a minute; past that the answer is `429`
 with `Retry-After`. A parameter that cannot be read is `422`. Either refusal is

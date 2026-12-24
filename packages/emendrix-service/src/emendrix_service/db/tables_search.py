@@ -91,6 +91,9 @@ class Version(Base):
     current: Mapped[bool]
     """True for exactly one version per act: the greatest `version_date`, ties by `version`."""
     units: Mapped[int]
+    deleted: Mapped[list[dict[str, str | None]] | None] = mapped_column(JSONB(none_as_null=True))
+    """Units the version's source marks as wholly deleted, each `location`, `heading` and
+    `deleted_by`; null when the stored file predates the list, which is not "none deleted"."""
 
 
 class Unit(Base):

@@ -9,7 +9,8 @@ the pipeline. What it holds, on purpose:
 - `toy:house-rules` at `v2` and `v3`, dated, with anchors; `AR 2` is the same in both, so the
   two versions share its tree; `v3` adds `AN I`, over the budget with two parts under it, and
   `AR 9`, over the budget with nothing under it;
-- `toy:garden-rules` at `v2`, with no `versions.json`, and a `v1` file that is not gzip.
+- `toy:garden-rules` at `v2`, in layout 1.0, with no `versions.json`, and a `v1` file that is
+  not gzip.
 """
 
 from __future__ import annotations
@@ -28,6 +29,7 @@ from emendrix_record.texts import (
     MARKER_FILE,
     VERSION_SUFFIX,
     VERSIONS_FILE,
+    ShelfDeletion,
     ShelfNode,
     ShelfVersion,
     ShelfVersionDate,
@@ -97,11 +99,17 @@ def _act(store: Path, corpus: str, key: str) -> Path:
 
 
 def write_version(
-    store: Path, corpus: str, key: str, version: str, nodes: tuple[ShelfNode, ...]
+    store: Path,
+    corpus: str,
+    key: str,
+    version: str,
+    nodes: tuple[ShelfNode, ...],
+    deleted: tuple[ShelfDeletion, ...] | None = None,
 ) -> Path:
-    """Write one version file of `nodes`, in the order given."""
+    """Write one version file of `nodes`, in the order given; with no `deleted`, in layout 1.0,
+    which says nothing of deleted units."""
     header = ShelfVersion(
-        store_schema="1.0",
+        store_schema="1.0" if deleted is None else "1.1",
         corpus=corpus,
         key=key,
         version=version,
@@ -109,6 +117,7 @@ def write_version(
         language="en",
         nodes=len(nodes),
         units=sum(1 for item in nodes if item.parent is None),
+        deleted=deleted,
     )
     lines = [header.model_dump_json(), *(item.model_dump_json() for item in nodes)]
     buffer = io.BytesIO()
@@ -148,7 +157,7 @@ def write_store(root: Path) -> Path:
     (store / MARKER_FILE).write_text("emendrix text store, layout 1.0.\n", encoding="utf-8")
     quiet = node("AR 1", None, "Quiet hours", "Quiet hours run from ten at night.")
     bins = node("AR 2", None, "Bins", "The bins go out on Tuesday evening.")
-    write_version(store, "toy", "house-rules", "v2", (quiet, bins))
+    write_version(store, "toy", "house-rules", "v2", (quiet, bins), ())
     parts = (
         node("AN I PT 1", "AN I", None, "Kitchen. " + PART),
         node("AN I PT 2", "AN I", None, "Bathroom. " + PART),
@@ -166,6 +175,7 @@ def write_store(root: Path) -> Path:
             *parts,
             node("AR 9", None, "Stairwell", LONG),
         ),
+        (),
     )
     write_versions(
         store,

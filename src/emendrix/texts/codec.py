@@ -23,6 +23,7 @@ from pydantic import ValidationError
 from emendrix.core import (
     ActId,
     ComparisonText,
+    DeletedUnit,
     ProvisionLocation,
     ProvisionNode,
     ProvisionText,
@@ -31,6 +32,7 @@ from emendrix.core import (
 )
 from emendrix.texts.model import (
     STORE_SCHEMA,
+    StoredDeletion,
     StoredNode,
     StoredVersion,
     StoredVersionFile,
@@ -58,6 +60,14 @@ def _lines(tree: ProvisionTree, version: str) -> list[str]:
         language=tree.language,
         nodes=len(nodes),
         units=len(tree.roots),
+        deleted=tuple(
+            StoredDeletion(
+                location=unit.location.canonical,
+                heading=unit.heading,
+                deleted_by=unit.deleted_by,
+            )
+            for unit in tree.deleted_units
+        ),
     )
     return [header.model_dump_json(), *(node.model_dump_json() for node in nodes)]
 
@@ -149,7 +159,8 @@ def rebuild(stored: StoredVersionFile) -> ProvisionTree | UnreadableVersion:
     """The tree the file was written from, less dates and table rows.
 
     Pre-order means a node's parent is always one of the nodes still open above it; one that is
-    not is a damaged file, reported as unreadable rather than guessed at.
+    not is a damaged file, reported as unreadable rather than guessed at. A tree cannot say its
+    deleted units are not known, so a file without the list gives none; ask the header instead.
     """
     version = stored.header.version
     roots: list[ProvisionNode] = []
@@ -171,6 +182,14 @@ def rebuild(stored: StoredVersionFile) -> ProvisionTree | UnreadableVersion:
             version=VersionId(stored.header.served_version),
             language=stored.header.language,
             roots=tuple(roots),
+            deleted_units=tuple(
+                DeletedUnit(
+                    location=ProvisionLocation.parse(unit.location),
+                    heading=unit.heading,
+                    deleted_by=unit.deleted_by,
+                )
+                for unit in stored.header.deleted or ()
+            ),
         )
     except ValueError as error:
         return UnreadableVersion(version=version, detail=f"does not rebuild into a tree: {error}")

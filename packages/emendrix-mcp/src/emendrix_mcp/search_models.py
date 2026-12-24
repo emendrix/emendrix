@@ -203,6 +203,17 @@ class SearchAnswer[Hit: (ProvisionHit, ChangeHit)](BaseModel):
     )
 
 
+class Deletion(BaseModel):
+    """Why a version holds no text for a provision: its source marks it as deleted."""
+
+    model_config = _FROZEN
+
+    location: str = Field(description="The deleted article or annex.")
+    deleted_by: str | None = Field(description="The deleting act's key.")
+    absent_from: str = Field(description="The version read.")
+    last_version: str | None = Field(description="The version holding its last text.")
+
+
 class ProvisionText(BaseModel):
     """One provision's verbatim text, paged; `unavailable` says why there is none."""
 
@@ -229,3 +240,4 @@ class ProvisionText(BaseModel):
     authentic: str = Field(description="What the text is, and what is authentic.")
     disclaimer: str = Field(default=DISCLAIMER, description="The not-legal-advice disclaimer.")
     unavailable: tuple[str, ...] = Field(description="Why there is no text; empty when there is.")
+    deleted: Deletion | None = Field(default=None, description="Set when it was deleted.")
