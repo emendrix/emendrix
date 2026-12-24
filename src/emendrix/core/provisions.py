@@ -33,6 +33,7 @@ from emendrix.core.location import ProvisionLocation
 __all__ = [
     "ComparisonText",
     "DateMention",
+    "DeletedUnit",
     "ProvisionNode",
     "ProvisionText",
     "ProvisionTree",
@@ -160,11 +161,29 @@ class ProvisionNode(BaseModel):
         return None
 
 
+class DeletedUnit(BaseModel):
+    """A top-level unit the source marks as wholly deleted in this version. It carries no text."""
+
+    model_config = ConfigDict(frozen=True)
+
+    location: ProvisionLocation
+    heading: str | None = None
+    deleted_by: str | None = Field(
+        default=None,
+        description="Key of the deleting act as the source writes it, a legacy spelling "
+        "expanded; null when the source names none that can be read.",
+    )
+
+
 class ProvisionTree(BaseModel):
     """One version of one act, as a forest of top-level provisions in document order.
 
     Table rows ride beside the nodes in `table_entries`, never as nodes: table interiors as
     nodes would move sub-localisation and every figure computed over the tree.
+
+    `deleted_units` says what this version's source marks as deleted and does not also print
+    alive, in document order, one per location. It describes how the version was read. It is not
+    evidence about a change, and no stage that compares or corroborates may read it.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -174,6 +193,7 @@ class ProvisionTree(BaseModel):
     language: str | None = None
     roots: tuple[ProvisionNode, ...] = ()
     table_entries: TableReading = TableReading()
+    deleted_units: tuple[DeletedUnit, ...] = ()
 
     def walk(self) -> Iterator[ProvisionNode]:
         """Every node, in document order."""

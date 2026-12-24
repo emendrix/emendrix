@@ -54,6 +54,7 @@ from emendrix.core.ordering import natural_key, roman_value
 from emendrix.core.provisions import (
     ComparisonText,
     DateMention,
+    DeletedUnit,
     ProvisionNode,
     ProvisionText,
     ProvisionTree,
@@ -81,6 +82,7 @@ __all__ = [
     "ConsolidationPending",
     "CorpusAdapter",
     "DateMention",
+    "DeletedUnit",
     "Delta",
     "DeltaSummary",
     "EnglishUnavailable",

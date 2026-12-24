@@ -3,6 +3,7 @@
 ```bash
 uv run python -m emendrix.eu.fetch_fixtures            # populate tests/fixtures/eu/
 uv run python -m emendrix.eu.fetch_fixtures --list     # what is pinned, and why
+uv run python -m emendrix.eu.fetch_fixtures --set deletions   # tests/fixtures/eu/deletions/
 ```
 
 Two rules make this script the only honest way to get fixtures into the repo.
@@ -25,7 +26,8 @@ parser and diff tests need, and the notification-feed windows the watcher runs o
 corpus chooses many more documents by a rule rather than by hand and writes them into
 `<fixture dir>/eval_pins.json`; this module reads that file by default and pins the union. One
 directory, one manifest, one owner — and the plain command above still rebuilds the *complete*
-set, which is what keeps the two from drifting apart.
+set, which is what keeps the two from drifting apart. The deletions set is separate: its own
+pins, its own directory, its own manifest.
 """
 
 from __future__ import annotations
@@ -48,6 +50,7 @@ from emendrix.eu.cache import (
 from emendrix.eu.cellar import CellarClient
 from emendrix.eu.feed import fetch_notifications
 from emendrix.eu.fixture_pins import (
+    DELETIONS_PINNED,
     EXTRA_PINS_NAME,
     FEED_PINNED,
     ORIGINAL,
@@ -64,6 +67,7 @@ from emendrix.eu.identifiers import Celex, ConsolidatedId
 from emendrix.eu.trims import BRANCH_SPEC, TREE_SPEC, trim_formex_zip, trim_notice
 
 __all__ = [
+    "DELETIONS_PINNED",
     "EXTRA_PINS_NAME",
     "FEED_PINNED",
     "ORIGINAL",
@@ -81,6 +85,9 @@ __all__ = [
 DEFAULT_OUT: Final = Path("tests/fixtures/eu")
 OBSERVED_ON: Final = date(2026, 8, 6)
 """The date the pinned set was assembled. Fixtures are a snapshot; this is its timestamp."""
+
+DELETIONS_OUT: Final = DEFAULT_OUT / "deletions"
+DELETIONS_OBSERVED_ON: Final = date(2026, 12, 24)
 
 
 def _trim(response: CachedResponse) -> tuple[bytes, str | None]:
@@ -176,13 +183,14 @@ def build_fixtures(
     *,
     pins: tuple[Pin, ...] = PINNED,
     feed_pins: tuple[FeedPin, ...] = FEED_PINNED,
+    observed_on: date = OBSERVED_ON,
     quiet: bool = False,
 ) -> int:
     """Fetch every pin, trim, write, and rewrite the manifest. Returns the number of files."""
     out.mkdir(parents=True, exist_ok=True)
     recorder = _Recorder(DiskResponseCache())
     http = CellarHttp(cache=recorder)
-    client = CellarClient(http, observed_on=OBSERVED_ON)
+    client = CellarClient(http, observed_on=observed_on)
     with http:
         for window in feed_pins:
             feed = fetch_notifications(
@@ -213,7 +221,7 @@ def build_fixtures(
         out / "manifest.json",
         entries,
         note=(
-            f"Pinned from CELLAR by emendrix.eu.fetch_fixtures on {OBSERVED_ON.isoformat()}. "
+            f"Pinned from CELLAR by emendrix.eu.fetch_fixtures on {observed_on.isoformat()}. "
             "Real responses, trimmed by the rules in that module; `trim` names the rule and "
             "`source_sha256` is the digest of the untrimmed response."
         ),
@@ -229,7 +237,14 @@ def build_fixtures(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--out", type=Path, default=DEFAULT_OUT, help="fixture directory")
+    parser.add_argument("--out", type=Path, default=None, help="fixture directory")
+    parser.add_argument(
+        "--set",
+        dest="pin_set",
+        choices=("main", "deletions"),
+        default="main",
+        help=f"which pins: the main set ({DEFAULT_OUT}) or the deletions ({DELETIONS_OUT})",
+    )
     parser.add_argument("--list", action="store_true", help="print the pinned set and exit")
     parser.add_argument(
         "--base-only",
@@ -237,15 +252,22 @@ def main(argv: list[str] | None = None) -> int:
         help=f"ignore the generated {EXTRA_PINS_NAME}; pin only the hand-written set",
     )
     args = parser.parse_args(argv)
-    extra = () if args.base_only else read_extra_pins(args.out / EXTRA_PINS_NAME)
-    pins = merge_pins(PINNED, extra)
+    deletions = args.pin_set == "deletions"
+    out: Path = args.out or (DELETIONS_OUT if deletions else DEFAULT_OUT)
+    feed_pins = () if deletions else FEED_PINNED
+    if deletions:
+        pins = DELETIONS_PINNED
+    else:
+        extra = () if args.base_only else read_extra_pins(out / EXTRA_PINS_NAME)
+        pins = merge_pins(PINNED, extra)
     if args.list:
         for pin in pins:
             print(f"{pin.label:32s} {pin.reason}")
-        for window in FEED_PINNED:
+        for window in feed_pins:
             print(f"{window.label:32s} {window.reason}")
         return 0
-    build_fixtures(args.out, pins=pins)
+    observed_on = DELETIONS_OBSERVED_ON if deletions else OBSERVED_ON
+    build_fixtures(out, pins=pins, feed_pins=feed_pins, observed_on=observed_on)
     return 0
 
 

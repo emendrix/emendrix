@@ -21,6 +21,7 @@ from pydantic import BaseModel, ConfigDict
 from emendrix.eu.feed import DEFAULT_CHANNEL
 
 __all__ = [
+    "DELETIONS_PINNED",
     "EXTRA_PINS_NAME",
     "FEED_PINNED",
     "ORIGINAL",
@@ -114,6 +115,84 @@ PINNED: Final[tuple[Pin, ...]] = (
     ),
     Pin(celex="32006R1907", version="02006R1907-20090120", reason="REACH pair, after"),
 )
+
+
+DELETIONS_PINNED: Final[tuple[Pin, ...]] = (
+    Pin(
+        celex="32008R0765",
+        version=ORIGINAL,
+        reason="the act as published, before Articles 15 to 29 were deleted",
+    ),
+    Pin(
+        celex="32008R0765",
+        version="02008R0765-20210716",
+        reason="whole articles deleted (15 to 29), by spans that each cover several articles",
+    ),
+    Pin(celex="32014R0910", version=ORIGINAL, reason="eIDAS as published, nothing deleted"),
+    Pin(
+        celex="32014R0910",
+        version="02014R0910-20240520",
+        reason="eIDAS: Articles 17 and 18 deleted whole, and parts of living articles with them",
+    ),
+    Pin(
+        celex="32014R0910",
+        version="02014R0910-20241018",
+        reason="eIDAS: Article 19 deleted too, by a second act, so two acts delete in one text",
+    ),
+    Pin(
+        celex="32011R0305",
+        version="02011R0305-20241117",
+        reason="construction products, the version before the mass deletion",
+    ),
+    Pin(
+        celex="32011R0305",
+        version="02011R0305-20260108",
+        reason="whole annexes deleted beside 35 articles, and one implicit text deletion",
+    ),
+    Pin(
+        celex="32012R0236",
+        version="02012R0236-20140917",
+        reason="short selling: Article 15 deleted, the first half of the reinsertion case",
+    ),
+    Pin(
+        celex="32012R0236",
+        version="02012R0236-20240109",
+        reason="short selling: Article 15 still deleted, the version before it comes back",
+    ),
+    Pin(
+        celex="32012R0236",
+        version="02012R0236-20240116",
+        reason="Article 15 printed twice, deleted by one act and reinserted alive by another",
+    ),
+    Pin(
+        celex="32014R0600",
+        version="02014R0600-20240328",
+        reason="MiFIR: a deleted span that opens in an ALINEA and closes inside its LIST",
+    ),
+    Pin(
+        celex="32019R1021",
+        version="02019R1021-20261216",
+        reason="POPs: deletions inside table cells and mid-sentence that the EU page still prints",
+    ),
+    Pin(
+        celex="32025R0718",
+        version=ORIGINAL,
+        reason="amends the POPs Annex I and says in words which passages are deleted",
+    ),
+    Pin(
+        celex="32023R0866",
+        version=ORIGINAL,
+        reason="amends the POPs Annex I and says in words which passages are deleted",
+    ),
+    Pin(
+        celex="32025R1399",
+        version=ORIGINAL,
+        reason="amends the POPs Annex I and says in words which passages are deleted",
+    ),
+)
+"""Consolidations that still carry the text they delete, with the acts that deleted it.
+
+In a directory of its own because tests over the main set glob its packages and pin the counts."""
 
 
 class FeedPin(BaseModel):

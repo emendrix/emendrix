@@ -29,12 +29,12 @@ which `defusedxml` ships no wrapper.
 from __future__ import annotations
 
 from typing import Final
-from xml.etree.ElementTree import ParseError
+from xml.etree.ElementTree import Element, ParseError, TreeBuilder
 
 from defusedxml import DefusedXmlException
-from defusedxml.ElementTree import fromstring
+from defusedxml.ElementTree import DefusedXMLParser, fromstring
 
-__all__ = ["NOT_WELL_FORMED", "fromstring"]
+__all__ = ["NOT_WELL_FORMED", "fromstring", "fromstring_keeping_marks"]
 
 NOT_WELL_FORMED: Final = (ParseError, DefusedXmlException)
 """What "this document cannot be read" looks like: two exception families, not one.
@@ -46,3 +46,15 @@ gaps are *counted*, not crashed on. A member the corpus serves that this code de
 expand is a gap of exactly the same kind as a corrupt one, and every call site that counts the
 second must count the first.
 """
+
+
+def fromstring_keeping_marks(data: bytes) -> Element:
+    """`fromstring` under the same refusals, with processing instructions left in the tree.
+
+    Only for `formex/marks.py`: an instruction's `tag` is a function where every other walker
+    expects a string, and the text after it is on its `tail`.
+    """
+    parser = DefusedXMLParser(target=TreeBuilder(insert_pis=True))
+    parser.feed(data)
+    root: Element = parser.close()
+    return root

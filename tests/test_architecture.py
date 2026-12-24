@@ -392,6 +392,19 @@ def test_the_twin_map_reaches_the_corpus_only_from_its_own_command_line() -> Non
     assert checked >= 5
 
 
+def test_a_deletion_mark_is_not_a_signal() -> None:
+    """The marks come from the same file as the text comparison, so counting them as evidence
+    would hear one witness twice. They say how a version is read: the parser fills the list, the
+    core type carries it, the text store keeps it, and no stage of the loop may name it.
+    """
+    expression = re.compile(r"\bdeleted_units\b|\bDeletedUnit\b")
+    readers = {name for name, source in modules() if expression.search(source)}
+    assert readers
+    assert [
+        name for name in readers if not name.startswith(("core/", "eu/formex/", "texts/"))
+    ] == []
+
+
 def test_modules_stay_under_the_line_cap() -> None:
     """~300 lines, split at a real seam. Docstrings count: they are part of the reading."""
     too_long = {

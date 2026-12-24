@@ -9,6 +9,7 @@ from emendrix.core.location import ProvisionLocation
 from emendrix.core.provisions import (
     ComparisonText,
     DateMention,
+    DeletedUnit,
     ProvisionNode,
     ProvisionText,
     ProvisionTree,
@@ -135,3 +136,12 @@ def test_an_empty_provision_text_is_still_a_text() -> None:
     node = ProvisionNode.from_plain_text("AR 1", "")
     assert node.text == ""
     assert node.comparison_text == ""
+
+
+def test_a_tree_lists_deleted_units_without_holding_them() -> None:
+    assert _tree().deleted_units == ()
+    gone = DeletedUnit(location=ProvisionLocation.parse("AR 6"), deleted_by="some act")
+    tree = _tree().model_copy(update={"deleted_units": (gone,)})
+    assert tree.find("AR 6") is None
+    assert tree.unit_locations() == _tree().unit_locations()
+    assert "text" not in DeletedUnit.model_fields

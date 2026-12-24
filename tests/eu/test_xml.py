@@ -19,7 +19,7 @@ import pytest
 from defusedxml import DefusedXmlException
 
 from emendrix.eu.packages import FormexMember, consolidation_info
-from emendrix.eu.xml_ import NOT_WELL_FORMED, fromstring
+from emendrix.eu.xml_ import NOT_WELL_FORMED, fromstring, fromstring_keeping_marks
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 
@@ -58,6 +58,28 @@ def test_a_refusal_and_a_corrupt_document_are_the_same_kind_of_finding() -> None
     for bad in (BOMB, b"<r><unclosed>"):
         with pytest.raises(NOT_WELL_FORMED):
             fromstring(bad)
+
+
+EXTERNAL = b"""<?xml version="1.0"?>
+<!DOCTYPE r [<!ENTITY x SYSTEM "file:///dev/null">]>
+<r>&x;</r>"""
+
+
+@pytest.mark.parametrize("hostile", [BOMB, EXTERNAL])
+def test_keeping_the_marks_relaxes_no_refusal(hostile: bytes) -> None:
+    for parse in (fromstring, fromstring_keeping_marks):
+        with pytest.raises(DefusedXmlException):
+            parse(hostile)
+    with pytest.raises(NOT_WELL_FORMED):
+        fromstring_keeping_marks(b"<r><unclosed>")
+
+
+def test_a_processing_instruction_survives_only_where_it_was_asked_for() -> None:
+    data = b'<r>a<?CLG.MDFO ID="1"?>b</r>'
+    assert (fromstring(data).text, len(fromstring(data))) == ("ab", 0)
+    kept = fromstring_keeping_marks(data)
+    (mark,) = kept
+    assert (kept.text, mark.text, mark.tail) == ("a", 'CLG.MDFO ID="1"', "b")
 
 
 def test_ordinary_formex_is_untouched_by_the_hardening() -> None:
