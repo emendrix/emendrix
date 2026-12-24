@@ -4,6 +4,7 @@
 uv run python -m emendrix.eu.fetch_fixtures            # populate tests/fixtures/eu/
 uv run python -m emendrix.eu.fetch_fixtures --list     # what is pinned, and why
 uv run python -m emendrix.eu.fetch_fixtures --set deletions   # tests/fixtures/eu/deletions/
+uv run python -m emendrix.eu.fetch_fixtures --set places      # tests/fixtures/eu/places/
 ```
 
 Two rules make this script the only honest way to get fixtures into the repo.
@@ -26,8 +27,8 @@ parser and diff tests need, and the notification-feed windows the watcher runs o
 corpus chooses many more documents by a rule rather than by hand and writes them into
 `<fixture dir>/eval_pins.json`; this module reads that file by default and pins the union. One
 directory, one manifest, one owner — and the plain command above still rebuilds the *complete*
-set, which is what keeps the two from drifting apart. The deletions set is separate: its own
-pins, its own directory, its own manifest.
+set, which is what keeps the two from drifting apart. The deletions and places sets are
+separate: each has its own pins, its own directory and its own manifest.
 """
 
 from __future__ import annotations
@@ -55,6 +56,7 @@ from emendrix.eu.fixture_pins import (
     FEED_PINNED,
     ORIGINAL,
     PINNED,
+    PLACES_PINNED,
     FeedPin,
     Pin,
     PinSet,
@@ -72,6 +74,7 @@ __all__ = [
     "FEED_PINNED",
     "ORIGINAL",
     "PINNED",
+    "PLACES_PINNED",
     "FeedPin",
     "Pin",
     "PinSet",
@@ -88,6 +91,15 @@ OBSERVED_ON: Final = date(2026, 8, 6)
 
 DELETIONS_OUT: Final = DEFAULT_OUT / "deletions"
 DELETIONS_OBSERVED_ON: Final = date(2026, 12, 24)
+
+PLACES_OUT: Final = DEFAULT_OUT / "places"
+PLACES_OBSERVED_ON: Final = date(2026, 12, 24)
+
+_SEPARATE_SETS: Final[dict[str, tuple[tuple[Pin, ...], Path, date]]] = {
+    "deletions": (DELETIONS_PINNED, DELETIONS_OUT, DELETIONS_OBSERVED_ON),
+    "places": (PLACES_PINNED, PLACES_OUT, PLACES_OBSERVED_ON),
+}
+"""The sets with a directory of their own: hand-written pins only, and no feed window."""
 
 
 def _trim(response: CachedResponse) -> tuple[bytes, str | None]:
@@ -241,9 +253,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--set",
         dest="pin_set",
-        choices=("main", "deletions"),
+        choices=("main", *_SEPARATE_SETS),
         default="main",
-        help=f"which pins: the main set ({DEFAULT_OUT}) or the deletions ({DELETIONS_OUT})",
+        help=(
+            f"which pins: the main set ({DEFAULT_OUT}), the deletions ({DELETIONS_OUT}) "
+            f"or the places ({PLACES_OUT})"
+        ),
     )
     parser.add_argument("--list", action="store_true", help="print the pinned set and exit")
     parser.add_argument(
@@ -252,12 +267,16 @@ def main(argv: list[str] | None = None) -> int:
         help=f"ignore the generated {EXTRA_PINS_NAME}; pin only the hand-written set",
     )
     args = parser.parse_args(argv)
-    deletions = args.pin_set == "deletions"
-    out: Path = args.out or (DELETIONS_OUT if deletions else DEFAULT_OUT)
-    feed_pins = () if deletions else FEED_PINNED
-    if deletions:
-        pins = DELETIONS_PINNED
+    separate = _SEPARATE_SETS.get(args.pin_set)
+    out: Path
+    if separate is not None:
+        pins, default_out, observed_on = separate
+        out = args.out or default_out
+        feed_pins: tuple[FeedPin, ...] = ()
     else:
+        out = args.out or DEFAULT_OUT
+        observed_on = OBSERVED_ON
+        feed_pins = FEED_PINNED
         extra = () if args.base_only else read_extra_pins(out / EXTRA_PINS_NAME)
         pins = merge_pins(PINNED, extra)
     if args.list:
@@ -266,7 +285,6 @@ def main(argv: list[str] | None = None) -> int:
         for window in feed_pins:
             print(f"{window.label:32s} {window.reason}")
         return 0
-    observed_on = DELETIONS_OBSERVED_ON if deletions else OBSERVED_ON
     build_fixtures(out, pins=pins, feed_pins=feed_pins, observed_on=observed_on)
     return 0
 

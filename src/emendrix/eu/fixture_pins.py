@@ -26,6 +26,7 @@ __all__ = [
     "FEED_PINNED",
     "ORIGINAL",
     "PINNED",
+    "PLACES_PINNED",
     "FeedPin",
     "Pin",
     "PinSet",
@@ -191,6 +192,67 @@ DELETIONS_PINNED: Final[tuple[Pin, ...]] = (
     ),
 )
 """Consolidations that still carry the text they delete, with the acts that deleted it.
+
+In a directory of its own because tests over the main set glob its packages and pin the counts."""
+
+
+PLACES_PINNED: Final[tuple[Pin, ...]] = (
+    Pin(celex="32013R0575", reason="CRR notices: the one article range, AR 495i-495v"),
+    Pin(celex="32013R0575", version="02013R0575-20260626", reason="CRR pair, before"),
+    Pin(celex="32013R0575", version="02013R0575-20270101", reason="CRR pair, after the insertion"),
+    Pin(celex="32026R1221", reason="CRR amender: its notices"),
+    Pin(
+        celex="32026R1221",
+        version=ORIGINAL,
+        reason="CRR amender: inserts 'Articles 495i to 495v' and quotes the 14 articles",
+    ),
+    Pin(celex="32016R0424", reason="cableways notices: the chapter code CHA Va"),
+    Pin(celex="32016R0424", version="02016R0424-20160331", reason="cableways pair, before"),
+    Pin(
+        celex="32016R0424",
+        version="02016R0424-20260529",
+        reason="cableways pair, after: Chapter Va inserted with its five articles",
+    ),
+    Pin(celex="32024R2748", reason="cableways amender: its notices"),
+    Pin(celex="32024R2748", version=ORIGINAL, reason="cableways amender: its instructions"),
+    Pin(celex="32008R0765", reason="accreditation notices: CHA III AR 15 to 29, in role A"),
+    Pin(celex="32008R0765", version=ORIGINAL, reason="accreditation pair, before"),
+    Pin(
+        celex="32008R0765",
+        version="02008R0765-20210716",
+        reason="accreditation pair, after: Chapter III deleted with its Articles 15 to 29",
+    ),
+    Pin(celex="32019R1020", reason="accreditation amender: its notices"),
+    Pin(
+        celex="32019R1020",
+        version=ORIGINAL,
+        reason="Article 39(1): 'Chapter III, containing Articles 15 to 29, is deleted'",
+    ),
+    Pin(celex="32009R1060", reason="rating agencies notices: the title code TIT IV"),
+    Pin(celex="32009R1060", version="02009R1060-20091207", reason="rating agencies pair, before"),
+    Pin(celex="32009R1060", version="02009R1060-20110601", reason="rating agencies pair, after"),
+    Pin(celex="32011R0513", reason="rating agencies amender: its notices"),
+    Pin(
+        celex="32011R0513",
+        version=ORIGINAL,
+        reason="rating agencies amender: 'Articles 15 to 21 are replaced by the following'",
+    ),
+    Pin(celex="32010R1093", reason="EBA notices: AR 20 BI is Article 20a, AR 1 BI no article"),
+    Pin(celex="32010R1093", version=ORIGINAL, reason="EBA pair, before"),
+    Pin(celex="32010R1093", version="02010R1093-20131030", reason="EBA pair, after"),
+    Pin(celex="32013R1022", reason="EBA amender: its notices"),
+    Pin(celex="32013R1022", version=ORIGINAL, reason="EBA amender: its instructions"),
+    Pin(celex="32016R2031", reason="plant health: tree + branch notices"),
+    Pin(celex="32016R2031", version=ORIGINAL, reason="plant health pair, before"),
+    Pin(celex="32016R2031", version="02016R2031-20191214", reason="plant health pair, after"),
+    Pin(celex="32017R0625", reason="plant health amender: its notices"),
+    Pin(
+        celex="32017R0625",
+        version=ORIGINAL,
+        reason="Articles 164 and 165 keep their instruction lists under a numbered paragraph",
+    ),
+)
+"""Pairs whose metadata or amending act names a range, a chapter, a title or a lettered article.
 
 In a directory of its own because tests over the main set glob its packages and pin the counts."""
 
