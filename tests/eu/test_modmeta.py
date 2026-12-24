@@ -23,6 +23,7 @@ from emendrix.eu.modmeta import (
     touched_units,
 )
 from eu_pins import AI_ACT, DIGITAL_OMNIBUS, DSA, MDR, MDR_POSTPONEMENT, REACH
+from places_pins import ACCREDITATION, CRR, EBA, places_client
 
 
 @pytest.fixture
@@ -140,6 +141,7 @@ def test_the_role_mapping_covers_every_role_in_the_vocabulary() -> None:
     assert ROLE_CHANGE_TYPE[ModRole.J] is ChangeType.INSERTED
     assert ROLE_CHANGE_TYPE[ModRole.R] is ChangeType.MODIFIED
     assert ROLE_CHANGE_TYPE[ModRole.DEL] is ChangeType.DELETED
+    assert ROLE_CHANGE_TYPE[ModRole.A] is ChangeType.DELETED
 
 
 def test_a_role_on_a_sub_provision_modifies_the_unit_it_sits_in(ai_act: ModificationSet) -> None:
@@ -318,3 +320,38 @@ def test_the_reach_notice_reads_its_legacy_annex_numbers_as_the_markups(
     assert report.note.endswith(
         "; 1 annotations named a part, chapter, title or recital and are not counted as units"
     )
+
+
+def test_articles_named_inside_their_deleted_chapter_are_claimed_as_deleted() -> None:
+    """765/2008 names Articles 15 to 29 as `CHA III AR 15` and on, each with role `A`."""
+    mods = notice(places_client(), ACCREDITATION)
+    claims = {
+        record.location.canonical: record.change_type
+        for record in mods.records
+        if record.gap is None
+    }
+    assert {claims[f"AR {number}"] for number in range(15, 30)} == {ChangeType.DELETED}
+    assert mods.container_locations == (("CHA", 1), ("TIT", 1))
+
+
+def test_a_window_holding_only_a_range_claims_nothing_and_says_why() -> None:
+    mods = notice(places_client(), CRR)
+    assert mods.article_ranges == 1
+    assert mods.unconverted_annexes == 0
+    assert mods.clean
+
+    window = mods.between(date(2026, 6, 26), date(2027, 1, 1))
+    assert touched_units(window) == ()
+    report = metadata_signal(window)
+    assert report.available is False
+    assert report.note == "1 annotations named a range of articles this reader could not resolve"
+
+
+def test_a_latin_suffix_is_still_claimed_as_the_article_it_follows() -> None:
+    """Whether Article 20a exists is a question for the act's text, which a notice has not got."""
+    window = notice(places_client(), EBA).between(None, date(2013, 10, 30))
+    locations = {record.location.canonical for record in window if record.gap is None}
+    assert {"AR 1 BI TXT", "AR 20 BI TXT", "AR 52 BI TXT"} <= locations
+    units = {unit.canonical for unit in metadata_signal(window).units}
+    assert {"AR 1", "AR 20", "AR 52"} <= units
+    assert not units & {"AR 1a", "AR 20a", "AR 52a"}

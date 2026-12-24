@@ -18,7 +18,7 @@ histogram among them.
 2. **Both fields are `{CODE|authority-uri}` templates**, and legacy notices mix expanded and
    bare codes in one location value. `core.normalize_location` strips the template; the role
    is stripped here by the same rule. `eu/cellar_locations.py` then reads the code as the unit
-   the markup names, or as a container that is counted and never claimed.
+   the markup names, or as a container or a range that is counted and never claimed.
 3. **The role vocabulary has no published English labels**, so it is empirical and lives in
    `eu/mod_roles.py` with the evidence for each reading. Anything outside it is carried as
    `UnknownRole` and counted.
@@ -52,7 +52,7 @@ from emendrix.core import (
     SignalReport,
     normalize_location,
 )
-from emendrix.eu.cellar_locations import ContainerKey, UnconvertedAnnex, gap_note, unit_code
+from emendrix.eu.cellar_locations import CodeGap, ContainerKey, RangeKey, gap_note, unit_code
 from emendrix.eu.dates import iso_date
 from emendrix.eu.identifiers import CORPUS
 from emendrix.eu.mod_roles import RoleCode, UnknownRole, change_type_of, parse_role
@@ -80,7 +80,7 @@ class ModificationRecord(BaseModel):
     location: ProvisionLocation
     role: RoleCode | None = Field(default=None, union_mode="left_to_right")
     start_of_validity: date | None = None
-    gap: ContainerKey | UnconvertedAnnex | None = Field(
+    gap: CodeGap | None = Field(
         default=None, description="Why `location` names no unit of change; `None` for a unit."
     )
 
@@ -143,6 +143,7 @@ class ModificationSet(BaseModel):
     container_locations: tuple[tuple[str, int], ...] = Field(
         default=(), description="Container or recital head code → count: annotations not units."
     )
+    article_ranges: int = Field(default=0, ge=0, description="Ranges of articles: not units.")
     unconverted_annexes: int = Field(
         default=0, ge=0, description="Arabic annex numbers beyond the converter's range."
     )
@@ -195,7 +196,7 @@ def parse_branch_modifications(
     linked: list[str] = []
     unknown: dict[str, int] = {}
     containers: dict[str, int] = {}
-    missing_roles = unreadable_locations = unreadable_dates = unconverted = 0
+    missing_roles = unreadable_locations = unreadable_dates = unconverted = ranges = 0
 
     for link in work.findall(_LINK):
         celex = _link_celex(link)
@@ -212,6 +213,8 @@ def parse_branch_modifications(
             gap, location = (None, code) if isinstance(code, str) else (code, code.raw)
             if isinstance(gap, ContainerKey):
                 containers[gap.kind.value] = containers.get(gap.kind.value, 0) + 1
+            elif isinstance(gap, RangeKey):
+                ranges += 1
             elif gap is not None:
                 unconverted += 1
             role = parse_role(annotation.findtext("ROLE2"))
@@ -241,6 +244,7 @@ def parse_branch_modifications(
         unreadable_locations=unreadable_locations,
         unreadable_dates=unreadable_dates,
         container_locations=tuple(sorted(containers.items())),
+        article_ranges=ranges,
         unconverted_annexes=unconverted,
         amending_acts=tuple(linked),
     )

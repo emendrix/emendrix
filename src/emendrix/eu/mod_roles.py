@@ -15,9 +15,14 @@ over the 540 modification annotations of the three pinned acts, spanning 2006 to
 | `R` | 331 | replace |
 | `J` | 155 | insert / adjoin |
 | `M` | 26 | modify — pre-2013 REACH amendments, mostly on annexes |
-| `A` | 10 | add — appendices, notes, entries |
+| `A` | 10 | delete; see below |
 | `DEL` | 13 | delete |
 | `C` | 4 | correct / complete |
+
+`A` reads like "add" and is a deletion. Over the watched acts on 2026-12-24 it covers a whole
+article 73 times, by its own code, inside a longer one or through a division, and all 73 are
+deleted at that version. The ten REACH annotations counted here sit below a unit and cannot show
+it, except `TIT XI`, whose five articles the consolidation marks as deleted as well.
 
 A seventh value, `TXT`, occurs once. It is a *location* code sitting in a role field — a
 data-quality defect, not a role — and `UnknownRole` is where it lands, counted rather than
@@ -46,7 +51,7 @@ class ModRole(StrEnum):
     R = "R"  # replace
     J = "J"  # insert / adjoin
     M = "M"  # modify
-    A = "A"  # add
+    A = "A"  # delete, not add: see the module docstring
     DEL = "DEL"  # delete
     C = "C"  # correct / complete
 
@@ -56,7 +61,7 @@ ROLE_CHANGE_TYPE: Final[dict[ModRole, ChangeType]] = {
     ModRole.M: ChangeType.MODIFIED,
     ModRole.C: ChangeType.MODIFIED,
     ModRole.J: ChangeType.INSERTED,
-    ModRole.A: ChangeType.INSERTED,
+    ModRole.A: ChangeType.DELETED,
     ModRole.DEL: ChangeType.DELETED,
 }
 """Role to change type: the classification convention the corroborator scores against.

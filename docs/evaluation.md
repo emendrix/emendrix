@@ -14,7 +14,7 @@ The diff is not the only thing that knows which provisions changed, and that is 
   branch notice, provision-level coordinates for every amendment ever made to it: 88 annotations
   for the AI Act's Digital Omnibus amendment, 391 for REACH. `emendrix.eu.modmeta` reads them.
   Their role codes have **no published English labels**, so the readings (`R` = replace, `J` =
-  insert, `DEL` = delete, and three rarer ones) are empirical and documented as such in
+  insert, `DEL` and `A` = delete, and two rarer ones) are empirical and documented as such in
   `eu/mod_roles.py`, with the counts they were established from.
 - **The amending act's own instructions.** *"in Article 1(2), point (g) is replaced by the
   following:"* is a machine-readable order, and `emendrix.eu.instructions` reads it out of the

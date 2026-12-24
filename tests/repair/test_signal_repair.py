@@ -25,7 +25,7 @@ from signal_entries import (
 from typer.testing import CliRunner
 
 from emendrix.cli import app
-from emendrix.core import Signal, SignalReport
+from emendrix.core import ProvisionLocation, Signal, SignalClaim, SignalReport
 from emendrix.eu.cache import FixtureResponseCache
 from emendrix.eu.cellar import CellarClient
 from emendrix.eu.http import CellarHttp
@@ -148,6 +148,23 @@ def test_a_container_key_is_counted_in_the_note_and_is_no_longer_a_row(
     assert metadata is not None and metadata.note is not None
     assert "1 annotations named a part, chapter, title or recital" in metadata.note
     assert result.entry.counts.disputed == target.entry.counts.disputed - 1
+
+
+def test_a_stored_range_is_counted_in_the_note_and_claimed_no_longer() -> None:
+    stored = SignalReport(
+        signal=Signal.CORPUS_METADATA,
+        claims=tuple(
+            SignalClaim(location=ProvisionLocation.parse(code)) for code in ("AR 5", "AR 495i-495v")
+        ),
+        note="2 annotations",
+    )
+    read = committed_metadata(stored)
+    assert read is not None and read.available
+    assert [unit.canonical for unit in read.units] == ["AR 5"]
+    assert read.note == (
+        "2 annotations; 1 annotations named a range of articles this reader could not resolve"
+    )
+    assert committed_metadata(read) == read
 
 
 def test_an_instruction_parse_claiming_nothing_comes_out_unavailable(
