@@ -46,8 +46,10 @@ What a reader should know about the rule:
   was found in the 541 versions the published changelogs named on 2026-12-24. The count is in the
   evaluation and not in the hosted poll's summary, so an unreadable mark in a later version would
   leave deleted text in place without an alert.
-- *Changelogs already published show the old rows until they are repaired*, by `emendrix repair
-  evidence`, one new commit per entry.
+- *Changelogs published before that date show the old rows until they are repaired*, by `emendrix
+  repair evidence`, one new commit per entry. The hosted record was repaired on 2026-12-24 and holds
+  238 `DELETED` changes since. 62 changes there stay unexplained, because the character cap would
+  leave a prompt two identical texts.
 
 **The metadata names some changes by a code that is not a unit, and those are counted, not
 resolved.** Since 2026-10-08 the corpus metadata's location codes are read as the units the

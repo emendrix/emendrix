@@ -1958,12 +1958,12 @@ Named rather than discovered later; the eval report's disagreement list is the l
   now, all disputed, because the metadata names the title and not the articles under it. The
   structural diff against the metadata reads precision 0.178, recall 1.000 and F1 0.302 over that
   pair. The two readings are not comparable, because the text compared is a different text.
-- **The published changelogs hold deleted text as current until they are repaired, measured
+- **The published changelogs held deleted text as current until they were repaired on
   2026-12-24.** Rebuilt without writing over a clone of the public repository at `9a81a40` (72 acts,
   467 entries), each entry merged again with the signals it carries, 244 entries move. The changes
-  read 3 882 where 3 723 are published, 1 118 disputed where 1 090 are, 238 `DELETED` where 59 are,
-  647 `INSERTED` where 653 are, 2 956 `MODIFIED` where 2 970 are, 41 `DEFERRED` on both sides, and
-  81 rows with no text on either side where 210 are. 158 deletions are new rows, 120 of them
+  read 3 882 where 3 723 were published, 1 118 disputed where 1 090 were, 238 `DELETED` where 59
+  were, 647 `INSERTED` where 653 were, 2 956 `MODIFIED` where 2 970 were, 41 `DEFERRED` on both
+  sides, and 81 rows with no text on either side where 210 were. 158 deletions are new rows, 120 of them
   disputed, and 21 rows change kind to `DELETED`. **Neither set is the other improved**: the text
   compared is a different text and the denominator moves with it. `emendrix repair evidence`
   corrects them forward, one new commit per entry, and asks the model again only where the evidence
@@ -1971,8 +1971,13 @@ Named rather than discovered later; the eval report's disagreement list is the l
   identical. Its dry run prices all 745, so its figure is above the floor of what a pass would
   send. Those 62 were published with no explanation, so they take the corrected text and stay
   unexplained; before that rule, the same day, the repair put their old text back. The hosted
-  record had not been repaired on that date, so a page served then may still show a deleted article
-  as current.
+  record was repaired that day and published at `e95d54d`, and it reads the figures above. 683
+  changes were explained again and none failed, over 762 requests, USD 20.00 at the published rates
+  against a floor of USD 18.31, and a last dry run found nothing left to correct. The text store
+  (599 versions), the search index and the substance registers were rebuilt the same day: the CLP
+  Regulation's register reads 4 419 entries where it read 8 642, and REACH's 1 931 where it read
+  2 086, because rows marked as deleted are no longer listed as current. A changelogs repository
+  published before that date and not repaired still shows deleted articles as current.
 - **The text store's layout is `1.1`, and a deleted provision is answered as deleted, since
   2026-12-24.** A stored version's header lists the articles and annexes its source marks as
   deleted, each with its heading and the deleting act and with no text. A file written before reads
