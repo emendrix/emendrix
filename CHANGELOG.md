@@ -114,7 +114,10 @@ Named rather than discovered later; the eval report's disagreement list is the l
 - **Renumbering is unexercised.** No renumbering occurred in any of the seven validation traces
   and no corpus role code plausibly meaning "renumbered" exists in 540 observed annotations. It is
   a change type the diff can report and a case nothing has proven.
-- **Whole-provision deletion is unexercised** for the same reason.
+- **Whole-provision deletion was read only where the source stopped printing the provision, until
+  2026-12-24.** Until that date this entry said nothing had exercised the case, which was wrong:
+  the published changelogs held 59 `DELETED` changes that day. What was missing, and what the reading
+  still leaves out, is in the entry of that date at the end of this list.
 - **Annex structure is flattened** where the corpus's two location vocabularies spell an annex
   differently (Arabic in some legacy notices, Roman in the markup). Measured: 4 of REACH's 20
   annotated annex units.
@@ -1917,3 +1920,74 @@ Named rather than discovered later; the eval report's disagreement list is the l
   beside the counts by tool and client name, the requests the budget refused that were not tool
   calls, counted by method name alone, which the server has counted since `0.5.0`; it said the
   server counted "nothing else".
+- **Text a consolidation marks as deleted is no longer read as law, since 2026-12-24.** A
+  consolidated document still prints what an amending act deleted, between two processing
+  instructions that carry the deleting act's key. The parser dropped the instructions and kept the
+  text, so repealed articles were stored, compared, explained and searched as if in force. Every
+  passage marked `DELETED` is now cut before the tree is built, whatever its level and whether the
+  act spelled the deletion out or it is marked as a consequence. An article or annex deleted whole
+  is absent from the version that deletes it, so the diff reports it `DELETED` there with its last
+  text as the before side, and `ProvisionTree.deleted_units` names it with its heading and the act
+  that deleted it. A deleted part of a provision still in force leaves the text and is not listed.
+  **The marks are not a fourth signal**: they come from the same file as the text comparison, so
+  they never make a change agreed or `disputed`, and a test holds the diff, the corroboration, the
+  explain stage and the gate to not reading them. A mark that cannot be read cuts nothing and is
+  counted. Over the 541 versions the published changelogs name, 59 723 passages are cut, 180 of
+  them marked as consequences, and no mark is unreadable. `docs/limitations.md` says what the rule
+  leaves out, and no longer calls whole-provision deletion a case nothing had exercised.
+- **No evaluation rate moved when deleted text left the parse on 2026-12-24, and the parser counts
+  before and after are not comparable.** Over the committed corpus and the same 67 documents the
+  parser reads 5 292 units where it read 5 382, 82 013 located nodes where it read 82 687 and 7 553
+  flattened containers where it read 7 733, and nine REACH transitions count 5 fewer unchanged
+  units each: Articles 112 to 116, deleted before both of their versions. 7 071 passages were cut
+  and no mark was unreadable. The counts fell because less text is read. Localisation, both
+  instruction pairings, classification, the disputed figure (2 of 98) and the flagship are what
+  they were, so no committed floor moved. Four recorded prompts had shown the model deleted text as
+  current (the AI Act's Article 10, Annex I and Annex VIII, and Article 122 of the Medical Devices
+  Regulation), and those four explanations and the one judgement among them were recorded again,
+  USD 0.098 by the provider's reported tokens at the published rates. Citation grounding 1.000 and
+  quote fallback 0.000 are unchanged; citation validity is 1.000 over 186 keys where the recording
+  before it offered 179, and the subset recording holds 9 schema repairs where it held 7, both
+  counts of one recording. Judged faithfulness reads 15 of 20 (0.750) with the same five entries
+  failing, the sample digest moved, and `human review` stays `pending`. The two reports are
+  `reports/eval/2026-10-08-dfe620a.md` and `reports/eval/2026-12-24-e676b17.md`, and neither is
+  adjusted for the other.
+- **REACH 2008 to 2009 ships 45 changes, 37 of them disputed, since 2026-12-24**, where it shipped
+  40 and 32. The pair is outside the labelled corpus. The CLP Regulation deleted REACH's Title XI,
+  and its Articles 112 to 116 were read as unchanged living text. They are five `DELETED` changes
+  now, all disputed, because the metadata names the title and not the articles under it. The
+  structural diff against the metadata reads precision 0.178, recall 1.000 and F1 0.302 over that
+  pair. The two readings are not comparable, because the text compared is a different text.
+- **The published changelogs hold deleted text as current until they are repaired, measured
+  2026-12-24.** Rebuilt without writing over a clone of the public repository at `9a81a40` (72 acts,
+  467 entries), each entry merged again with the signals it carries, 244 entries move. The changes
+  read 3 882 where 3 723 are published, 1 118 disputed where 1 090 are, 238 `DELETED` where 59 are,
+  647 `INSERTED` where 653 are, 2 956 `MODIFIED` where 2 970 are, 41 `DEFERRED` on both sides, and
+  81 rows with no text on either side where 210 are. 158 deletions are new rows, 120 of them
+  disputed, and 21 rows change kind to `DELETED`. **Neither set is the other improved**: the text
+  compared is a different text and the denominator moves with it. `emendrix repair evidence`
+  corrects them forward, one new commit per entry, and asks the model again only where the evidence
+  moved: 745 changes, of which 62 need no call because the character cap leaves their two texts
+  identical. Its dry run prices all 745, so its figure is above the floor of what a pass would
+  send. The hosted record had not been repaired on that date, so a page served then may still show
+  a deleted article as current.
+- **The text store's layout is `1.1`, and a deleted provision is answered as deleted, since
+  2026-12-24.** A stored version's header lists the articles and annexes its source marks as
+  deleted, each with its heading and the deleting act and with no text. A file written before reads
+  as "not known", never as "nothing deleted". The search service keeps the list in its index
+  (migration `0006`), never returns a deleted provision as a result, and answers a lookup for one
+  with a sentence naming the act that deleted it and the version holding its last text, or saying
+  that no older version is held; where the version read carries no date it says
+  neither. A `1.1` file is unreadable to a reader of the older release, so
+  every reader is upgraded before the first build that writes one, and the store and the index are
+  rebuilt with `--rebuild` afterwards, because neither rereads a version it already holds.
+- **The MCP server is `0.8.0`, and it answers a deleted provision as deleted, since 2026-12-24.**
+  `provision_history` with no row gains the `state` `deleted`; `changes_to` and `resolve_citation`
+  keep `exists` at `no` and say in `sentence` that the provision was deleted; none of the three
+  lists nearest locations for it; and `provision_text` returns a `deleted` field with the deleting
+  act and the version holding the last text, where they are known. A search service that sends no
+  such field is answered as `0.7.0` answered it. `provision_history` asks the search service only
+  when it has no row, so an article with older rows whose deletion is not yet in the changelogs
+  still reads `changed`. `tools/list` over the record package's test fixtures measures 149,548
+  bytes. The MCP Registry carries `0.8.0` only once an image serving the card with that version is
+  deployed and the operator publishes it.

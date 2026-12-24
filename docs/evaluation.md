@@ -55,13 +55,17 @@ Three rules govern the merge, and the first two are the reason the numbers are w
 On the AI Act's Digital Omnibus amendment all three signals name the same 45 units and classify
 every one of them the same way: precision, recall and F1 of 1.000 on all three pairings, zero
 disputes. On the MDR's one-year postponement, the same. On REACH 2008 → 2009 they disagree loudly,
-the diff finds 40 changed units and the metadata names 8, and the disagreement is *correct*: the
+the diff finds 45 changed units and the metadata names 8, and the disagreement is *correct*: the
 CLP Regulation ordered one word replaced "throughout the text", and the corpus annotates such a
-blanket amendment once without enumerating where it lands. That transition ships 32 disputed
-changes rather than being quietly dropped from the corpus, which is the whole argument for
-publishing the disagreements. Until 2026-10-08 it read 9 units and 33 disputed changes: the ninth
-was `TIT XI`, a title, shipped as a textless change no diff could key, and counted in the
-metadata's note since.
+blanket amendment once without enumerating where it lands. That transition ships 37 disputed
+changes rather than leaving any of them out, which is the whole argument for publishing the
+disagreements. Until 2026-12-24 it read 40 units and 32 disputed changes: the CLP Regulation also
+deleted Title XI, and its Articles 112 to 116 were read as living text because the document still
+prints them between deletion marks. The five are `DELETED` changes since, and disputed, because the
+metadata names the title and not the articles under it. The two readings compare different texts
+and are not comparable. Until 2026-10-08 the metadata side read 9 units and the transition 33
+disputed changes: the ninth was `TIT XI` itself, a title, shipped as a textless change no diff
+could key, and counted in the metadata's note since.
 
 ## Measured, on a corpus that supplies its own labels
 
@@ -80,10 +84,11 @@ without the sentence that says what it does not mean.
 comments. It is generated, and there is one of it: a second copy here would be a hand-typed number
 with nothing regenerating it, which is the failure this project exists to avoid.
 
-Corpus coverage is **18 of the 70 transitions the four acts offer**, and in the report of
-2026-10-08 98 changes ship, 2 of them marked `disputed`, both because the metadata of a window it
-did annotate does not name a unit the diff found. The reports of 2026-09-04 and 2026-09-19 read
-13 of 101 and 12 of 100; why those figures and this one answer different questions is below.
+Corpus coverage is **18 of the 70 transitions the four acts offer**, and in the reports of
+2026-10-08 and 2026-12-24 98 changes ship, 2 of them marked `disputed`, both because the metadata
+of a window it did annotate does not name a unit the diff found. The reports of 2026-09-04 and
+2026-09-19 read 13 of 101 and 12 of 100; why those figures and these answer different questions is
+below.
 
 What those numbers do *not* mean is written into the report itself, in fixed text that does not
 soften when a result is flattering. The short version: precision is dragged down by a named class
@@ -134,6 +139,21 @@ Every figure before and after that date is published under its own date
 adjusted for the other. The committed floors under localisation moved to the new figures with the
 reason in their comment. The flagship does not move: 45 changes, 0 disputed, 42 touched units,
 F1 1.000.
+
+**Deleted text left the parse on 2026-12-24, and the parser counts on either side are not
+comparable.** A consolidation still prints what an amending act deleted, between marks that say so,
+and until that date the parser counted it as law. Over the same 67 documents the report reads 5 292
+units where it read 5 382, 82 013 located nodes where it read 82 687, and 7 553 flattened containers
+where it read 7 733. Nine REACH transitions count 5 fewer unchanged units each, which are the
+Articles 112 to 116 deleted before both of their versions. 7 071 marked passages were cut, and no
+mark was unreadable. The counts fell because less text is read, and the documents are the same.
+
+No rate moved: localisation, both instruction pairings, classification, the disputed figure and
+the flagship read in `reports/eval/2026-12-24-e676b17.md` as they do in
+`reports/eval/2026-10-08-dfe620a.md`, because in every corpus transition the deleted text was
+either on both sides or a part of a unit that changes anyway. That is a fact about these 18
+transitions and not about the rule. Over the published changelogs the same rule moves 244 of 467
+entries, and [`../CHANGELOG.md`](../CHANGELOG.md) has the totals.
 
 **Table entries are in none of these figures.** The keyed diff of substance-table rows that rides
 on a change as `table_entries` has no labelled set to be scored against: the corpus metadata
@@ -298,7 +318,13 @@ again after the report of 2026-10-08: REACH's 2008 `AN IV` stopped being dispute
 metadata's annex numbers were read as the markup's, its prompt lost the line saying so and changed
 key, and that one explanation and its one judgement were recorded again. The new judgement is
 faithful, as the old one was, so the judged rate still reads 15 of 20 (0.750); the sample digest
-moved, and `human review` stays `pending`.
+moved, and `human review` stays `pending`. And it holds after the report of 2026-12-24. Four
+prompts had shown the model deleted text as current, those of the AI Act's Article 10, Annex I and
+Annex VIII and of Article 122 of the Medical Devices Regulation, and the four explanations and the
+one judgement among them were recorded again. The judged rate reads 15 of 20 (0.750) with the same
+five entries failing, over a sample whose digest moved. Citation validity counts 186 individual
+keys where the recording before it offered 179, which is how many keys this prose cited and not a
+rate.
 `uv run emendrix eval sample-digest` prints the digest and the entries the next review has to
 cover.
 

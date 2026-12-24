@@ -1491,4 +1491,12 @@ to 6 146): the counts are posted once a minute and when the server shuts down cl
 crash loses at most the last minute's counts, where it said counts not yet posted at a restart
 are lost. **No `id=` is new or gone**, no `<title>` or description moved, the tree holds 97 HTML
 files as before, the stylesheet and the script did not move, and no measured figure moved.
+
+Read again on 2026-12-24, when the evaluation was run again after the parser began cutting the text
+a consolidation marks as deleted. One file moved and none was added: the methodology page, still
+21 702 bytes, whose provenance line names the report of 2026-12-24 at revision `e676b17` where it
+named the one of 2026-10-08 at `dfe620a`. Every figure on it reads as before, because no rate moved,
+and the parser counts that did move are printed in the report and not on the site. **No `id=` is
+new or gone**, no `<title>` or description moved, the tree holds 97 HTML files as before, and the
+stylesheet and the script did not move.
 """

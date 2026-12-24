@@ -67,6 +67,18 @@ becomes `AR 4a` and a lettered point inside a paragraph becomes `AR 5 PA 1 ALN 1
 parser also recovers what amending prose leaves out: EU drafting writes *"the following Article is
 inserted:"* without the number, and the number is in the quoted `ARTICLE` element.
 
+**Text the source marks as deleted is cut before the tree is built** (`marks.py`), since 2026-12-24.
+A consolidation still prints what an amending act deleted, between two processing instructions that
+carry the deleting act's key. `cut_deletions` copies each document without the passages marked
+`DELETED`, whatever their level, and hands the copy to the walk, so no node, table row or date is
+read from repealed text. An article or annex deleted whole is named in
+`ProvisionTree.deleted_units` with its heading and the act that deleted it, and with no text; one
+the document prints both deleted and alive is alive. That list says how one version is read. The
+diff, the corroboration, the explain stage and the gate never read it, and a test holds them to
+that, because a mark comes from the same file as the text and is not a second witness. A mark that
+cannot be read cuts nothing and is counted in `ParserCoverage.marks_unread`. What the rule leaves
+out is in [`./limitations.md`](./limitations.md).
+
 **Table rows ride beside the tree, never in it.** A `TBL` contributes its prose to the enclosing
 provision's text and no coordinates of its own, so a change inside an annex table lands on the
 section or annex that holds it. For the eight acts whose substance tables are profiled, the
@@ -112,7 +124,8 @@ which is what keeps the seam honest rather than merely declared. Three passes, a
 
 - **The unit pass** matches top-level provisions by location and compares their comparison forms:
   present only after is `INSERTED`, only before is `DELETED`, present in both and different is
-  `MODIFIED`. This is the algorithm that agreed with the corpus's own amendment metadata on the AI
+  `MODIFIED`. A unit the newer version prints only between deletion marks is not in its tree, so it
+  is `DELETED`. This is the algorithm that agreed with the corpus's own amendment metadata on the AI
   Act at F1 = 1.000, and the numbers it produces are asserted in `tests/diff/`.
 - **Localisation** descends a changed unit and reports the coordinates whose *own* text moved, so a
   change lands on the unit `AR 113`, with `AR 113 ALN 3 PTA (c) PTI (i)` as detail beside it.

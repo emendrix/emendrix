@@ -15,8 +15,39 @@ restating its numbers.
 traces, and no CELLAR role code plausibly meaning "renumbered" exists in 540 observed annotations.
 `RENUMBERED` is a change type the diff can produce and nothing has ever exercised. The ambition is
 capped on purpose: emendrix reports a renumbering, it does not attempt to rewrite the
-cross-references that break because of one. **Whole-provision deletion is unexercised for the same
-reason.**
+cross-references that break because of one.
+
+**A deletion is read from the source's own marks, and a mark removes text and does nothing else.**
+A consolidated document still prints what an amending act deleted, between two processing
+instructions that name the deleting act. Until 2026-12-24 the parser dropped the instructions and
+kept the text, so a repealed article was stored, compared and explained as if it were in force.
+This file also said that whole-provision deletion had never been exercised, which was not true:
+that day the published changelogs held 59 `DELETED` changes, and 179 more should have read so, 158
+of them absent and 21 shown as another kind. Every marked passage is now cut before the tree is
+built, so an article deleted whole is absent from the version that deletes it and the diff reports
+it `DELETED`, with its last text as the before side.
+What a reader should know about the rule:
+
+- *A mark is not a signal.* It comes from the same file as the text the diff compares, so counting
+  it would be hearing one witness twice. It never makes a change agreed or `disputed`.
+- *Implicit deletions are cut too.* Some marks say the deletion is a consequence the amending act
+  did not spell out, often a closing "and". The EU's own web page is uneven about them: read on
+  2026-12-24, it prints 12 of the 19 distinct passages and leaves out 7. It also still prints four
+  passages of the POPs Regulation's Annex I that the amending acts say in words are deleted, so
+  that page does not settle what is in force.
+- *A deleted part of a provision still in force is not listed.* It leaves the text and the
+  provision reads `MODIFIED`; only whole articles and annexes are listed by name as deleted, so a
+  question about a deleted paragraph is answered as "no such provision".
+- *A deletion the metadata names only by its chapter or title ships `disputed`*, because such a code
+  is not resolved to the articles under it, as the next paragraph says. Over the published record,
+  120 of the 158 deletions the rule adds as new changes are disputed. That is a gap in what the
+  other signals say about them, not a doubt about the text.
+- *A mark that cannot be read cuts nothing and is counted* as `ParserCoverage.marks_unread`. None
+  was found in the 541 versions the published changelogs named on 2026-12-24. The count is in the
+  evaluation and not in the hosted poll's summary, so an unreadable mark in a later version would
+  leave deleted text in place without an alert.
+- *Changelogs already published show the old rows until they are repaired*, by `emendrix repair
+  evidence`, one new commit per entry.
 
 **The metadata names some changes by a code that is not a unit, and those are counted, not
 resolved.** Since 2026-10-08 the corpus metadata's location codes are read as the units the
@@ -145,8 +176,11 @@ failed one re-recorded explanation whose prompt had gained an annex's subject in
 line. It holds again on 2026-10-08, when one explanation and its judgement were recorded again
 because the prompt of a REACH annex no longer said its change was disputed: the new verdict is
 faithful as the old one was, the rate still reads 15 of 20, and the sample digest moved, so the
-hand review stays owed. [`./evaluation.md`](./evaluation.md) reads the whole sequence, and
-[`../CHANGELOG.md`](../CHANGELOG.md) states which of those figures may be compared with which.
+hand review stays owed. And it holds on 2026-12-24, when four explanations and one judgement were
+recorded again because their prompts had shown deleted text as current: 15 of 20 again, the same
+five entries failing, and a digest that moved once more. [`./evaluation.md`](./evaluation.md)
+reads the whole sequence, and [`../CHANGELOG.md`](../CHANGELOG.md) states which of those figures
+may be compared with which.
 
 **A change whose whole difference falls past the character cap would ship without sentences.** The
 stage refuses a prompt whose two blocks the cap has made identical, rather than asking for a

@@ -30,7 +30,9 @@ what the current release does and does not do.
    Later the same day it became `0.7.0`: tool descriptions state what a tool takes and returns
    and leave how to relay an answer to the instructions, `tools/list` is 15% smaller, `get_event`
    pages 15 rows with the corroboration on the first page only, and the usage counts are posted
-   every minute and at a clean shutdown.
+   every minute and at a clean shutdown. Since 2026-12-24 the source is `0.8.0`, which answers a
+   provision the newest stored version marks as deleted with the act that deleted it and the
+   version holding its last text, where they are known.
 5. **Impact filtering**: "here is my situation, tell me what changed *for me*". It is a filter over
    a verified delta rather than a standalone claim about the world, which is the only order in
    which it is worth having: it goes on top of a measured foundation, never underneath one.

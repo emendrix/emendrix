@@ -119,8 +119,8 @@ the text the model sees and a count in the run statistics.
 Failure is a value, as everywhere else: a provider error yields `ExplanationUnavailable` on that one
 change and the other forty-four still ship. The same applies to a change with nothing *to* explain.
 Corroboration appends one per unit that the corpus metadata named and the diff did not, and since
-the diff is the only signal carrying text (33 of REACH's 41 changes are disputed, one of them
-textless), those reach this stage with no quotable text at all. They keep their slot, carry the
+the diff is the only signal carrying text, those reach this stage with no quotable text at all (210
+of the 3 723 changes in the published changelogs on 2026-12-24). They keep their slot, carry the
 reason, and never raise.
 
 Two rules, both in force since 2026-10-08, keep a signal from saying more than it knows. An
@@ -132,6 +132,11 @@ textless change: it is published by name in the entry's corroboration report as
 `instruction_only_units` and counted by the eval beside `metadata_only_units`. One signal that
 carries no text, naming a unit no other signal names, is not evidence of a change in this
 consolidation, so it is moved from the change list to the report and never dropped.
+
+There are three signals and no fourth. Since 2026-12-24 the parser cuts the text a consolidation
+marks as deleted, and the marks name the act that deleted it, but they come from the same file the
+structural diff reads. They decide what a version's text is, and they never corroborate a change:
+a deletion only the diff found ships `disputed` as before.
 
 **Entries published before these rules are brought under them by `emendrix repair signals`.**
 It applies the two rules above and one more, also in force since 2026-10-08: the metadata's
@@ -184,7 +189,9 @@ settings module linked above.
 **All four cassette sets were recorded against that pin on 2026-08-12**, at a character cap high
 enough to show whole provisions and over stored text that does not run words together across block
 boundaries, so every model-layer figure describes Sonnet 5 reading whole provisions as the source
-document lays them out.
+document lays them out. An exchange is recorded again only when a parser fix changes its prompt. The
+last ones were on 2026-12-24, when four explanations and one judgement whose prompts had shown
+deleted text as current were replaced.
 
 Credentials come from the environment. `.envrc` is committed and holds no secret; it sources
 `.envrc.local`, which is gitignored and is where `OPENROUTER_API_KEY` goes:

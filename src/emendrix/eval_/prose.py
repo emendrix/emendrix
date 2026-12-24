@@ -137,4 +137,15 @@ they affect was removed from the corpus.
    delegates to the amending act's own annex, or one that expresses a range (*"Annexes VI to X"*),
    and it names an annex section without its annex when the prose does. These are counted as
    unread instructions, never approximated.
+
+**Text a consolidation marks as deleted is cut before anything here is computed, since
+2026-12-24.** The Publications Office still prints a deleted article, paragraph or table row in
+the consolidated file, between two marks that say so. Until that date the parser read it as
+living text. The parser counts under *Coverage* are therefore **not comparable** across that
+date: over the same 67 documents they read 5382 units and 82687 located nodes before it, and
+5292 and 82013 on it, because deleted text stopped being counted as law and not because anything
+is read better. No precision, recall, F1, classification or disputed figure moved that day. The
+marks are how one version is read and never a fourth signal: they come from the same file as the
+text the diff compares. The JSON beside this report counts the passages cut (`deleted_spans`)
+and the marks that could not be read (`marks_unread`); an unread mark cuts nothing.
 """
