@@ -2135,3 +2135,11 @@ Named rather than discovered later; the eval report's disagreement list is the l
   way, beside entries that carry the newer one. And an instruction signal that took no part is not
   added: of the 137 such entries that can be computed again, 121 would have one if they were
   published now, and a new consolidation of the same kind will carry one.
+- **The hosted record was brought under that reading on 2026-12-25** with `emendrix repair places`,
+  published at `4cb86d8` where the record stood at `ecbe889`. 50 of 467 entries were rewritten, one
+  commit each. Disputed changes read 457 where they read 577: 120 rows stopped being disputed and none
+  started. The two counts are not comparable, for the reason given above. Changes stay 3 878 and rows
+  with no text stay 77, no text or explanation moved, and no model was called. A second pass found
+  nothing to do. `02008R1272-20270101` was skipped, as in the rehearsal, and what the rehearsal said
+  would stay as published did. A changelogs repository published before that date still shows the
+  older reading until the same command is run over it.
