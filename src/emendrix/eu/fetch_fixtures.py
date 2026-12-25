@@ -5,6 +5,7 @@ uv run python -m emendrix.eu.fetch_fixtures            # populate tests/fixtures
 uv run python -m emendrix.eu.fetch_fixtures --list     # what is pinned, and why
 uv run python -m emendrix.eu.fetch_fixtures --set deletions   # tests/fixtures/eu/deletions/
 uv run python -m emendrix.eu.fetch_fixtures --set places      # tests/fixtures/eu/places/
+uv run python -m emendrix.eu.fetch_fixtures --set instructions  # tests/fixtures/eu/instructions/
 ```
 
 Two rules make this script the only honest way to get fixtures into the repo.
@@ -27,8 +28,8 @@ parser and diff tests need, and the notification-feed windows the watcher runs o
 corpus chooses many more documents by a rule rather than by hand and writes them into
 `<fixture dir>/eval_pins.json`; this module reads that file by default and pins the union. One
 directory, one manifest, one owner — and the plain command above still rebuilds the *complete*
-set, which is what keeps the two from drifting apart. The deletions and places sets are
-separate: each has its own pins, its own directory and its own manifest.
+set, which is what keeps the two from drifting apart. The deletions, places and instructions sets
+are separate: each has its own pins, its own directory and its own manifest.
 """
 
 from __future__ import annotations
@@ -50,7 +51,7 @@ from emendrix.eu.cache import (
 )
 from emendrix.eu.cellar import CellarClient
 from emendrix.eu.feed import fetch_notifications
-from emendrix.eu.fixture_pin_sets import DELETIONS_PINNED, PLACES_PINNED
+from emendrix.eu.fixture_pin_sets import DELETIONS_PINNED, INSTRUCTIONS_PINNED, PLACES_PINNED
 from emendrix.eu.fixture_pins import (
     EXTRA_PINS_NAME,
     FEED_PINNED,
@@ -71,6 +72,7 @@ __all__ = [
     "DELETIONS_PINNED",
     "EXTRA_PINS_NAME",
     "FEED_PINNED",
+    "INSTRUCTIONS_PINNED",
     "ORIGINAL",
     "PINNED",
     "PLACES_PINNED",
@@ -94,9 +96,13 @@ DELETIONS_OBSERVED_ON: Final = date(2026, 12, 24)
 PLACES_OUT: Final = DEFAULT_OUT / "places"
 PLACES_OBSERVED_ON: Final = date(2026, 12, 24)
 
+INSTRUCTIONS_OUT: Final = DEFAULT_OUT / "instructions"
+INSTRUCTIONS_OBSERVED_ON: Final = date(2026, 12, 25)
+
 _SEPARATE_SETS: Final[dict[str, tuple[tuple[Pin, ...], Path, date]]] = {
     "deletions": (DELETIONS_PINNED, DELETIONS_OUT, DELETIONS_OBSERVED_ON),
     "places": (PLACES_PINNED, PLACES_OUT, PLACES_OBSERVED_ON),
+    "instructions": (INSTRUCTIONS_PINNED, INSTRUCTIONS_OUT, INSTRUCTIONS_OBSERVED_ON),
 }
 """The sets with a directory of their own: hand-written pins only, and no feed window."""
 
@@ -255,8 +261,8 @@ def main(argv: list[str] | None = None) -> int:
         choices=("main", *_SEPARATE_SETS),
         default="main",
         help=(
-            f"which pins: the main set ({DEFAULT_OUT}), the deletions ({DELETIONS_OUT}) "
-            f"or the places ({PLACES_OUT})"
+            f"which pins: the main set ({DEFAULT_OUT}), the deletions ({DELETIONS_OUT}), "
+            f"the places ({PLACES_OUT}) or the instructions ({INSTRUCTIONS_OUT})"
         ),
     )
     parser.add_argument("--list", action="store_true", help="print the pinned set and exit")

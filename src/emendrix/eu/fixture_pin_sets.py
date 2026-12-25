@@ -10,7 +10,7 @@ from typing import Final
 
 from emendrix.eu.fixture_pins import ORIGINAL, Pin
 
-__all__ = ["DELETIONS_PINNED", "PLACES_PINNED"]
+__all__ = ["DELETIONS_PINNED", "INSTRUCTIONS_PINNED", "PLACES_PINNED"]
 
 DELETIONS_PINNED: Final[tuple[Pin, ...]] = (
     Pin(
@@ -158,5 +158,105 @@ PLACES_PINNED: Final[tuple[Pin, ...]] = (
     ),
 )
 """Pairs whose metadata or amending act names a range, a chapter, a title or a lettered article.
+
+In a directory of its own because tests over the main set glob its packages and pin the counts."""
+
+
+INSTRUCTIONS_PINNED: Final[tuple[Pin, ...]] = (
+    Pin(celex="32011R0286", reason="its notices"),
+    Pin(
+        celex="32011R0286",
+        version=ORIGINAL,
+        reason="'Annex I is amended in accordance with Annex I to this Regulation'",
+    ),
+    Pin(celex="32021R0525", reason="its notices"),
+    Pin(
+        celex="32021R0525",
+        version=ORIGINAL,
+        reason="Article 1 amends Annex II in one paragraph and Annex III in the next",
+    ),
+    Pin(celex="32021R0850", reason="its notices"),
+    Pin(
+        celex="32021R0850",
+        version=ORIGINAL,
+        reason="'In Annex II ... the entry 1427 ... is deleted': an entry, not the annex",
+    ),
+    Pin(celex="32025R2650", reason="its notices"),
+    Pin(
+        celex="32025R2650",
+        version=ORIGINAL,
+        reason="'the text set out in Annex II to this Regulation is added as Annex III'",
+    ),
+    Pin(celex="32019R2099", reason="its notices"),
+    Pin(
+        celex="32019R2099",
+        version=ORIGINAL,
+        reason="'texts set out in the Annex to this Regulation are added as Annexes III and IV'",
+    ),
+    Pin(celex="32009R0790", reason="its notices"),
+    Pin(
+        celex="32009R0790",
+        version=ORIGINAL,
+        reason="'The entries set out in Annex II are inserted': its own annex, about Annex VI",
+    ),
+    Pin(celex="32021R0424", reason="its notices"),
+    Pin(
+        celex="32021R0424",
+        version=ORIGINAL,
+        reason="'in Article 325ae, paragraphs 1 and 2 are replaced'",
+    ),
+    Pin(celex="32019R0876", reason="its notices"),
+    Pin(
+        celex="32019R0876",
+        version=ORIGINAL,
+        reason="chapters, sections, parts: 'in Title IV of Part Three, Chapter 1 is replaced'",
+    ),
+    Pin(celex="32019R0877", reason="its notices"),
+    Pin(
+        celex="32019R0877",
+        version=ORIGINAL,
+        reason="'the words Article 12 are replaced by the words Articles 12f and 12g'",
+    ),
+    Pin(celex="32021R2117", reason="its notices"),
+    Pin(
+        celex="32021R2117",
+        version=ORIGINAL,
+        reason="'in Part V, Chapter III, containing Article 226, is deleted'",
+    ),
+    Pin(celex="32024R1183", reason="its notices"),
+    Pin(
+        celex="32024R1183",
+        version=ORIGINAL,
+        reason="new Annexes V, VI and VII; a point on Article 26 quotes text marked Article 24",
+    ),
+    Pin(celex="32024R2809", reason="its notices"),
+    Pin(
+        celex="32024R2809",
+        version=ORIGINAL,
+        reason="'point (7)(g), and points (11) to (14)' deferred; its annex adds whole annexes",
+    ),
+    Pin(celex="32023R2845", reason="its notices"),
+    Pin(
+        celex="32023R2845",
+        version=ORIGINAL,
+        reason="'Article 1, point 33, points (a) and (b), shall apply from 1 May 2024'",
+    ),
+    Pin(celex="32024R2865", reason="its notices"),
+    Pin(
+        celex="32024R2865",
+        version=ORIGINAL,
+        reason="a long deferral with ranges: 'Article 1, points (4) to (7)'",
+    ),
+    Pin(celex="32014R0910", reason="eIDAS notices"),
+    Pin(celex="32014R0910", version=ORIGINAL, reason="eIDAS pair, before"),
+    Pin(celex="32014R0910", version="02014R0910-20240520", reason="eIDAS pair, after"),
+    Pin(celex="32009R1223", reason="cosmetics notices"),
+    Pin(celex="32009R1223", version="02009R1223-20210526", reason="cosmetics pair, before"),
+    Pin(celex="32009R1223", version="02009R1223-20210617", reason="cosmetics pair, after"),
+    Pin(celex="32017R1129", reason="prospectus notices"),
+    Pin(celex="32017R1129", version="02017R1129-20240109", reason="prospectus pair, before"),
+    Pin(celex="32017R1129", version="02017R1129-20241204", reason="prospectus pair, after"),
+)
+"""Amending acts whose instructions are worded in ways that are easy to misread, and three pairs.
 
 In a directory of its own because tests over the main set glob its packages and pin the counts."""
