@@ -334,12 +334,13 @@ payloads only when it has none, so the first write into a repository that predat
 indexes every act in it. Both files are indented JSON ending in a newline, every list
 in an explicit order, and two builds over one tree are byte-identical.
 
-**The index carries no provision text, no timestamp and no licence.** The text is what the payload
-is for; a generation timestamp would make two builds of one record differ, and a file cannot hold
-the hash of the commit that contains it, so freshness is `updated_on`, a date the payloads already
-hold. Both files carry `index_schema` and the not-legal-advice `disclaimer`. Every value is read
-off a payload validated through the same model the writer uses, never off its raw keys, so a field
-the model computes is filled for every row whether or not the file stores it.
+**The index carries no provision's text, no timestamp and no licence.** The text is what the payload
+is for. The only words of the law in a row are the names and numbers of up to ten moved table rows,
+inside `row_note`. A generation timestamp would make two builds of one record differ, and a file
+cannot hold the hash of the commit that contains it, so freshness is `updated_on`, a date the
+payloads already hold. Both files carry `index_schema` and the not-legal-advice `disclaimer`. Every
+value is read off a payload validated through the same model the writer uses, never off its raw
+keys, so a field the model computes is filled for every row whether or not the file stores it.
 
 The root, `index.json`:
 
@@ -394,6 +395,7 @@ Each provision maps to its rows, newest event first, then by `occurrence`:
 | `dispute_reason` | the code from the table above, filled for every disputed row whether or not the payload stores the key, `null` exactly when `disputed` is false |
 | `same_letters` | whether only capitals, spacing, punctuation or symbols differ; `false` in an index written before the field existed |
 | `corrected_by` | the corrigenda that alone account for the new edits; empty when none was found or the marks were not read |
+| `row_note` | which table rows the change moved, in one finished sentence computed from the payload's `table_entries`, naming up to ten rows and counting the rest; `""` when the change has no such sentence, and absent from an index written before the field existed. An empty value says nothing about whether rows moved |
 | `signals` | `structural_diff`, `corpus_metadata`, `instruction_parse`: each `observed`, `absent` or `unavailable` |
 | `text` | which verbatim sides the payload carries: `both`, `before`, `after` or `none` |
 | `in_force` | the change's in-force date, or `null` |

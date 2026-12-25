@@ -76,7 +76,7 @@ class ActDetail(BaseModel):
     corpus: str = Field(description="The act's corpus namespace.")
     key: str = Field(description="The act's key within its corpus.")
     domain: str | None = Field(description="The catalogue's sector; null without a catalogue.")
-    url_unavailable: str | None = Field(description="Why `url` is null; null when it is given.")
+    url_unavailable: str | None = Field(description="Why `url` is null, else null.")
     newest_in_force: date | None = Field(
         description="The newest event's latest in-force date; null when unknown or unrecorded."
     )

@@ -13,7 +13,16 @@ what is measured. A page of 100 rows of the hosted event measured 101,000 charac
 and the corroboration 11,371. The corroboration here lists as many disagreements (47) as makes
 it at least that size: 11,448 characters. On this shape on 2026-12-05 the old default page of 20
 rows with the corroboration measured 33,166; the default page of 15 rows, the only page that
-carries the corroboration, measures 28,296 (rows 14,566), which is held to 30,000.
+carries the corroboration, measures 28,296 (rows 14,566), which is held to 30,000. With the
+fields a row has gained since, it measured 29,155 on 2026-12-25.
+
+A second event has a page of 15 rows that each carry a `row_note` of 300 characters, the median of
+the 101 the hosted record gives, and names its own 15 units under two signals. It measured 24,980
+on 2026-12-25 and is held to the same 30,000. It is a separate event because the two do not meet:
+over the hosted record that day no event had more than 4 rows with a `row_note`, no row of the
+Capital Requirements Regulation had one, and the largest default page, read without a site
+catalogue, measured 27,094 and held none. Were all 15 rows of the first event to carry one, its
+page would measure 33,655.
 """
 
 from __future__ import annotations
@@ -36,25 +45,33 @@ ACCEPT = {"accept": "application/json, text/event-stream"}
 KEY = "32013R0575"
 VERSION = "20250709"
 PREVIOUS = "20250101"
+TABLES_VERSION = "20240709"
+"""The event whose rows each name moved table rows."""
 ROWS = 281
 DISAGREEMENTS = 47
 LIMIT = 30_000
+ROW_NOTE = ('The table now has a row it did not have before: Entry 1, "alpha". ' * 5)[:300]
+"""A sentence of the hosted record's median length; only its length matters here."""
 URL = f"https://example.org/acts/{KEY.lower()}/"
-PAYLOAD = f"eu/{KEY}/changes/{VERSION}.json"
 
 
 def _location(n: int) -> str:
     return f"AR {n + 1}"
 
 
-def _row(n: int) -> dict[str, Any]:
+def _path(version: str) -> str:
+    return f"eu/{KEY}/changes/{version}.json"
+
+
+def _row(n: int, version: str = VERSION, row_note: str = "") -> dict[str, Any]:
     location = _location(n)
     return {
-        "version": VERSION,
+        "version": version,
         "change_type": "MODIFIED",
         "previous_location": f"AR {n + 400}",
         "disputed": True,
         "dispute_reason": "kind_mismatch",
+        "row_note": row_note,
         "signals": {
             "structural_diff": "observed",
             "corpus_metadata": "observed",
@@ -77,8 +94,8 @@ def _row(n: int) -> dict[str, Any]:
     }
 
 
-def _payload() -> bytes:
-    units = [_location(n) for n in range(ROWS)]
+def _payload(version: str, rows: int) -> bytes:
+    units = [_location(n) for n in range(rows)]
     corroboration = {
         "signals": [
             {"signal": "structural_diff", "units": units},
@@ -89,12 +106,12 @@ def _payload() -> bytes:
             {
                 "left": "structural_diff",
                 "right": "corpus_metadata",
-                "left_units": ROWS,
-                "right_units": ROWS,
-                "shared": ROWS,
+                "left_units": rows,
+                "right_units": rows,
+                "shared": rows,
                 "precision": 1.0,
                 "recall": 1.0,
-                "kind_mismatches": ROWS,
+                "kind_mismatches": rows,
             }
         ],
         "disagreements": [
@@ -115,7 +132,7 @@ def _payload() -> bytes:
         "disclaimer": DISCLAIMER,
         "act": {"corpus": "eu", "key": KEY, "display_name": "Capital Requirements Regulation"},
         "from_version": PREVIOUS,
-        "to_version": VERSION,
+        "to_version": version,
         "detected_on": "2025-07-20",
         "corroboration": corroboration,
     }
@@ -161,32 +178,38 @@ def _amending() -> dict[str, Any]:
     }
 
 
-def _index(sha256: str) -> dict[str, Any]:
-    event = {
-        "to_version": VERSION,
+def _event(version: str, rows: int, payload: bytes) -> dict[str, Any]:
+    return {
+        "to_version": version,
         "from_version": PREVIOUS,
         "detected_on": "2025-07-20",
         "in_force": ["2025-07-09"],
         "updated_on": "2026-10-08",
         "schema_version": "1.5",
-        "path": PAYLOAD,
-        "sha256": sha256,
+        "path": _path(version),
+        "sha256": hashlib.sha256(payload).hexdigest(),
         "diff_only": False,
-        "counts": {"touched": ROWS, "substantive": ROWS, "disputed": ROWS},
+        "counts": {"touched": rows, "substantive": rows, "disputed": rows},
         "repairs": [{"kind": "signals", "repaired_on": "2026-10-08"}],
         "evidence": True,
         "metadata_only_units": ["AR 500", "AR 501"],
         "instruction_only_units": ["AR 502"],
         "group_only_units": [],
     }
+
+
+def _index(events: list[dict[str, Any]]) -> dict[str, Any]:
+    provisions = {_location(n): [_row(n)] for n in range(ROWS)}
+    for n in range(EVENT_LIMIT):
+        provisions[_location(n)].append(_row(n, TABLES_VERSION, ROW_NOTE))
     return {
         "index_schema": "1.0",
         "disclaimer": DISCLAIMER,
         "corpus": "eu",
         "key": KEY,
         "title": "Regulation (EU) No 575/2013 on prudential requirements for credit institutions",
-        "events": [event],
-        "provisions": {_location(n): [_row(n)] for n in range(ROWS)},
+        "events": events,
+        "provisions": provisions,
     }
 
 
@@ -195,9 +218,12 @@ def client(tmp_path_factory: pytest.TempPathFactory) -> Iterator[TestClient]:
     root = tmp_path_factory.mktemp("record")
     changelogs = root / "changelogs"
     (changelogs / "eu" / KEY / "changes").mkdir(parents=True)
-    payload = _payload()
-    (changelogs / PAYLOAD).write_bytes(payload)
-    index = json.dumps(_index(hashlib.sha256(payload).hexdigest())).encode()
+    events = []
+    for version, rows in ((VERSION, ROWS), (TABLES_VERSION, EVENT_LIMIT)):
+        payload = _payload(version, rows)
+        (changelogs / _path(version)).write_bytes(payload)
+        events.append(_event(version, rows, payload))
+    index = json.dumps(_index(events)).encode()
     (changelogs / "eu" / KEY / "index.json").write_bytes(index)
     row = {
         "corpus": "eu",
@@ -205,10 +231,10 @@ def client(tmp_path_factory: pytest.TempPathFactory) -> Iterator[TestClient]:
         "title": "Regulation (EU) No 575/2013 on prudential requirements for credit institutions",
         "index": f"eu/{KEY}/index.json",
         "index_sha256": hashlib.sha256(index).hexdigest(),
-        "events": 1,
-        "changes": ROWS,
+        "events": len(events),
+        "changes": ROWS + EVENT_LIMIT,
         "provisions": ROWS,
-        "disputed": ROWS,
+        "disputed": ROWS + EVENT_LIMIT,
         "newest_version": VERSION,
         "newest_in_force": "2025-07-09",
         "first_detected_on": "2025-07-20",
@@ -227,7 +253,7 @@ def client(tmp_path_factory: pytest.TempPathFactory) -> Iterator[TestClient]:
         "feed": f"https://example.org/feeds/{KEY}.xml",
         "eurlex_url": "https://eur-lex.europa.eu/eli/reg/2013/575/oj",
         "provisions": {_location(n): f"{URL}ar-{n + 1}/" for n in range(ROWS)},
-        "events": {VERSION: f"{URL}{VERSION}/"},
+        "events": {version: f"{URL}{version}/" for version in (VERSION, TABLES_VERSION)},
         "waiting": [],
     }
     catalogue = {
@@ -274,6 +300,15 @@ def test_the_default_page_of_a_large_event_fits(client: TestClient) -> None:
     assert structured["next_cursor"] is not None
     assert list(structured["amending"]) == list(AMENDING)
     assert all(row["certainty_say"] for row in structured["event"]["rows"])
+    assert _measured(result) <= LIMIT
+
+
+def test_a_page_whose_every_row_names_moved_table_rows_fits(client: TestClient) -> None:
+    result = _get_event(client, {"act": KEY, "version": TABLES_VERSION})
+    event = result["structuredContent"]["event"]
+    assert event["corroboration"] is not None
+    assert [row["row"]["row_note"] for row in event["rows"]] == [ROW_NOTE] * EVENT_LIMIT
+    assert len(ROW_NOTE) == 300
     assert _measured(result) <= LIMIT
 
 

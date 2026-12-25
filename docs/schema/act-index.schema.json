@@ -281,6 +281,12 @@
           "description": "Canonical location a renumbered provision had before; null otherwise.",
           "title": "Previous Location"
         },
+        "row_note": {
+          "default": "",
+          "description": "Which table rows the change moved, in one computed sentence naming up to ten of them; empty when there is no such sentence or the index is older than the field.",
+          "title": "Row Note",
+          "type": "string"
+        },
         "same_letters": {
           "default": false,
           "description": "Whether both texts hold the same letters and digits, so only capitals, spacing, punctuation or symbols differ. False in an index older than the field.",

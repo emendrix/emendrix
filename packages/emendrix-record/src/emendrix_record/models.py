@@ -95,6 +95,7 @@ class ProvisionRow(BaseModel):
     corrected_by: tuple[str, ...] = Field(
         default=(), description="Corrigenda that alone account for the new edits."
     )
+    row_note: str = Field(default="", description="Moved table rows in words; '' if none.")
     signals: SignalRow = Field(description="Each signal's status.")
     text: Literal["both", "before", "after", "none"] = Field(
         description="Which sides the payload carries."

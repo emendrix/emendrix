@@ -13,7 +13,9 @@ from pathlib import Path
 
 from index_entries import SECOND_EVENT_ON, at_version, repaired, write_payload
 from toy_entries import toy_entry
+from typer.testing import CliRunner
 
+from emendrix.cli import app
 from emendrix.core import ActId
 from emendrix.output import (
     INDEX_FILE,
@@ -174,3 +176,38 @@ def test_an_unchanged_entry_into_a_stale_index_commits_the_index_alone(tmp_path:
     assert again.committed and again.message == INDEX_SUBJECT
     assert head_files(repo.path) == [INDEX_FILE, f"{_HOUSE}/{INDEX_FILE}"]
     assert committed_index(repo.path) == index_files(repo.path)
+
+
+def _without_row_note(path: Path) -> None:
+    """Rewrite one committed act index as it was before its rows had `row_note`."""
+    stored = json.loads(path.read_text(encoding="utf-8"))
+    for rows in stored["provisions"].values():
+        for row in rows:
+            del row["row_note"]
+    path.write_text(json.dumps(stored, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def test_a_rebuild_after_one_write_brings_every_older_index_up_to_date(tmp_path: Path) -> None:
+    """A write renders the other acts' older indexes through today's model to hash them, so until
+    a rebuild the root names bytes those files do not hold."""
+    repo = OutputRepo.open(tmp_path / "changelog")
+    repo.write(toy_entry())
+    repo.write(garden(toy_entry()))
+    for act in (_HOUSE, _GARDEN):
+        _without_row_note(repo.path / act / INDEX_FILE)
+    git("add", "--", ".", cwd=repo.path)
+    commit(repo.path, "indexes written before the field existed")
+
+    repo.write(later(toy_entry()))
+    assert "row_note" in (repo.path / _HOUSE / INDEX_FILE).read_text(encoding="utf-8")
+    assert "row_note" not in (repo.path / _GARDEN / INDEX_FILE).read_text(encoding="utf-8")
+    assert committed_index(repo.path) != index_files(repo.path)
+
+    arguments = ["index", "rebuild", "--output-repo", str(repo.path)]
+    assert CliRunner().invoke(app, arguments).exit_code == 0
+    assert head_files(repo.path) == [f"{_GARDEN}/{INDEX_FILE}"]
+    assert committed_index(repo.path) == index_files(repo.path)
+
+    before = commits(repo.path)
+    assert CliRunner().invoke(app, arguments).exit_code == 0
+    assert commits(repo.path) == before

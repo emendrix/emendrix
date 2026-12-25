@@ -1533,4 +1533,11 @@ day. Its provenance line names the report of that date at revision `cf88efb` whe
 of 2026-12-24 at `4f90ed3`. Precision, recall and F1 in that row read 1.000 over both sets, and
 every other figure reads as before. **No `id=` is new or gone**, no `<title>` or description moved,
 the tree holds 97 HTML files as before, and the stylesheet and the script did not move.
+
+Read again on 2026-12-25, a third time, when a row of an act's index gained `row_note`, the finished
+sentence naming the table rows a change moved. One file moved and none was added: the `act-index`
+schema, by 305 bytes (14 510 to 14 815), which gains that one field. The `change` and `entry`
+schemas did not move, because no payload carries the sentence. **No `id=` is new or gone**, no page
+moved, the tree holds 97 HTML files as before, no measured figure moved, and the stylesheet and the
+script did not move.
 """

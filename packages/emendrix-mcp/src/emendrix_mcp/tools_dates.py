@@ -72,7 +72,7 @@ class _Dated(BaseModel):
         description="The stored date: `applies_from`, or the date the text names."
     )
     act: str = Field(description="The act, as `corpus/key`.")
-    location: str = Field(description="The canonical top-level location the row is filed under.")
+    location: str = Field(description="Its canonical top-level location.")
     event: str = Field(description="The key of the row's event in the result's `events` map.")
     provision_url: str | None = Field(description="The provision's page; null if unknown.")
 

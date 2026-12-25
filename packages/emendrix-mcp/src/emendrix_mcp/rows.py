@@ -88,10 +88,10 @@ class EventRef(BaseModel):
     from_version: str = Field(description="The version it was computed from, as stored.")
     detected_on: date = Field(description="The date the run observed the event.")
     updated_on: date = Field(description="The latest of `detected_on` and every repair's date.")
-    path: str = Field(description="The payload's path relative to the changelogs repository.")
+    path: str = Field(description="The payload's path in the changelogs repository.")
     sha256: str = Field(description="Hex sha256 of the payload's bytes, as the index states.")
-    url: str | None = Field(description="The event's page from the catalogue; null if unknown.")
-    url_unavailable: str | None = Field(description="Why `url` is null; null when it is given.")
+    url: str | None = Field(description="The event's page; null if unknown.")
+    url_unavailable: str | None = Field(description="Why `url` is null, else null.")
 
     @classmethod
     def of(cls, event: EventRow, links: Links) -> EventRef:
@@ -114,8 +114,8 @@ class EventView(BaseModel):
     model_config = _FROZEN
 
     event: EventRow = Field(description="The act index's event row as stored.")
-    url: str | None = Field(description="The event's page from the catalogue; null if unknown.")
-    url_unavailable: str | None = Field(description="Why `url` is null; null when it is given.")
+    url: str | None = Field(description="The event's page; null if unknown.")
+    url_unavailable: str | None = Field(description="Why `url` is null, else null.")
 
     @classmethod
     def of(cls, event: EventRow, links: Links) -> EventView:
@@ -141,16 +141,16 @@ class ChangeRow(BaseModel):
     certainty_say: str | None = Field(
         description="The stored sentence that qualifies this row; null when `agreed`."
     )
-    in_force_note: str | None = Field(description="Why `in_force` is null; null when it is given.")
+    in_force_note: str | None = Field(description="Why `in_force` is null, else null.")
     corpus: str = Field(description="The act's corpus namespace.")
     key: str = Field(description="The act's key within its corpus.")
-    location: str = Field(description="The canonical top-level location the row is filed under.")
+    location: str = Field(description="Its canonical top-level location.")
     row: ProvisionRow = Field(description="The act index's row as stored.")
     reason_sentence: str | None = Field(
         description="What `dispute_reason` means; null when not disputed."
     )
     event: str = Field(description="Its event's key in `events`, `corpus/key@to_version`.")
-    provision_url: str | None = Field(description="The provision's page from the catalogue.")
+    provision_url: str | None = Field(description="The provision's page; null if unknown.")
     provision_url_unavailable: str | None = Field(description="Why `provision_url` is null.")
 
     @classmethod

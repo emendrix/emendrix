@@ -4,8 +4,9 @@ Two rules a reader needs. Every value is copied off a committed payload read thr
 `ChangelogEntry`, never off its raw JSON keys, and the payload's hash is taken over the bytes
 as committed rather than over a re-serialisation, which would differ from the file a consumer
 downloads wherever the model now writes a field the document predates. And the index carries
-no provision text and no timestamp: the text is what the payload is for, and a timestamp would
-make two builds of one record differ.
+no provision's text and no timestamp: the text is what the payload is for, and a timestamp would
+make two builds of one record differ. The names and numbers of up to ten moved table rows are
+the one exception, inside the finished sentence `row_note` gives.
 
 Nothing here writes a file, reads a clock or decides anything. Given one directory of payloads
 the builders return the same model, and `render` the same bytes, whatever order the files are
@@ -33,6 +34,7 @@ from emendrix.output.index_model import (
     TextSides,
 )
 from emendrix.output.json_out import ChangelogEntry
+from emendrix.output.row_note import row_note
 
 __all__ = ["act_index", "index_files", "render", "root_index"]
 
@@ -81,6 +83,7 @@ def _provision_row(entry: ChangelogEntry, emitted: EmittedChange, occurrence: in
         dispute_reason=None if reason is None else reason.value,
         same_letters=change.same_letters,
         corrected_by=change.corrected_by,
+        row_note=row_note(change),
         signals=SignalRow(
             structural_diff=signals.structural_diff.status.value,
             corpus_metadata=signals.corpus_metadata.status.value,

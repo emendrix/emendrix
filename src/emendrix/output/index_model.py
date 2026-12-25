@@ -2,10 +2,11 @@
 
 Two files per changelogs repository. `index.json` at the root holds one row per act, small
 enough to poll; `<act_dir>/index.json` holds every event of one act and every row of every
-provision it touched. Neither carries provision text, which is what the payload is for, and
-neither carries a generation timestamp or a commit hash: a timestamp would make two builds of
-one record differ, and a file cannot hold the hash of the commit that contains it. Freshness
-is `updated_on`, a date the payloads already hold.
+provision it touched. Neither carries a provision's text, which is what the payload is for; the
+only words of the law in a row are the names and numbers of up to ten moved table rows, in
+`row_note`. Neither carries a generation timestamp or a commit hash: a timestamp would make two
+builds of one record differ, and a file cannot hold the hash of the commit that contains it.
+Freshness is `updated_on`, a date the payloads already hold.
 
 Every value is copied off a committed payload read through `ChangelogEntry`, never off its raw
 JSON keys, because some of what a consumer wants (`dispute_reason`) is computed by the model
@@ -88,6 +89,11 @@ class ProvisionRow(BaseModel):
         default=(),
         description="Corrections that alone account for the new edits, as the newer version "
         "marks them; empty when there are none or the marks were not read.",
+    )
+    row_note: str = Field(
+        default="",
+        description="Which table rows the change moved, in one computed sentence naming up to "
+        "ten of them; empty when there is no such sentence or the index is older than the field.",
     )
     signals: SignalRow = Field(description="Each signal's status on this change.")
     text: TextSides = Field(

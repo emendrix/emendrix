@@ -361,6 +361,26 @@ def test_get_change_returns_the_stored_facts_unaltered(record: Record) -> None:
     assert result.change.provision_url == _catalogue(HOUSE)["provisions"]["AR 2"]
 
 
+def test_the_sentence_on_moved_table_rows_is_returned_as_stored(tmp_path: Path) -> None:
+    copy = tmp_path / "changelogs"
+    shutil.copytree(CHANGELOGS, copy)
+    path = copy / "toy" / HOUSE / "index.json"
+    index = _raw(path)
+    note = 'The table now has a row it did not have before: Entry 1, "alpha".'
+    (stored,) = (row for row in index["provisions"]["AR 2"] if row["version"] == "v2")
+    stored["row_note"] = note
+    path.write_text(json.dumps(index), encoding="utf-8")
+    record = Record(copy, CATALOGUE)
+    change = get_change(record, HOUSE, "v2", "AR 2").change
+    assert change is not None and change.row is not None
+    assert change.row.row_note == note
+    event = get_event(record, HOUSE, "v2").event
+    assert event is not None
+    assert {row.location: row.row.row_note for row in event.rows if row.row.row_note} == {
+        "AR 2": note
+    }
+
+
 def test_an_unknown_change_is_said_in_words(record: Record) -> None:
     result = get_change(record, HOUSE, "v3", "AR 77")
     assert result.change is None and "'AR 77'" in result.unavailable[0]

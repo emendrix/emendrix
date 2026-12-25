@@ -71,7 +71,7 @@ class AmendedAct(BaseModel):
 
     act: str = Field(description="The amended act, as `corpus/key`.")
     label: str | None = Field(description="The catalogue's label for it; null if unknown.")
-    url: str | None = Field(description="Its page from the catalogue; null if unknown.")
+    url: str | None = Field(description="Its page; null if unknown.")
     events: tuple[str, ...] = Field(
         description="The events these rows belong to, by key in `events`, newest first."
     )

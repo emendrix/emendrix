@@ -7,7 +7,8 @@ instructions; without the titles, the pointer and the longest repeated descripti
 148,767 bytes the same day, and it is held to 150,000. With the `deleted` answers it measured
 149,548 on 2026-12-24, and 149,951 the same day with the units named only through a division.
 With `same_letters` and `corrected_by` on every row, and the row's descriptions shortened to make
-room, it measured 149,919 on 2026-12-25.
+room, it measured 149,919 on 2026-12-25. `row_note` on every row brought it to 150,695 the same
+day, and shorter words for the page addresses and locations each row repeats, to 149,966.
 """
 
 from __future__ import annotations

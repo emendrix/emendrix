@@ -115,7 +115,7 @@ class ChangeDetail(BaseModel):
         "`dispute_reason` and the signal triple; null when the index files none."
     )
     reason_sentence: str | None = Field(description="What the row's `dispute_reason` means.")
-    provision_url: str | None = Field(description="The provision's page from the catalogue.")
+    provision_url: str | None = Field(description="The provision's page; null if unknown.")
     provision_url_unavailable: str | None = Field(description="Why `provision_url` is null.")
     change_type: str = Field(description="The change's type as the structural diff named it.")
     version: str = Field(description="The version the stored provision reference points into.")

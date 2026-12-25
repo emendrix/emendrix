@@ -36,8 +36,10 @@ from emendrix.output import (
     index_files,
     render_index,
     root_index,
+    row_note,
 )
 from emendrix.site_.urls import change_anchor, entry_anchors
+from row_cases import REFUSED, SHOWN, row_case
 
 _ACT_DIR = "toy/house-rules"
 
@@ -123,6 +125,39 @@ def test_an_index_stored_before_the_group_list_existed_still_reads(tmp_path: Pat
     stored = json.loads(render_index(index))
     for event in stored["events"]:
         del event["group_only_units"]
+    assert ActIndex.model_validate(stored) == index
+
+
+def test_a_row_carries_the_sentence_naming_its_moved_table_rows(tmp_path: Path) -> None:
+    """One change that has the sentence, one whose rows cannot be named, one with no table."""
+    base = toy_entry()
+    first, second, third, *_ = base.changes
+    shown, refused = row_case(SHOWN[0]), row_case(REFUSED[0])
+    entry = base.model_copy(
+        update={
+            "changes": (
+                first.model_copy(update={"change": shown}),
+                second.model_copy(update={"change": refused}),
+                third,
+            )
+        }
+    )
+    index = _one(tmp_path, entry)
+    assert shown.unit == refused.unit
+    named, silent = index.provisions[shown.unit.canonical]
+    assert named.row_note == row_note(shown) != ""
+    assert silent.row_note == ""
+    (plain,) = index.provisions[third.change.unit.canonical]
+    assert plain.row_note == ""
+
+
+def test_an_index_stored_before_the_row_sentence_existed_still_reads(tmp_path: Path) -> None:
+    write_payload(tmp_path, toy_entry())
+    index = act_index(tmp_path, _ACT_DIR)
+    stored = json.loads(render_index(index))
+    for rows in stored["provisions"].values():
+        for row in rows:
+            del row["row_note"]
     assert ActIndex.model_validate(stored) == index
 
 
@@ -225,6 +260,7 @@ def test_a_payload_that_does_not_validate_is_refused_by_name(tmp_path: Path) -> 
 
 
 def test_every_file_carries_the_disclaimer_and_no_provision_text(tmp_path: Path) -> None:
+    """No provision's text; a `row_note` may hold the names and numbers of moved table rows."""
     entry = explained_entry()
     assert DISTINCTIVE_TEXT in entry.to_json()
     write_payload(tmp_path, entry)
