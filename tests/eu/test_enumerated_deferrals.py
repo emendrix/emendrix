@@ -156,21 +156,24 @@ def test_a_range_of_articles_still_takes_the_default_from_the_whole_act() -> Non
     assert found.deferrals == ()
 
 
-def test_a_range_of_points_is_a_fragment_that_does_not_resolve() -> None:
-    """ "points (11) to (14)" names two and means four, one nesting level down.
-
-    The enumeration grammar covers a list and not a span, so the whole statement falls back to
-    the reading that keeps the first coordinate and guards the article it named.
-    """
+def test_a_range_of_points_is_read_to_its_last_member() -> None:
+    """ "points (11) to (14)", from `32024R2809`, names two points of the act and means four."""
     found = act(
         APPLIES,
         "Article 1, point (7)(g), and points (11) to (14), shall apply from "
         "<DATE ISO='20260305'>5 March 2026</DATE>.",
     )
-    assert ProvisionLocation.parse("AR 1") in found.guarded
+    assert list(deferred(found)) == [
+        "AR 1 PO 7 PTA (g)",
+        "AR 1 PO 11",
+        "AR 1 PO 12",
+        "AR 1 PO 13",
+        "AR 1 PO 14",
+    ]
+    assert found.guarded == ()
     assert found.for_clause("Article 4 is deleted;", "AR 001 (9)") == (
-        None,
-        EffectDateSource.UNREAD,
+        date(2021, 6, 28),
+        EffectDateSource.ACT_DEFAULT,
     )
 
 
@@ -187,11 +190,8 @@ def test_a_statement_that_names_a_second_act_is_not_read_in_full() -> None:
         "and (69) of Article 1 of this Regulation shall apply from "
         "<DATE ISO='20230628'>28 June 2023</DATE>.",
     )
-    assert deferred(found) != {
-        "AR 1 PO 55": date(2023, 6, 28),
-        "AR 1 PO 69": date(2023, 6, 28),
-    }
-    assert found.guarded != ()
+    assert found.deferrals == ()
+    assert ProvisionLocation.parse("AR 1") in found.guarded
 
 
 def test_a_list_written_somewhere_else_still_guards_the_article_it_names() -> None:
@@ -255,6 +255,25 @@ def test_a_single_point_reads_exactly_as_it_did_before() -> None:
         ("Article 1, point (1), and Article 2, point (1)", ["AR 1 PO 1", "AR 2 PO 1"]),
         ("Annex I, point (3)(a)", ["AN I PO 3 PTA (a)"]),
         ("However, Article 1, point (5)", ["AR 1 PO 5"]),
+        # 32023R2845
+        (
+            "Additionally, Article 1, point 33, points (a) and (b),",
+            ["AR 1 PO 33 PTA (a)", "AR 1 PO 33 PTA (b)"],
+        ),
+        # 32024R2809, the parts of one statement that is refused as a whole
+        ("Article 1, point (6)(b) and (c)", ["AR 1 PO 6 PTA (b)", "AR 1 PO 6 PTA (c)"]),
+        ("Article 1, point (7)(a) to (c)", [f"AR 1 PO 7 PTA ({x})" for x in "abc"]),
+        (
+            "Article 1, point 10(a)(i), (ii) and (iii), point 10(b) and (c)",
+            [f"AR 1 PO 10 PTA (a) PTA ({x})" for x in ("i", "ii", "iii")]
+            + ["AR 1 PO 10 PTA (b)", "AR 1 PO 10 PTA (c)"],
+        ),
+        # 32024R2865
+        ("Article 1, points (4) to (7)", [f"AR 1 PO {x}" for x in range(4, 8)]),
+        (
+            "Article 1, point (12)(a), points (2) and (3) of Annex I",
+            ["AR 1 PO 12 PTA (a)", "AN I PO 2", "AN I PO 3"],
+        ),
     ],
 )
 def test_the_shapes_the_drafting_writes_a_list_in(subject: str, expected: list[str]) -> None:
@@ -268,10 +287,13 @@ def test_the_shapes_the_drafting_writes_a_list_in(subject: str, expected: list[s
     "subject",
     [
         "The following points of Article 1",
-        "Article 1, points (11) to (14)",
         "Article 1, points (55) and (69) of Regulation (EU) No 575/2013",
         "Point (46)(b) of Article 1 of this Regulation, containing the provisions on own funds",
-        "Article 1, point 33, points (a) and (b)",
+        "Article 1, points (3) and (b)",
+        "Article 1, point (3)(i) to (v)",
+        "Article 1, point (3)(a)(i) to (iv)",
+        "Article 1, point (3)(h)(ii) and (i)",
+        "Article 1, points (14) to (11)",
         "Article 2(25), (43) and (82)",
         "This Regulation",
         "Articles 95 to 98",

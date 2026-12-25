@@ -18,8 +18,9 @@ guessing:
   above names two coordinates and both are deferred; `32021R2117` Article 6 names twenty over
   four sentences and all twenty are. That grammar is `enumerated.py`, and it refuses anything
   it does not cover in full, which leaves the two rules below in charge of the rest.
-- **Otherwise a deferral scopes only the coordinate the reference grammar resolved**, which
-  keeps the first coordinate at each depth.
+- **Otherwise a deferral is dated only where the reference grammar read all of it.** That grammar
+  keeps the first coordinate at each depth, so a statement naming more than it kept dates nothing
+  below the unit, and the unit is guarded.
 - **Every other unit such a deferral names is guarded rather than dated.** The whole of
   Article 1 carries no date where the deferral is written as an enumeration this cannot
   separate (*"The following points of Article 1 … shall apply from 27 June 2019:"*, whose
@@ -49,7 +50,7 @@ from xml.etree.ElementTree import Element
 from emendrix.core import LocationCode, LocationSegment, ProvisionLocation
 from emendrix.eu.dates import compact_date
 from emendrix.eu.instructions.effect import QUOTED, Deferral, EffectDates, prose
-from emendrix.eu.instructions.enumerated import read_enumerated
+from emendrix.eu.instructions.enumerated import names_more_than, read_enumerated
 from emendrix.eu.instructions.notice_dates import ActDates
 from emendrix.eu.references import parse_reference
 
@@ -86,10 +87,13 @@ _ENUMERATED: Final = re.compile(
 )
 """A deferral written as an enumeration below the top level: read in part, never in whole."""
 
+_ENUMERATORS: Final = r"(?:\s*(?:(?:,|and|to)\s*)*\([^)]*\))*"
+"""What stands under one unit of a list, so that "12(2) to (9), 17(8)" goes on to name 17."""
+
 _UNIT_LIST: Final = re.compile(
-    r"\b(Articles?|Annexes?)\s+"
-    r"((?:[IVXLCDM]+|\d+[a-z]?)(?:\s*\([^)]*\))?"
-    r"(?:\s*(?:,|and)\s*(?:[IVXLCDM]+|\d+[a-z]?)(?:\s*\([^)]*\))?)*)",
+    r"\b(Articles?|Annex(?:es)?)\s+"
+    rf"((?:[IVXLCDM]+|\d+[a-z]*)\b{_ENUMERATORS}"
+    rf"(?:\s*(?:,|and)\s*(?:[IVXLCDM]+|\d+[a-z]*)\b{_ENUMERATORS})*)",
     re.IGNORECASE,
 )
 """Every top-level unit a statement names, however the enumeration is written.
@@ -197,15 +201,15 @@ class _Reader:
         if not deferred or stated is None:
             self.unread += 0 if named else 1
             return
-        if _ENUMERATED.search(text) and container is not None:
-            # "points (2) and (3) of Article 63": the grammar keeps the first coordinate at
-            # each depth, so the rest of that article is doubted rather than defaulted.
+        if where is None or container is None:
+            return
+        several = len(set(named)) > 1 or names_more_than(text, where)
+        if _ENUMERATED.search(text) or (where.depth > 1 and several):
+            # Dating what was kept would date all of point 7 from words about 7(g).
             self.guarded.append(container)
-            if where is not None and where.depth == 1:
-                return
-        if where is not None:
-            self.deferrals.append(Deferral(location=where, effective=stated))
-            self.partial += 1
+            return
+        self.deferrals.append(Deferral(location=where, effective=stated))
+        self.partial += 1
 
     def _act_wide(self, text: str, stated: date | None, named: list[ProvisionLocation]) -> None:
         """The act speaking about itself, and any exceptions it names in the same breath.
