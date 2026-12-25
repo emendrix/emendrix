@@ -12,7 +12,12 @@ them. `DELTA` includes the keyed diff of table entries, for a change to a unit h
 substance tables the EU adapter profiles: it is computed there from the rows read beside the
 provision tree, carried through every later stage untouched, and emitted with the change; when
 the loop commits an act's newest entry it also writes that act's register, the newest version's
-whole reading ([`./output-format.md`](./output-format.md) §"The register").
+whole reading ([`./output-format.md`](./output-format.md) §"The register"). The sentence naming the
+rows a change moved (`row_note`) is computed from that diff after every stage has run, by
+`emendrix.output.row_note` from `emendrix.core.row_facts`, when a page or an act index is written.
+`DELTA`, `CORROBORATE`, `EXPLAIN` and `GATE` never read it, which `tests/test_architecture.py` holds.
+It is stored in the act index and not in the payload. An empty one means it is not shown, not that no
+row moved ([`./limitations.md`](./limitations.md) §"Substance tables").
 
 ## Watching: boring, stateful, resumable
 

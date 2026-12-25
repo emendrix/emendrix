@@ -1540,4 +1540,12 @@ schema, by 305 bytes (14 510 to 14 815), which gains that one field. The `change
 schemas did not move, because no payload carries the sentence. **No `id=` is new or gone**, no page
 moved, the tree holds 97 HTML files as before, no measured figure moved, and the stylesheet and the
 script did not move.
+
+Read again on 2026-12-25, a fourth time, when the API page began to say what `row_note` is. One
+file moved and none was added: that page, by 334 bytes (21 436 to 21 770). It says that the
+sentence names the table rows a change moved, that an empty one is not evidence that no row
+moved, and that it never says that nothing else changed. The line introducing the seven dispute
+reasons is a paragraph of its own now, in the same words. **No `id=` is new or gone**, no
+`<title>` or description moved, the tree holds 97 HTML files as before, no measured figure moved,
+and the stylesheet and the script did not move.
 """

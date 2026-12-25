@@ -90,6 +90,7 @@ def test_the_relay_rules_are_said_in_the_instructions_and_not_in_a_description()
         "give each act's `url`",
         "Repeat a read citation's `sentence`",
         "`text_args` to `provision_text`",
+        "Repeat a row's `row_note` whole, its last sentence included",
         "pass back as `since_watermark`",
         "carries its qualifying sentence, in `certainty_say`, to give with the row",
     ):

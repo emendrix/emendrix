@@ -210,7 +210,9 @@ own markup, keys each row by the column the act numbers it by, and recognises th
 Index numbers its cells print by their check digits, never from a list outside the corpus. A
 change to one of those tables then says which **table entries** were added, removed or amended,
 each with its rows before and after as the act prints them, in the payload, the Markdown and on
-the event page; no model is involved, and the model never sees the rows.
+the event page; no model is involved, and the model never sees the rows. Where the moved rows can
+be named without misleading, one computed sentence names up to ten of them; where it is missing, that
+is not a statement that no row moved, and it never says that nothing else changed.
 
 Every CAS and EC number an entry prints has a page, `substances/cas-50-00-0/`, saying in which
 entries of which acts it **appears** in the newest version the record holds, with every recorded

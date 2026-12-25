@@ -393,6 +393,27 @@ removal of a name key was a first line the act rewrote (a formula joined to the 
 added): PIC 50 removals, POPs 3, Biocides 1, Appendix 12 none (the profiles' docstring holds the
 counts).
 
+**The sentence that names a change's moved rows shows some of them, and never all that changed.**
+Since 2026-12-25 one computed sentence (`row_note`) names the rows that are new, read differently or
+are gone. No sentence means "not shown", not "no row moved": it is left out when the later text still
+prints an identifier of a row that is gone, when a row that differs holds the same letters and digits
+on both sides, and when ten or more changed words are not accounted for by the listed rows. A
+provision inserted or deleted whole has none either. The plain count of moved rows stays on the pages
+in those cases, and the payload lists every row. What the sentence cannot see:
+
+- *Text that only moved.* Words outside the rows are counted and not placed, so a paragraph printed
+  somewhere else in the same provision reads as no change.
+- *A renumbered row.* It is one row gone and one new to the diff. No sentence is shown when the row
+  prints an identifier, because the later text still prints it. A renumbered row with no identifier
+  is named as gone and as new, and nothing connects the two.
+- *Footnotes.* A footnote's text is outside the rows. A short edit to one is said only as "Text
+  outside these rows also changed.", without naming the footnote or the row it belongs to.
+- *Rows without a number or name of their own.* They are not compared, and the sentence counts them.
+  Keys printed a different number of times and tables that were not read are counted the same way.
+
+It is not an explanation: it says nothing about what a row means, and a change that has one still
+counts as unexplained when it carries no cited sentences.
+
 **A number failing its check digit is never published as an identifier.** The row still prints it
 verbatim, so it is visible on the event and substance pages, but it has no page, no search label
 and no file, and each entry counts it in `failed_check_digits`. The survey of 2026-10-16 found,

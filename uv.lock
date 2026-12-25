@@ -640,7 +640,7 @@ dev = [
 
 [[package]]
 name = "emendrix-mcp"
-version = "0.8.0"
+version = "0.9.0"
 source = { editable = "packages/emendrix-mcp" }
 dependencies = [
     { name = "emendrix-record" },

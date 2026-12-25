@@ -102,6 +102,12 @@ field whether or not an older payload stored it. Filter on the reason or on the 
 never on `disputed` alone. Two more fields say what kind of edit it was and move no verdict:
 `same_letters`, only capitals, spacing, punctuation or symbols differ, and `corrected_by`, the
 corrigenda that alone account for the new edits, empty when none was found or none was read.
+
+`row_note`, on every row of an act index, names in one computed text the table rows a change moved.
+It is empty when no row moved and also where naming the rows could mislead, so an empty one is not
+evidence that no row moved. It never says that nothing else changed. Repeat it whole, with its
+last sentence.
+
 The seven reasons, in the order they are tried:
 """
 

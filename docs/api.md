@@ -131,6 +131,16 @@ itself. Neither moves `disputed`, and neither says the edit has no effect:
   marks them, such as `32019R0876R(11)`. An empty list means none was found or the marks were not
   read, never that an amendment made the change.
 
+A third field, `row_note`, is on every row of an act index and not on the change in the payload,
+which holds the rows themselves in `table_entries`. It is a finished English text that names which
+rows of a substance table are new, which read differently and which are gone, up to ten by name
+and the rest counted. It is computed from the rows, written by no model, and moves no verdict. **It is `""` when there is no
+such sentence, which is not evidence that no row moved**: the sentence is left out where naming the rows could mislead, and `table_entries` still lists them.
+An index written before the field existed has no such key. It never says that nothing else changed,
+and **neither the sentence nor its absence is evidence of that**. Repeat it whole, with its last
+sentence, which says where it comes from. What it cannot see is in
+[`./limitations.md`](./limitations.md) §"Substance tables".
+
 ## Units no change carries
 
 An event row carries three lists, all canonical location strings and all empty when the event has
@@ -558,8 +568,8 @@ and returns, and none tells the calling model what to do. What every answer's fi
 watch window, `disputed`, `applies_from: unknown`, a row's `certainty`, what `dates_added` and
 `dates_removed` are, the units only one signal names, the `events` and `amending` maps, paging,
 freshness), how a caller relays them (each act's `url` when listing acts, a row's
-`certainty_say`, a read citation's `sentence`, a search result's `text_args` handed to
-`provision_text`, a `watermark` passed back as `since_watermark`), the request budget and the
+`certainty_say`, its `row_note` whole, a read citation's `sentence`, a search result's `text_args`
+handed to `provision_text`, a `watermark` passed back as `since_watermark`), the request budget and the
 disclaimer are said once, in the server's `instructions`, which a client reads on `initialize`.
 The published input and result schemas carry no `title` keywords; arguments and results are
 validated against the server's own models, so the schemas say the same with fewer bytes:
