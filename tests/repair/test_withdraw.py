@@ -20,6 +20,7 @@ from emendrix.repair.explanations import selected as asked_again
 from emendrix.repair.withdraw import WITHDRAWN, repair, unmatched
 from places_pins import CRR, CRR_2021_JUNE, CRR_2021_SEPTEMBER, places_client
 
+WATCHLIST = Path(__file__).resolve().parents[2] / "watchlist.example.toml"
 CAP = 4_000
 """Low enough that this transition holds changes on both sides of the rule."""
 
@@ -100,7 +101,8 @@ def test_the_command_writes_once_and_a_second_pass_commits_nothing(
     revisions = log(repository.path)
 
     def run(path: Path, *extra: str) -> str:
-        command = ["repair", "withdraw", "--output-repo", str(path), "--repaired-on", "2026-12-25"]
+        command = ["repair", "withdraw", "--watchlist", str(WATCHLIST), "--output-repo", str(path)]
+        command += ["--repaired-on", "2026-12-25"]
         result = CliRunner().invoke(
             app, [*command, "--also", " ".join(_in_view(published)), *extra]
         )
