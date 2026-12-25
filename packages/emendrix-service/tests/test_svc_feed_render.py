@@ -102,6 +102,20 @@ def test_svc_feed_entries_are_the_matched_changes_newest_event_first() -> None:
     assert feed_entries(CHANGES, (), site_url=SITE_URL) == ()
 
 
+def test_svc_feed_an_entry_prints_the_row_sentence_once_and_only_where_one_is_stored() -> None:
+    note = 'A stored sentence naming Entry 7, "Lead <0.1 %".'
+    changes = [
+        FeedChange(change=change(at, "v3", row_note=said), event=V3, act_label="House Rules")
+        for at, said in (("AR 2", note), ("AR 4", ""))
+    ]
+    entries = feed_entries(changes, (item(None),), site_url=SITE_URL)
+    assert [entry.content.count(note) for entry in entries] == [1, 0]
+    body = atom(HEAD, entries, site_url=SITE_URL, feed_url=FEED_URL)
+    root = fromstring(body)
+    contents = [entry.findtext(f"{NS}content") or "" for entry in root.findall(f"{NS}entry")]
+    assert [text.count(note) for text in contents] == [1, 0]
+
+
 def test_svc_feed_atom_is_well_formed_and_carries_the_disclaimer() -> None:
     entries = feed_entries(CHANGES, (item(None),), site_url=SITE_URL)
     body = atom(HEAD, entries, site_url=SITE_URL, feed_url=FEED_URL)

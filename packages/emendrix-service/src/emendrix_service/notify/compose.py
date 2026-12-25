@@ -50,8 +50,8 @@ FALLBACK = (
     "The citation gate quoted the provision here, because the model's own sentence did not "
     "resolve; the quotation is on the page."
 )
-"""Said in place of a sentence the gate wrote: it quotes provision text, which an email never
-carries, so only its kind and its citations are shown and the page holds the words."""
+"""Said in place of a sentence the gate wrote: it quotes a provision's text, which an email
+never carries, so only its kind and its citations are shown and the page holds the words."""
 
 NOTE_PREFIX = "Applicability note:"
 
@@ -136,6 +136,7 @@ def change_line(change: ChangeFacts, event: EventFacts, act_label: str, why: str
     sentences = tuple(_sentence(stored) for stored in change.sentences)
     has_prose = any(not stored.note for stored in change.sentences)
     unexplained = None if has_prose else f"no explanation: {change.unexplained or 'none stored'}"
+    row_note = (change.row_note,) if change.row_note else ()
     return ChangeLine(
         location=human(change.location),
         title=f"{act_label} {human(change.location)}",
@@ -143,7 +144,7 @@ def change_line(change: ChangeFacts, event: EventFacts, act_label: str, why: str
         change_type=change.change_type.lower(),
         disputed=change.disputed,
         dispute=dispute_phrase(change),
-        edits=edit_notes(change.same_letters, change.corrected_by),
+        edits=(*edit_notes(change.same_letters, change.corrected_by), *row_note),
         dates_removed=change.dates_removed,
         dates_added=change.dates_added,
         dates=dates_phrase(change),

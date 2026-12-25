@@ -85,7 +85,11 @@ class RowHit(BaseModel):
 
 
 class ChangeFacts(BaseModel):
-    """One `content.changes` row: the stored facts of one change, never its provision text."""
+    """One `content.changes` row: the stored facts of one change, never its provision's text.
+
+    `row_note` and `table_hits` name moved table rows by their numbers and names, words of the
+    law, and carry nothing else of a row.
+    """
 
     model_config = _FROZEN
 
@@ -98,6 +102,7 @@ class ChangeFacts(BaseModel):
     dispute_reason: str | None = Field(default=None, description="The stored reason code.")
     same_letters: bool = Field(default=False, description="Only marks or capitals differ.")
     corrected_by: tuple[str, ...] = Field(default=(), description="Corrigenda behind it.")
+    row_note: str = Field(default="", description="The stored sentence naming moved table rows.")
     applies_from: str = Field(
         default="unknown", description="An ISO date, `unknown` or `unchanged`, as stored."
     )

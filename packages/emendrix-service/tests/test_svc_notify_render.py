@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 from datetime import date
+from html import unescape
 from uuid import NAMESPACE_OID, UUID, uuid5
 
 from pydantic import SecretBytes
@@ -206,6 +207,21 @@ def test_svc_notify_a_line_says_what_kind_of_edit_it_was() -> None:
         compose("weekly", [AI], [change(AI.event_key, "AR 9")], [act_item(AI.act_key)])
     )
     assert "capitals differ" not in plain and "correction" not in plain
+
+
+def test_svc_notify_the_row_sentence_is_printed_once_as_stored_above_the_sentences() -> None:
+    note = 'A stored sentence naming Entry 7, "Lead <0.1 %".'
+    moved = change(
+        AI.event_key, "AR 9", row_note=note, sentences=(StoredSentence(text="Stored prose."),)
+    )
+    plain = change(AI.event_key, "AR 10")
+    digest = compose("weekly", [AI], [moved, plain], [act_item(AI.act_key)])
+    assert [line.edits for line in digest.lines] == [(note,), ()]
+    _, text, html, _ = mail_of(digest)
+    assert "Lead &lt;0.1 %" in html and "Lead <0.1" not in html
+    for part in (text, unescape(html)):
+        assert part.count(note) == 1
+        assert part.index(note) < part.index("Stored prose.")
 
 
 def test_svc_notify_sentences_and_citations_are_carried_as_stored() -> None:

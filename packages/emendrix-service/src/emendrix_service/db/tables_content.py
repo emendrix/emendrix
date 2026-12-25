@@ -93,6 +93,7 @@ class Change(Base):
     dispute_reason: Mapped[str | None]
     same_letters: Mapped[bool] = mapped_column(server_default=false())
     corrected_by: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default=text("'{}'"))
+    row_note: Mapped[str] = mapped_column(Text, server_default="")
     signals: Mapped[dict[str, object]] = mapped_column(JSONB)
     in_force: Mapped[date | None]
     applies_from: Mapped[str]

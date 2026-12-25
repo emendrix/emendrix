@@ -3,7 +3,7 @@
 The feed matches a watchlist's items against recent changes when it is fetched, so an item
 added today shows changes recorded before it, which the email (matched once, when an event is
 announced) never sends. Each entry repeats the lines the email gives the same change, built by
-`notify.compose` and `notify.render`, so no provision text reaches the feed: a sentence the
+`notify.compose` and `notify.render`, so no provision's text reaches the feed: a sentence the
 citation gate wrote as a quotation is replaced by a pointer to the page, as in the email.
 """
 

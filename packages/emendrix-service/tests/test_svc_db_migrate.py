@@ -52,7 +52,7 @@ def test_svc_migrate_upgrades_an_empty_database(
     result = runner.invoke(app, ["migrate"])
     assert result.exit_code == 0, result.output
     last = json.loads(result.stdout.strip().splitlines()[-1])
-    assert last == {"emendrix_service": "migrate", "status": "complete", "head": "0007"}
+    assert last == {"emendrix_service": "migrate", "status": "complete", "head": "0008"}
     assert anyio.run(at_head, empty_url)
     again = runner.invoke(app, ["migrate"])
     assert again.exit_code == 0, again.output
@@ -194,3 +194,28 @@ def test_svc_migrate_brings_a_0005_database_with_versions_to_0006(empty_url: str
     with psycopg.connect(url) as connection:
         rows = connection.execute("SELECT version, units, deleted FROM search.versions").fetchall()
     assert rows == [("v2", 2, None)], "a version indexed before the list is not known"
+
+
+def test_svc_migrate_brings_a_0007_database_with_changes_to_0008(empty_url: str) -> None:
+    config = alembic_config(service_settings(empty_url))
+    command.upgrade(config, "0007")
+    execute(
+        empty_url,
+        "INSERT INTO content.acts (corpus, act_key, label, long_name, domain, aliases, url, feed, "
+        "title, waiting) VALUES ('toy', 'house-rules', '', '', '', '{}', '', '', '', '[]')",
+        "INSERT INTO content.events (event_key, corpus, act_key, entry_key, from_version, "
+        "to_version, detected_on, in_force, updated_on, path, sha256) VALUES "
+        "('toy/house-rules@v2', 'toy', 'house-rules', 'v2', 'v1', 'v2', '2026-01-01', '{}', "
+        "'2026-01-01', '', '')",
+        "INSERT INTO content.changes (event_key, location, occurrence, unit, change_type, "
+        "disputed, signals, applies_from, dates_added, dates_removed, amending_acts, "
+        "changed_within, outcome, unexplained_kind, unexplained, sentences, anchor) VALUES "
+        "('toy/house-rules@v2', 'AR 2', 1, 'AR 2', 'MODIFIED', false, '{}', 'unknown', '{}', "
+        "'{}', '{}', '{}', '', '', '', '[]', '')",
+    )
+    command.upgrade(config, "head")
+    assert anyio.run(at_head, empty_url)
+    url = make_url(empty_url).set(drivername="postgresql").render_as_string(hide_password=False)
+    with psycopg.connect(url) as connection:
+        rows = connection.execute("SELECT location, row_note FROM content.changes").fetchall()
+    assert rows == [("AR 2", "")], "a change loaded before the column carries no sentence"

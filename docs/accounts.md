@@ -95,8 +95,10 @@ serve: /account/ (session cookie), /u/ (token addresses) ◄── nginx ◄─�
   `identifier`), so a reload never cascades into anyone's watchlist. `content.table_hits` holds,
   per stored change, one row for every CAS and EC number a table row the change added, removed or
   amended carries on either side, with the row's key, kind, unit and name, so matching a number
-  reads no text. A CLP Index No is never loaded there. The fourth, `search`, is the search index
-  and its anonymous query log, derived like `content` and described in [`search.md`](./search.md).
+  reads no text. A CLP Index No is never loaded there. `content.changes.row_note` holds the
+  sentence the act index states about a change's moved table rows, or nothing. The fourth,
+  `search`, is the search index and its anonymous query log, derived like `content` and described
+  in [`search.md`](./search.md).
 - **The loader** (`load`) reads only published artifacts: the changelogs repository's root index,
   act indexes and payloads, and the catalogue the site build writes at
   `api/v1/catalogue.json`. It skips every act whose index digest has not moved since the last
@@ -203,9 +205,13 @@ the event's digest, `content` follows it, and the announcement stands.
   subject. A date
   is called an application date only when the record read one; the email never says "your
   deadline moved".
-- **What an email never says.** It carries no provision text and no prose of its own about what a
-  change means. Each line is a stored heading and stored facts with the link to the change, its
-  dispute reason when the record marks it disputed, and why the reader received it.
+- **What an email never says.** It carries no provision's text and no prose of its own about what
+  a change means. Each line is a stored heading and stored facts with the link to the change, its
+  dispute reason when the record marks it disputed, and why the reader received it. The only words
+  of the law in it are names: a heading, and a moved table row named by its numbers and its name,
+  either in the reason a watched CAS or EC number matched or in the one sentence the record stores
+  about the change's moved rows, which is printed as stored. The personal feed follows the same
+  rule.
 - **Every email** carries `List-Unsubscribe` with a one-click address and
   `List-Unsubscribe-Post: List-Unsubscribe=One-Click` (RFC 8058), and a footer with the
   disclaimer, why it was sent and how to stop it.

@@ -98,7 +98,7 @@ address, a token or a request body.
 | `search serve` | the search process: the JSON API under `/search/v1/`, the `/search` page when `SEARCH_PAGE_OPEN` is `true`, the MCP usage intake `POST /internal/v1/usage` and the `/usage/` page, `/healthz`, `/readyz`; no account route | |
 | `search measure --out DIR [--on YYYY-MM-DD] [--sample N]` | runs the four proxies over the index as it stands and writes `search-measure.json` and `search-measure.md` into `DIR`; refuses, writing nothing, when a configured embedder does not answer | `embedder`, each proxy's hybrid recall@10 (`p1_heading`, `p2_explanation`, `p3_twin`) and `p4_coordinate`'s rate |
 | `search queries [--days N] [--top N] [--json]` | prints what the anonymous query log holds over the last `N` days (1 to 90, default 30), today included: rows by surface and kind, the `--top` (1 to 200, default 20) most asked queries and those that found nothing, where a search whose words matched nothing counts as finding nothing even when similarity rows were shown (since 2026-11-30), by rows then text, and how many of the most asked name a provision, an act or a CAS or EC number, counted only when search's own resolver reads them that way. It needs no setting beyond those every command needs and runs as the job's login, like `search index`. Its output is reader input: it is printed for the operator and never logged, committed or published, so the marker carries counts only | `rows`, `distinct` |
-| `migrate` | creates or upgrades the four schemas to the current revision (`0006`) | `head` |
+| `migrate` | creates or upgrades the four schemas to the current revision (`0008`) | `head` |
 | `load [--rebuild]` | reads the published record into `content`; `--rebuild` empties it first | `upserted`, `removed`, `skipped`, `unsettled` |
 | `notify` | judges each new event once and writes what it owes each watchlist; queues instant email | `announced`, `eligible`, `deferred`, `matches`, `deliveries`, `failed` |
 | `digest [--now ISO]` | queues the daily, weekly and monthly emails that are due | `daily`, `weekly`, `heartbeat`, `failed` |
@@ -142,6 +142,16 @@ database; take a dump first all the same.
 Revision `0006` adds `search.versions.deleted`, the units a version's source marks as deleted. It
 adds one nullable column and rewrites nothing. Every version already indexed keeps null, "not
 known", until `search index --rebuild` reads a text store written with the lists.
+
+Revision `0007` adds `content.changes.same_letters` and `corrected_by`, what kind of edit a change
+is, and revision `0008` adds `row_note`, the sentence naming the table rows a change moved, empty
+when the record states none. All three are copied from the act index's row, and the sentence is
+printed as stored, in the email and the feed. Each revision adds columns with constant defaults and
+rewrites nothing. The loader skips an event whose payload digest has not moved, and these fields
+move the act index alone, so a database loaded before the index carried them needs one
+`load --rebuild`, which refills `content` and announces nothing. An image older than the database's
+newest revision reports not ready, so undoing a deploy that ran one takes more than going back to
+the older image: take a dump first.
 
 `tick` needs `CHANGELOGS`, `CATALOGUE`, `LIVE_SINCE` and complete SMTP settings. `/healthz` says
 the process is up; `/readyz` says the database answers, the schema is current and the shell

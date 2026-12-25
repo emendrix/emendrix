@@ -1,7 +1,8 @@
 """What an email says, as frozen values, before any template turns it into text or HTML.
 
 Every field is a stored fact or a phrase built from one by a rule written in `compose`; nothing
-here carries provision text. The feed reuses `ChangeLine`, so the email and the feed state each
+here carries a provision's text. A moved table row is named by its numbers and its name, and no
+other cell of it is shown. The feed reuses `ChangeLine`, so the email and the feed state each
 change in the same words.
 """
 
@@ -42,7 +43,10 @@ class ChangeLine(BaseModel):
     change_type: str = Field(description="The change type, lower-cased.")
     disputed: bool = Field(default=False, description="Whether the signals disagree.")
     dispute: str | None = Field(default=None, description="`disputed: ` and its reason sentence.")
-    edits: tuple[str, ...] = Field(default=(), description="What kind of edit it is, in words.")
+    edits: tuple[str, ...] = Field(
+        default=(),
+        description="What kind of edit it is, in words, then the sentence naming moved table rows.",
+    )
     date_alert: bool = Field(default=False, description="Flagged as a date change.")
     dates_removed: tuple[date, ...] = Field(default=(), description="Dates the old text named.")
     dates_added: tuple[date, ...] = Field(default=(), description="Dates the new text names.")
