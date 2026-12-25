@@ -52,9 +52,10 @@ Four rules govern the merge, and the first two are the reason the numbers are wo
   a dotted article is the article it sits in (`AR 3.1` is `AR 3`), and a key naming a part,
   chapter, title or recital is never claimed as a unit.
 - **A division confirms and never adds.** Since 2026-12-24 a part, title, chapter or section the
-  metadata names is looked up in the act's own structure, and a changed article inside it counts as
-  named. The articles in it whose text did not change are listed as `group_only_units` and are not
-  changes. A unit confirmed only that way is left out of both sides of every pairing.
+  metadata names, and since 2026-12-25 one an amending act's clause names, is looked up in the
+  act's own structure, and a changed article inside it counts as named. The articles in it whose
+  text did not change are listed as `group_only_units` and are not changes. A unit confirmed only
+  that way is left out of both sides of every pairing.
 
 On the AI Act's Digital Omnibus amendment all three signals name the same 45 units and classify
 every one of them the same way: precision, recall and F1 of 1.000 on all three pairings, zero
@@ -92,10 +93,10 @@ comments. It is generated, and there is one of it: a second copy here would be a
 with nothing regenerating it, which is the failure this project exists to avoid.
 
 Corpus coverage is **18 of the 70 transitions the four acts offer**, and in the reports of
-2026-10-08 and 2026-12-24 98 changes ship, 2 of them marked `disputed`, both because the metadata
-of a window it did annotate does not name a unit the diff found. The reports of 2026-09-04 and
-2026-09-19 read 13 of 101 and 12 of 100; why those figures and these answer different questions is
-below.
+2026-10-08, 2026-12-24 and 2026-12-25 98 changes ship, 2 of them marked `disputed`, both because
+the metadata of a window it did annotate does not name a unit the diff found. The reports of
+2026-09-04 and 2026-09-19 read 13 of 101 and 12 of 100; why those figures and these answer
+different questions is below.
 
 What those numbers do *not* mean is written into the report itself, in fixed text that does not
 soften when a result is flattering. The short version: precision is dragged down by a named class
@@ -122,10 +123,10 @@ signal agree where it disagrees.
 - *A silent instruction parse is unavailable.* Six REACH windows each shipped one change disputed
   by an instruction parse that read its amending act and claimed nothing there. That rule moves the
   disputed figure (12 of 100 to 6 of 100, the same rows under a narrower question) and both
-  instruction pairings, which are now computed over the 7 transitions where the parse claims
-  something instead of 13, and read 1.000 over a smaller denominator. The parse is still *read* on
-  13 of 18 transitions, and the report's coverage line still says so. Localisation and
-  classification never consult the parse and do not move under it.
+  instruction pairings, which from that date until 2026-12-25 were computed over the 7 transitions
+  where the parse claimed something instead of 13, and read 1.000 over a smaller denominator. The
+  parse is still *read* on 13 of 18 transitions, and the report's coverage line still says so.
+  Localisation and classification never consult the parse and do not move under it.
 - *A unit only the instruction parse names moves to the report.* No such unit exists in the
   committed corpus, so this rule moves no eval figure at all: `instruction_only_units` reads 0. It
   moves the published changelogs, where such rows were common.
@@ -193,6 +194,39 @@ scored in the 18 transitions names a range, a division or a lettered article. So
 not test these rules; the tests over the pinned acts in `tests/fixtures/eu/places/` do. One thing
 did change in it: two annotations of REACH's Annex XVII carry the role `A` and read `DELETED` where
 they read `INSERTED`. Both sit below the annex, so the unit is modified either way.
+
+**More of an amending act's own clauses is read since 2026-12-25, and both instruction pairings
+answer over a different set of transitions.** The readings that came in:
+
+- *Every member of a list is claimed.* "Articles 30, 31 and 32" was read as Article 30.
+- *An article number keeps all its letters.* `AR 325ae` was read as `AR 325a`, another article.
+- *An annex amended through the amending act's own annex is claimed.* "Annex I is amended in
+  accordance with Annex I to this Regulation" modifies the first of the two, and the amending act's
+  own annex is never a target.
+- *A whole new annex is an insertion*, under the number the clause or the own annex gives it.
+- *Deleting something inside a provision modifies the provision.* Only "Annex VI is deleted" deletes
+  an annex.
+- *Words inside a quotation are not targets.* In "the words 'Article 12' are replaced", Article 12 is
+  not changed.
+- *A division is a group here too.* It confirms a changed article inside it and adds none.
+- *An article a replacement quotes and does not name is claimed with no kind.*
+- *Two paragraphs that each give an instruction are read apart.*
+- *A deferral of dates is read in full or dates nothing.*
+
+One of them reaches this corpus. In six REACH transitions the amending act has one clause, which
+points at its own annex. Until that date the clause was unread, the parse claimed nothing there,
+and by the rule of 2026-10-08 the transition was in neither instruction pairing. It claims one
+annex in each of them now. `reports/eval/2026-12-25-cf88efb.md` therefore computes both pairings
+over 13 transitions and 72 units where `reports/eval/2026-12-24-4f90ed3.md` computed them over 7
+and 66, and counts 0 unread instructions where that report counted 6. Precision, recall and F1 read
+1.000 in both reports. **The two are not comparable**: 7 transitions and 13 are different
+denominators, and until that date the parse had no reading of the six that joined. The 1.000 says
+that the clauses read in these 13 transitions name the units the diff found. It says nothing about
+the clauses that are still not read, which [`./limitations.md`](./limitations.md) lists.
+
+Nothing else in the report moved: localisation, classification, the disputed figure (2 of 98), the
+parser counts, the flagship and the whole model layer read as they did, no prompt changed, and
+`human review` stays `pending`.
 
 **Table entries are in none of these figures.** The keyed diff of substance-table rows that rides
 on a change as `table_entries` has no labelled set to be scored against: the corpus metadata

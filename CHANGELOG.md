@@ -2090,3 +2090,48 @@ Named rather than discovered later; the eval report's disagreement list is the l
   `02008R1272-20270101` was skipped again, because its notice has changed. The repaired record was
   published at `ecbe889`, and a last dry run of each repair found nothing left. A service database
   loaded before the index carried `same_letters` needs one `load --rebuild` to show it.
+- **More of what an amending act's instruction names is read, since 2026-12-25.** Until that date part
+  of what an act ordered was not read, and a changed provision left out that way could ship `disputed`,
+  as one the instruction had not named. Every member of a list is a claim now ("Articles 30, 31 and
+  32"); an article number keeps all its letters, so "Article 325az" is no longer read as Article 325a;
+  "Annex I is amended in accordance with Annex I to this Regulation" modifies the first of those two
+  annexes; a new annex is an insertion; and deleting something inside a provision modifies it. A
+  clause that names only a part, title, chapter or section confirms the changed articles inside it
+  and adds none. An article a replacement quotes and does not name is a claim with no kind.
+  Paragraphs that each give an instruction are read apart. No text is compared differently and no
+  model is asked. Counts of disputed changes before and after that date are not comparable, because a
+  source that had been read in part had been counted as silent.
+- **A deferral of dates is read in full or dates nothing, since 2026-12-25.** Points without brackets,
+  letters listed under a point and ranges of points are read. A statement read only in part no longer
+  gives a date to any part of it. That also withdraws dates that had been read rightly: no
+  instruction of `32024R2865` or `32019R0876` carries one since. An instruction without a date is
+  claimed in every window its act touches, so in the CLP Regulation's consolidation of 2024-12-10 the
+  reading of 2026-12-25 names `32024R2865` for Article 1, Annex II and Annex VIII, although the act
+  applies those instructions from 2027-01-01, 2026-07-01 and 2027-01-01. The three changes are
+  `disputed` under either reading.
+- **What an amending act's clauses still leave out, as of 2026-12-25.** Counted: orders written with
+  "shall be replaced" or "shall be deleted"; clauses that name only the act; clauses about the
+  heading of a division; ranges and divisions the act's structure does not resolve. Not counted
+  anywhere: the detailed instructions inside an amending act's own annex; a list that cannot be
+  followed to its end, which is read by its first member; and "Annex II and III" with the singular
+  word, which is read as Annex II. `docs/limitations.md` has the full list.
+- **Both instruction pairings are computed over 13 transitions since 2026-12-25, where they were over
+  7, and the figures are not comparable.** Six REACH transitions have one clause each, which points at
+  the amending act's own annex. It was unread, so the parse had no reading of them and they were left
+  out of both pairings; each now claims one annex. `reports/eval/2026-12-25-cf88efb.md` reads 72 units
+  on each side where `reports/eval/2026-12-24-4f90ed3.md` reads 66, 0 unread instructions where that
+  reads 6, and precision, recall and F1 of 1.000 in both. Localisation, classification, the disputed
+  figure (2 of 98), the parser counts, the flagship and the model layer did not move, so no floor
+  moved. No prompt changed, no recording was made, and `human review` stays `pending`.
+- **`emendrix repair places` was rehearsed on 2026-12-25 over a copy of the public record at
+  `ecbe889`** (72 acts, 467 entries, 3 878 changes). Nothing was published, so these are figures of a
+  rehearsal and not of the hosted record. It would rewrite 50 entries. Disputed changes would read
+  457 where the record reads 577: 120 rows would stop being disputed and none would start, and 24
+  more would change `dispute_reason` and stay disputed. The two counts answer different questions and
+  are not comparable. The 77 rows with no text stay, no text or explanation moves, and no model is
+  called. A second pass found nothing to do. `02008R1272-20270101` is skipped, because its notice has
+  changed since it was published. Two things would stay as published. An entry is not rewritten when
+  only a signal's note would change, so 22 entries would keep a coverage figure computed the older
+  way, beside entries that carry the newer one. And an instruction signal that took no part is not
+  added: of the 137 such entries that can be computed again, 121 would have one if they were
+  published now, and a new consolidation of the same kind will carry one.

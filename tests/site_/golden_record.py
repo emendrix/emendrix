@@ -1524,4 +1524,13 @@ gain both fields, `entry` also `1.5` among its versions. No change in the golden
 either kind, so no page shows the sentences; `test_edit_notes.py` does. **No `id=` is new or gone**,
 no `<title>` or description moved, the tree holds 97 HTML files as before, and the stylesheet and
 the script did not move.
+
+Read again on 2026-12-25, later the same day, when the evaluation was run again after more of an
+amending act's clauses began to be read. One file moved and none was added: the methodology page
+(21 752 to 21 980 bytes). Its row on the instruction parse reads 13 transitions where it read 7,
+says what is still not read, and says that the row is not comparable with a report dated before that
+day. Its provenance line names the report of that date at revision `cf88efb` where it named the one
+of 2026-12-24 at `4f90ed3`. Precision, recall and F1 in that row read 1.000 over both sets, and
+every other figure reads as before. **No `id=` is new or gone**, no `<title>` or description moved,
+the tree holds 97 HTML files as before, and the stylesheet and the script did not move.
 """

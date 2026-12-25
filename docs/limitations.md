@@ -102,14 +102,36 @@ the consolidated text puts every new edit in it down to a corrigendum (`correcte
   that names an amending act. An empty `corrected_by` therefore means none found or none read.
 - *Published entries gain `corrected_by` only when repaired*, by `emendrix repair corrections`.
 
-**The same names in an amending act's own sentences are read less fully.** "Articles 15 to 21 are
-replaced" is claimed as every article between the two ends, and a range that cannot be resolved is
-claimed as its first member and counted. An instruction that names a division and no article claims
-none of its articles: "Chapter 6 is deleted" is an unread clause, which lowers the coverage figure
-in the signal's note, and "Section 2 is deleted" is a claim on a section, listed under
-`instruction_only_units`. Two gaps are *not* counted, so nothing in an entry shows them. A clause
-naming two ranges is read as the first member of the first one. And an article number is read with
-one letter after it, so "Article 325az" is read as Article 325a, which is another article.
+**The same names in an amending act's own sentences are read less fully.** Since 2026-12-24
+"Articles 15 to 21 are replaced" is claimed as every article between the two ends. Since 2026-12-25
+every member of a list is claimed, two ranges in one clause included, an article number keeps all
+its letters (`AR 325az`), and "Annex I is amended in accordance with Annex I to this Regulation" is
+a change to the first of those two annexes. A clause that names a division and no article confirms a
+changed article inside it and adds none, as in the metadata. An article a replacement quotes without
+naming is claimed with no kind, because the clause does not say whether it is new. What is still not
+read falls into two groups.
+
+Counted, as an unread clause or in the signal's note:
+
+- an order written with "shall be replaced" or "shall be deleted";
+- a clause that names only the act, as in "The following Regulations are amended as set out in the
+  Annex";
+- a clause about the title or heading of a division;
+- a range whose two ends are not both in the text, which is claimed as its first member;
+- a division the act's structure does not resolve to one place, which is not claimed.
+
+Not counted anywhere, so nothing in an entry shows them:
+
+- *The detailed instructions inside an amending act's own annex.* The annex they change is claimed.
+  What they order below it is not read, except a whole annex they add or replace.
+- *A list that cannot be followed to its end.* "Articles 26 and 27, Article 28(1) and (2)" goes on in
+  a form that is not read, so only Article 26 is claimed, and with a paragraph number that belongs to
+  Article 28. Articles 27 and 28 are left out.
+- *A list of annexes opened by the singular word.* "Annex II and III … are amended" (`32017R1410`)
+  claims Annex II alone.
+
+An article or annex left out this way can ship `disputed` because of our reading and not because the
+sources differ.
 
 **Text extraction degrades on older Formex generations.** Structure is stable from the 2006 schema
 to the 2016 one; whitespace at element boundaries is not, and uncorrected it once reported *every*
@@ -137,18 +159,20 @@ the text" is one annotation and dozens of touched provisions. Precision against 
 collapses and the diff is the one that is right. Those units are counted as their own class, not
 as false positives, and the transitions stay in the corpus.
 
-**An amending article that states its instructions in prose is read as one instruction.** The
-instruction parser reads a list item at a time where the drafting uses a list, and where it does
-not, the whole article is a single clause: every alinea and paragraph of it is flattened into one
-string and one instruction is read from that, keyed on the first coordinate at each depth found
-anywhere in the merged text. Since 2026-12-24 such an instruction claims every article a range in
-it covers and, where it inserts, every provision it quotes. An article stating two or three
-separate amendments in prose still names at most one of them. A list under a numbered paragraph is
-read since the same date, but only where that paragraph's own opening says "is amended as follows",
-and the other paragraphs of that article are then not read. This is not measurable from the
-published record, because a collapsed instruction leaves nothing behind to count: there is no
-second claim missing from a total anybody can recompute. The third signal is a measured cross-check rather than ground truth, which is the
-standing reason a gap in it is counted and stated rather than approximated.
+**An amending article that states its instructions in prose is read as one instruction, unless two
+of its paragraphs each give one.** The instruction parser reads a list item at a time where the
+drafting uses a list. Where it does not, and two or more paragraphs or subparagraphs each order a
+change to something they name, each is read apart since 2026-12-25 (`32021R0525`, `32013R0952`).
+Otherwise the whole article is a single clause: every alinea and paragraph of it is flattened into
+one string and one instruction is read from that. Since 2026-12-24 such an instruction claims every
+article a range in it covers and, where it inserts, every provision it quotes, and since 2026-12-25
+every member of a list it names. Two separate amendments inside one paragraph still give one
+instruction. A list under a numbered paragraph is read only where that paragraph's own opening says
+"is amended as follows", and the other paragraphs of that article are then not read. This is not
+measurable from the published record, because a collapsed instruction leaves nothing behind to count:
+there is no second claim missing from a total anybody can recompute. The third signal is a measured
+cross-check rather than ground truth, which is the standing reason a gap in it is counted and stated
+rather than approximated.
 
 **An amending act rarely dates its own instructions, and its notice cannot date the ones it
 stages.** Every instruction record carries the date it takes effect where the act's own text
@@ -166,15 +190,31 @@ and the same instructions before a statement that writes out every point it defe
 all of them, and 585 (0.127) before the notice was read at all. Each is a reading of a different
 rule over one cache, published under its own date, and none is adjusted for another.
 
-Three shapes account for the gap that remains, and each of them withdraws a date rather than
-guessing one. A deferral whose points are listed somewhere else (*"The following points of
-Article 1 … shall apply from 27 June 2019:"*, whose points are drafted in the sub-list below it,
-half of them with ranges and other acts inside them) names nothing the reader can separate, so
-that article carries no date. A deferral written as a range (*"Articles 95 to 98"*, and
-*"points (11) to (14)"* one level down) names units it does not write; the first takes the act's
-own date away from the whole act and the second from the article it names. And a value outside
-the span an act's dates fall in is counted and never read; `1001-01-01`, which 17 of the 295
-cached notices write for a day a later decision will fix, is the one this meets, on 8 acts.
+Those counts are of the reading of that date. A clause that names several provisions has given
+several instructions since 2026-12-25, and a deferral has been read by the rule below, so a run of
+the script today counts something else and is not comparable.
+
+**A deferral that is not read in full dates nothing.** Bare point numbers, letters listed under a
+point and ranges of points (*"points (11) to (14)"*) are read since 2026-12-25. These are not, and
+each of them withdraws a date rather than guessing one:
+
+- points listed somewhere else (*"The following points of Article 1 … shall apply from 27 June
+  2019:"*, whose points are drafted in the sub-list below it);
+- a statement narrowed by a description (*"point (9), as regards …"*, *"point (1), containing …"*);
+- a range of articles (*"Articles 95 to 98"*), which names units it does not write and takes the
+  act's own date away from the whole act;
+- a unit written after its points and joined to another one (*"… of Annex I and Annex II"*);
+- a value outside the span an act's dates fall in, which is counted and never read. `1001-01-01`,
+  which 17 of the 295 cached notices wrote on 2026-09-05 for a day a later decision will fix, is the
+  one this meets, on 8 acts.
+
+The rule costs dates that had been read rightly. None of the instructions of `32024R2865` and
+`32019R0876` carries a date since 2026-12-25, although two points of the first and one of the second
+did before, and rightly. An instruction with no date is claimed in every window its act touches, so
+it can be named in a window it did not apply in. In the CLP Regulation's consolidation of 2024-12-10
+the reading of 2026-12-25 names `32024R2865` for Article 1, Annex II and Annex VIII, although that act
+applies those instructions from 2026-07-01 (Annex II) and 2027-01-01 (the other two). Those three
+changes are `disputed` under either reading, because the metadata does not name them.
 
 An act whose notice publishes several staged application dates publishes no act-wide answer on
 the notice's own account: the annotation on each names the provision that *states* the date and
@@ -199,6 +239,19 @@ unit the diff found as one it failed to see. Neither rule makes the parse read m
 it cannot date or cannot read are exactly the gap they were, and an instruction-only unit may
 still be a real amendment the other two signals missed, which is why it is published rather than
 dropped.
+
+**An entry keeps the instruction reading it was published with until it is repaired, and a repair does
+not bring all of it up to date.** `emendrix repair places` rewrites an entry when a signal, a verdict
+or a row moves. Two things stay as published:
+
+- *The coverage figure in a signal's note, when only the note would change.* Since 2026-12-25 a clause
+  about a division is read and one about its heading is counted as unread, so the figure is computed
+  over other clauses than before. In a rehearsal over a copy of the public record on that date, 22
+  entries would keep a figure computed the older way beside entries that carry the newer one. The two
+  are not comparable.
+- *An instruction signal that took no part.* The repair corrects a signal and does not add one. Of
+  the 137 such entries that could be computed again that day, 121 would have a reading if they were
+  published now. A new consolidation of the same kind carries one.
 
 **`applies_from` is `unknown` far more often than not.** The dates are machine-tagged but the
 binding that says which provision they govern is prose. It is populated only when the change

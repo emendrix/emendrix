@@ -759,7 +759,7 @@
             <td>Instruction-parse agreement<br><span class="kicker">cross-check</span></td>
             <td class="num">P 0.861<br>R 0.886<br>F1 0.873</td>
             <td class="num">13 transitions</td>
-            <td>A third independent reading, from the amending act's own prose. Weaker by construction: it cannot read a range ("Annexes VI to X") or an instruction delegating to an annex, and those are counted as unread, never approximated.</td>
+            <td>A third independent reading, from the amending act's own prose. Weaker by construction: at this revision it could not read a range ("Annexes VI to X") or an instruction delegating to an annex, and counted those as unread, never approximated. It has read ranges since 2026-12-24 and such delegations since 2026-12-25, so this figure is not comparable with a later one.</td>
           </tr>
           <tr>
             <td>Disputed changes</td>
@@ -802,7 +802,7 @@
       <li><strong>Blanket amendments are annotated once.</strong> "…shall be replaced by … throughout the text" is one annotation and dozens of touched provisions. The diff finds them all; precision against the metadata collapses.</li>
       <li><strong>Corrigenda are not amendments.</strong> A consolidation carrying only a corrigendum has no modification annotations at all, so every unit the diff finds scores zero precision. The MDR's first consolidation is exactly this case.</li>
       <li><strong>The two location vocabularies spell some annexes differently.</strong> Legacy notices number four of REACH's annexes in Arabic where the Formex markup uses Roman, so the same annex appears as two units that neither signal shares.</li>
-      <li><strong>The instruction parse has two named blind spots</strong>, both counted as unread rather than approximated.</li>
+      <li><strong>The instruction parse has named blind spots.</strong> At this revision they were a range and an instruction delegating to an annex, both counted as unread rather than approximated. Both have been read since 2026-12-25; <code>docs/limitations.md</code> lists what is still not read, and which of it is not counted.</li>
     </ol>
     <div class="note warn">
       <span class="lab">The rule these numbers are published under</span>
