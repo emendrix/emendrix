@@ -180,8 +180,9 @@ compact JSON, `get_event` pages 20 rows by default, the `list_acts` default row 
 the newest in-force date and the reason a page address is missing to `detail`, and `changes_since`
 takes and returns a `watermark`, its `since` null when only a watermark was given. `0.4.0` added
 titles and read-only hints, one `events` map, cursor paging, every name of an act and a provision,
-and the budget of 120 requests a minute. The registry entry for `0.9.0` follows only once an image
-built from that source serves the card with `0.9.0`, and is published by the operator. The registry
+and the budget of 120 requests a minute. The registry has listed `0.9.0` since 2026-12-25. An entry
+for a new version follows only once an image built from that source serves the card with that
+version, and is published by the operator. The registry
 description, `server.json`'s `description`, equals the card's `DESCRIPTION` in `card.py` and is at
 most 100 characters. The plugin's `plugin.json` states no version on purpose, so an install follows
 the repository and nothing there moves with a release. Then publish the registry entry again, which

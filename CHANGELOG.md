@@ -2183,4 +2183,7 @@ Named rather than discovered later; the eval report's disagreement list is the l
   migration reports not ready once it has run. The MCP server is `0.9.0`, with `tools/list` at
   149,966 bytes over the test fixtures. It is not an explanation, so the number of explained changes
   is as it was. No prompt, recording or published figure moved, and no model was called.
-  `docs/limitations.md` has what the sentence cannot see.
+  `docs/limitations.md` has what the sentence cannot see. The hosted record's index was rebuilt with
+  it on 2026-12-25, published from `19bcb75e` to `02962b09`: one commit of 72 `index.json` files,
+  100 rows with a sentence, and no entry rewritten. A second run found nothing to write, and no
+  email went out because of it. The MCP Registry lists `0.9.0` since the same day.
