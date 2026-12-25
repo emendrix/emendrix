@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 """Cut the test cases for `src/emendrix/output/row_note.py` out of the public change record.
 
-`tests/fixtures/row_cases/` holds seven changes whose table rows moved, each cut down to the rows
+`tests/fixtures/row_cases/` holds eight changes whose table rows moved, each cut down to the rows
 a test asks about and a window of both texts round them. They were cut from
 https://github.com/emendrix/changelogs at commit 19bcb75e (2026-12-25), so check that commit out
 first. The same clone gives the same bytes, and no cell or text is ever typed by hand.
@@ -25,6 +25,7 @@ from pathlib import Path
 
 CASES = (  # act, version, unit, keys (None keeps the whole change)
     ("32006R1907", "02006R1907-20120605", "AN XVII", ("61",)),
+    ("32006R1907", "02006R1907-20140822", "AN XVII", ("607-624-00-8", "607-698-00-1")),
     ("32008R1272", "02008R1272-20191201", "AN VI", ("649-282-00-2",)),
     ("32008R1272", "02008R1272-20200101", "AN VI", ("648-055-00-5",)),
     ("32009R1223", "02009R1223-20150416", "AN V", None),

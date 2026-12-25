@@ -36,6 +36,9 @@ REFUSED = (
 )
 """A removed row's number is still printed in the later text."""
 
+HANDED_OVER = "02006R1907-20140822_AN-XVII"
+"""An added row is printed inside another entry's rows, and is read as holding the rest of them."""
+
 PITCH = "02008R1272-20200101_AN-VI"
 ADDED_ENTRY = "02006R1907-20120605_AN-XVII"
 TEXT_OUTSIDE = "02009R1223-20160812_AN-V"

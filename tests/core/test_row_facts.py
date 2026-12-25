@@ -4,13 +4,15 @@ from __future__ import annotations
 
 import pytest
 
-from emendrix.core import RowFacts, row_facts
+from emendrix.core import RowFacts, TableEntry, row_facts
 from row_cases import (
     ADDED_ENTRY,
+    HANDED_OVER,
     PITCH,
     PRINTED_BEFORE,
     REFUSED,
     TEXT_OUTSIDE,
+    UNIT,
     row_case,
     toy_change,
     toy_entry,
@@ -68,6 +70,35 @@ def test_an_amended_row_with_the_same_letters_and_digits_gives_nothing(
 ) -> None:
     amended = toy_move(toy_entry("7", before), toy_entry("7", after))
     assert row_facts(toy_change(amended)) is None
+
+
+def test_an_entry_whose_rows_went_to_a_row_printed_inside_it_gives_nothing() -> None:
+    change = row_case(HANDED_OVER)
+    assert change.table_entries is not None
+    assert [row.kind for row in change.table_entries.changes] == ["amended", "added"]
+    assert row_facts(change) is None
+
+
+def _rows(key: str, *cells: str, table: int = 1) -> TableEntry:
+    entry = toy_entry(key, cells[0], at=(UNIT, table))
+    return entry.model_copy(update={"rows": tuple((cell,) for cell in cells)})
+
+
+def test_cells_that_one_other_row_took_or_gave_are_no_amendment() -> None:
+    whole, short = _rows("7", "alpha", "beta"), _rows("7", "alpha")
+    taker = _rows("8", "gamma", "beta")
+    assert row_facts(toy_change(toy_move(whole, short), toy_move(None, taker))) is None
+    assert row_facts(toy_change(toy_move(short, whole), toy_move(taker, None))) is None
+
+
+def test_a_row_that_lost_cells_no_row_beside_it_took_is_amended() -> None:
+    lost = toy_move(_rows("7", "alpha", "beta"), _rows("7", "alpha"))
+    changed = toy_move(_rows("7", "alpha", "beta"), _rows("7", "alpha", "delta"))
+    taker = toy_move(None, _rows("8", "gamma", "beta"))
+    elsewhere = toy_move(None, _rows("8", "gamma", "beta", table=2))
+    had_it = toy_move(_rows("8", "gamma", "beta"), _rows("8", "epsilon", "beta"))
+    for moves in ((lost,), (changed, taker), (lost, elsewhere), (lost, had_it)):
+        assert row_facts(toy_change(*moves)) is not None
 
 
 def test_nine_words_outside_the_rows_are_told_and_ten_are_too_many() -> None:

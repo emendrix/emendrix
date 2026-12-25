@@ -16,13 +16,13 @@ rows with the corroboration measured 33,166; the default page of 15 rows, the on
 carries the corroboration, measures 28,296 (rows 14,566), which is held to 30,000. With the
 fields a row has gained since, it measured 29,155 on 2026-12-25.
 
-A second event has a page of 15 rows that each carry a `row_note` of 300 characters, the median of
-the 101 the hosted record gives, and names its own 15 units under two signals. It measured 24,980
-on 2026-12-25 and is held to the same 30,000. It is a separate event because the two do not meet:
-over the hosted record that day no event had more than 4 rows with a `row_note`, no row of the
-Capital Requirements Regulation had one, and the largest default page, read without a site
-catalogue, measured 27,094 and held none. Were all 15 rows of the first event to carry one, its
-page would measure 33,655.
+A second event has a page of 15 rows that each carry a `row_note` of 300 characters, about the
+median of the 100 the hosted record gives (298), and names its own 15 units under two signals. It
+measured 24,980 on 2026-12-25 and is held to the same 30,000. It is a separate event because the
+two do not meet: over the hosted record that day no event had more than 4 rows with a `row_note`,
+no row of the Capital Requirements Regulation had one, and the largest default page, read without
+a site catalogue, measured 27,094 and held none. Were all 15 rows of the first event to carry one,
+its page would measure 33,655.
 """
 
 from __future__ import annotations

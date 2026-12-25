@@ -457,10 +457,11 @@ no model writes it, and it ends by saying so. It takes the place of the count li
 `12 more changed only in whitespace and are not listed.` stays, because the sentence does not carry
 that. The gap sentence, the headings and the rows stay too. The gap sentence gives both versions'
 counts where they differ, and the computed one gives the larger. The sentence is left out, and the
-count line stays whole, for a provision inserted or deleted whole and in three cases more: a row
+count line stays whole, for a provision inserted or deleted whole and in four cases more: a row
 that is gone has an identifier the later text still prints, so it may only have moved; a row that
-differs holds the same letters and digits on both sides; or ten or more changed words are not
-accounted for by the listed rows. Fewer than ten are said, as `Text outside these rows also
+differs holds the same letters and digits on both sides; a row differs only by cells that another
+moved row of its table took or gave; or ten or more changed words are not accounted for by the
+listed rows. Fewer than ten are said, as `Text outside these rows also
 changed.` It never ranks rows, says what a row means or says that the listed rows are all that
 changed.
 

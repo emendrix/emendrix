@@ -245,10 +245,12 @@ parenthesis appears only when it counts something; a delta with no changes reads
 place**: which rows are new, which read differently and which are gone, each by its key, its name
 and one identifier, the first ten by name and the rest counted, then what was not compared. No
 model writes it, and it ends by saying so. It is not shown for a unit inserted or deleted whole,
-nor in three cases, and there the `Table entries:` line stays:
+nor in four cases, and there the `Table entries:` line stays:
 
 - a row that is gone has an identifier the later text still prints, so the row may only have moved;
 - a row that differs holds the same letters and digits on both sides;
+- a row differs only by cells that another moved row of its table took or gave, as when a new row is
+  printed inside an entry's rows, so none of the entry's own words changed;
 - ten or more changed words are not accounted for by the listed rows.
 
 Below ten, changed words outside the rows are said: `Text outside these rows also changed.` The

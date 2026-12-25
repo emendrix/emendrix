@@ -2165,20 +2165,22 @@ Named rather than discovered later; the eval report's disagreement list is the l
   history. A changelogs repository published before that date keeps such explanations until the same
   command is run over it.
 - **A change can name the table rows it moved in one computed sentence, since 2026-12-25.** It says
-  which rows of a substance table are new, which read differently and which are gone, by number, name
-  and one identifier, up to ten by name and the rest counted, then what was not compared. It is
+  which rows of a substance table are new, which read differently and which are gone, by number,
+  name and one identifier, up to ten by name and the rest counted, then what was not compared. It is
   computed from the row diff and written by no model, and no judging stage reads it. It is left out
   where naming the rows could mislead: not shown when the later text still prints an identifier of a
-  row that is gone, not when a row that differs holds the same letters and digits, and not when ten or
-  more changed words lie outside the listed rows. Read over the public record at `19bcb75e` on
-  2026-12-25 (467 entries), 209 changes have moved rows and 101 of them get the sentence; the other
-  108 keep the plain count. That was a reading, and nothing was published by it. **No sentence means
-  "not shown", not "no row moved", and none ever says that nothing else changed.** The site's pages, the provision feeds and new Markdown print it. The
-  act index stores it as `row_note` on each row, with `""` where there is none, and the emails, the
-  private feed and the MCP server read it from there. The index schema stays `1.0`, and the payload,
-  which does not carry it, stays `1.5`. An index written before the field gains it from `emendrix
-  index rebuild`, and a service database then needs one `load --rebuild`. The service gains migration
-  `0008`; a service image older than that migration reports not ready once it has run. The MCP server
-  is `0.9.0`, with `tools/list` at 149,966 bytes over the test fixtures. It is not an explanation, so
-  the number of explained changes is as it was. No prompt, recording or published figure moved, and no
-  model was called. `docs/limitations.md` has what the sentence cannot see.
+  row that is gone, not when a row that differs holds the same letters and digits, not when a row
+  differs only by cells that another moved row of its table took or gave, and not when ten or more
+  changed words lie outside the listed rows. Read over the public record at `19bcb75e` on 2026-12-25
+  (467 entries), 209 changes have moved rows and 100 of them get the sentence; the other 109 keep
+  the plain count. That was a reading, and nothing was published by it. **No sentence means "not
+  shown", not "no row moved", and none ever says that nothing else changed.** The site's pages, the
+  provision feeds and new Markdown print it. The act index stores it as `row_note` on each row, with
+  `""` where there is none, and the emails, the private feed and the MCP server read it from there.
+  The index schema stays `1.0`, and the payload, which does not carry it, stays `1.5`. An index
+  written before the field gains it from `emendrix index rebuild`, and a service database then needs
+  one `load --rebuild`. The service gains migration `0008`; a service image older than that
+  migration reports not ready once it has run. The MCP server is `0.9.0`, with `tools/list` at
+  149,966 bytes over the test fixtures. It is not an explanation, so the number of explained changes
+  is as it was. No prompt, recording or published figure moved, and no model was called.
+  `docs/limitations.md` has what the sentence cannot see.

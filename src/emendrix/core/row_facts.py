@@ -1,14 +1,17 @@
 """When the moved rows of a change's tables can be named without misleading a reader.
 
 The keyed diff of a table is exact about the rows it paired and says nothing about the rest of
-the text. Three guards decide whether naming those rows is safe, and where one fails there is no
+the text. Four guards decide whether naming those rows is safe, and where one fails there is no
 answer rather than a weaker one:
 
 1. **No removed row's identifier is still printed.** A row under another key, or in another
    table, would make "no longer has" read as if the subject were gone.
 2. **No amended row has the same letters and digits on both sides.** `same_letters` is not used
    here: it also counts mathematical signs, and a row that differs only in a sign must stop this.
-3. **Few words changed outside the listed rows.** Words are counted and never placed, so text
+3. **No amended row only gave its cells to another listed row, or only took them from one.** A row
+   printed inside another entry's rows takes the rest of them with it when the table is read, and
+   the entry then reads as amended though none of its words changed.
+4. **Few words changed outside the listed rows.** Words are counted and never placed, so text
    that only moved is not seen, and nothing built on this may say that nothing else changed.
 
 An identifier is a value of whatever scheme the corpus gave it, and every scheme counts the same.
@@ -59,6 +62,8 @@ def row_facts(change: Change) -> RowFacts | None:
         return None
     if any(_same_cells(row) for row in rows if row.kind == "amended"):
         return None
+    if _cells_handed_over(rows):
+        return None
     outside = _outside_words(before, after, rows)
     if outside >= OUTSIDE_LIMIT:
         return None
@@ -98,6 +103,25 @@ def _same_cells(row: EntryChange) -> bool:
 def _letters(entry: TableEntry | None) -> list[list[str]]:
     rows = entry.rows if entry is not None else ()
     return [[_NOT_LETTERS.sub("", _folded(cell or "")) for cell in cells] for cells in rows]
+
+
+def _cells_handed_over(rows: Iterable[EntryChange]) -> bool:
+    """Whether an amended row differs only by cells that one other row of its table took or gave."""
+    sides = [(row, _printed_cells(row.before), _printed_cells(row.after)) for row in rows]
+    for row, before, after in sides:
+        lost, gained = before - after, after - before
+        if row.kind != "amended" or bool(lost) == bool(gained):
+            continue
+        for other, had, has in sides:
+            beside = (other.container, other.table) == (row.container, row.table)
+            if other is not row and beside and lost <= has - had and gained <= had - has:
+                return True
+    return False
+
+
+def _printed_cells(entry: TableEntry | None) -> Counter[str]:
+    rows = entry.rows if entry is not None else ()
+    return Counter(cell for cells in rows for cell in cells if cell and cell.strip())
 
 
 def _outside_words(before: str, after: str, rows: Iterable[EntryChange]) -> int:

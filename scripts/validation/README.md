@@ -177,7 +177,7 @@ while the record's changes were made to older ones. A one-sided change says the 
 change to the twin from the same amending act, not that one was due; no figure here says a
 provision is equivalent to another or should change with it.
 
-`row_cases.py` cuts the seven changes in `tests/fixtures/row_cases/` out of the public change
+`row_cases.py` cuts the eight changes in `tests/fixtures/row_cases/` out of the public change
 record: the rows a test asks about, and a window of whole lines of both texts round them. The
 tests of the sentence that names a change's moved table rows (`src/emendrix/output/row_note.py`)
 read them. It is stdlib only, does not import the package, and retypes nothing. The files were cut

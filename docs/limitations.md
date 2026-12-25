@@ -395,17 +395,19 @@ counts).
 
 **The sentence that names a change's moved rows shows some of them, and never all that changed.**
 Since 2026-12-25 one computed sentence (`row_note`) names the rows that are new, read differently or
-are gone. No sentence means "not shown", not "no row moved": it is left out when the later text still
-prints an identifier of a row that is gone, when a row that differs holds the same letters and digits
-on both sides, and when ten or more changed words are not accounted for by the listed rows. A
-provision inserted or deleted whole has none either. The plain count of moved rows stays on the pages
-in those cases, and the payload lists every row. What the sentence cannot see:
+are gone. No sentence means "not shown", not "no row moved": it is left out when the later text
+still prints an identifier of a row that is gone, when a row that differs holds the same letters and
+digits on both sides, when a row differs only by cells that another moved row of its table took or
+gave, and when ten or more changed words are not accounted for by the listed rows. A provision
+inserted or deleted whole has none either. The plain count of moved rows stays on the pages in those
+cases, and the payload lists every row. What the sentence cannot see:
 
 - *Text that only moved.* Words outside the rows are counted and not placed, so a paragraph printed
   somewhere else in the same provision reads as no change.
-- *A renumbered row.* It is one row gone and one new to the diff. No sentence is shown when the row
-  prints an identifier, because the later text still prints it. A renumbered row with no identifier
-  is named as gone and as new, and nothing connects the two.
+- *A renumbered row.* It is one row gone and one new to the diff. No sentence is shown when an
+  identifier of the row that is gone is still printed. A renumbered row with no identifier is named
+  as gone and as new, and nothing connects the two. Where another row took the old number, the diff
+  sees that number's row as amended and the new number's row as added, and the sentence says so.
 - *Footnotes.* A footnote's text is outside the rows. A short edit to one is said only as "Text
   outside these rows also changed.", without naming the footnote or the row it belongs to.
 - *Rows without a number or name of their own.* They are not compared, and the sentence counts them.
