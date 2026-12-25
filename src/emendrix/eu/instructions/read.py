@@ -3,7 +3,7 @@
 The pattern table, the clause extraction and the walk, and nothing else: what the records
 *are* is `model.py`, which is also where the signal built out of them lives, and what the
 records are scored against is `emendrix.eu.instructions` (the package docstring). What a
-clause *points at* is `eu/references.py`.
+clause *points at* is `targets.py`, over the grammar in `eu/references.py`.
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ from datetime import date
 from typing import Final
 from xml.etree.ElementTree import Element
 
-from emendrix.core import ActId, ChangeType, ProvisionLocation
+from emendrix.core import ActId, ChangeType, LocationCode, ProvisionLocation
 from emendrix.eu.formex.amending import named_act
 from emendrix.eu.formex.documents import act_documents, documents_of, unit_elements
 from emendrix.eu.formex.locations import decode_identifier
@@ -24,8 +24,9 @@ from emendrix.eu.instructions.final_provisions import read_effect_dates
 from emendrix.eu.instructions.model import InstructionParse, InstructionRecord, UnreadInstruction
 from emendrix.eu.instructions.notice_dates import ActDates
 from emendrix.eu.instructions.quotations import quoted_locations
+from emendrix.eu.instructions.targets import Target, read_targets
 from emendrix.eu.packages import FormexPackage
-from emendrix.eu.references import parse_reference, read_range, resolve
+from emendrix.eu.references import parse_reference
 
 __all__ = ["AMEND", "INSTRUCTION_VERBS", "parse_instructions"]
 
@@ -170,25 +171,26 @@ class _Reader:
         marker = "" if enumerator is None else flat_text(enumerator)
         where = f"{source} {marker}".strip()
         clause = _clause(node)
-        location = resolve(clause, context)
+        targets = read_targets(clause, context)
         sublists = node.findall("P/LIST")
         if sublists:
+            location = targets[0].location if targets else None
             for element in sublists:
                 self._read_list(element, location, where, act)
             return
-        self._emit(node, clause, location, where, act)
+        self._emit(node, clause, targets, where, act)
 
     def _read_clause(
         self, node: Element, context: ProvisionLocation | None, source: str, act: ActId | None
     ) -> None:
         clause = _clause(node)
-        self._emit(node, clause, resolve(clause, context), source, act)
+        self._emit(node, clause, read_targets(clause, context), source, act)
 
     def _emit(
         self,
         node: Element,
         clause: str,
-        location: ProvisionLocation | None,
+        targets: tuple[Target, ...],
         where: str,
         act: ActId | None,
     ) -> None:
@@ -203,18 +205,27 @@ class _Reader:
         dated = self.effect.for_clause(clause, where)
         quoted = quoted_locations(node, self.package)
         if kind is ChangeType.INSERTED and quoted:
-            for target in quoted:
-                self._record(target, kind, where, act, dated, from_quotation=True)
+            host = _one_article(targets)
+            for location in quoted:
+                located = _hosted(location, host)
+                self._record(located, kind, where, act, dated, from_quotation=True)
             return
-        if location is None:
+        if not targets:
             self._miss(clause, where, "no provision reference")
             return
-        location, through = read_range(clause, location)
-        if kind is ChangeType.INSERTED and location.depth == 1:
+        for target in targets:
             # The prose never names what it inserts, so a lone top-level reference is the
             # host of the insertion, not the thing inserted.
-            kind = ChangeType.MODIFIED
-        self._record(location, kind, where, act, dated, from_quotation=False, through=through)
+            hosts = kind is ChangeType.INSERTED and target.location.depth == 1
+            self._record(
+                target.location,
+                ChangeType.MODIFIED if hosts else kind,
+                where,
+                act,
+                dated,
+                from_quotation=False,
+                through=target.through,
+            )
 
     def _record(
         self,
@@ -244,6 +255,26 @@ class _Reader:
     def _miss(self, clause: str, where: str, reason: str) -> None:
         if _INSTRUCTION_HINT.search(clause):
             self.unread.append(UnreadInstruction(source_ref=where, clause=clause, reason=reason))
+
+
+def _one_article(targets: tuple[Target, ...]) -> ProvisionLocation | None:
+    """The one article an instruction is about, or `None` when it names several or none."""
+    units = {target.location.top_level for target in targets}
+    if len(units) != 1 or any(target.through is not None for target in targets):
+        return None
+    (unit,) = units
+    return unit if unit.segments[0].code is LocationCode.AR else None
+
+
+def _hosted(quoted: ProvisionLocation, host: ProvisionLocation | None) -> ProvisionLocation:
+    """`quoted` in the article its instruction names, when it is a paragraph.
+
+    The quoted paragraph's own identifier can carry a mistyped article: point 24 of `32024R1183`
+    inserts into Article 26 and marks the text as Article 24. A quoted article stands for itself.
+    """
+    if host is None or quoted.depth == 1 or quoted.segments[0].code is not LocationCode.AR:
+        return quoted
+    return ProvisionLocation(segments=(*host.segments, *quoted.segments[1:]))
 
 
 def _numbered_hosts(article: Element) -> list[tuple[Element, Element]]:

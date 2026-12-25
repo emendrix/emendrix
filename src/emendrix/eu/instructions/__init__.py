@@ -15,9 +15,12 @@ whose value is its independence.
 
 ## Where a location comes from, in order
 
-1. The clause's own reference, resolved inside its parent's (`eu/references.py`).
+1. The clause's own reference, resolved inside its parent's (`eu/references.py`). It is read from
+   the words before the verb and before any quoted *"the words …"*, and a list of articles or
+   annexes gives one record for each member (`targets.py`).
 2. For an insertion, the quoted provision's identifier — `AR 4a`, `AR 5 PA 1a`, or an
-   `INCL.ELEMENT` pointing at the annex document the act ships alongside (`AN XIV`).
+   `INCL.ELEMENT` pointing at the annex document the act ships alongside (`AN XIV`). A quoted
+   paragraph takes the article the instruction names, where it names one.
 3. Nothing: the clause is counted as an unread instruction and never guessed at.
 
 **An insertion clause that names only a top-level unit is inserting into it, not creating it.**

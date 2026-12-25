@@ -20,10 +20,14 @@ both forms and needs no separate rule for either.
 it starts at a top-level unit (`AR`/`AN`) and relative otherwise; `resolve` is where the two
 meet.
 
-What is deliberately *not* read: enumerations beyond their first member ("points 7 and 9" →
-`PO 7`) and sentence coordinates ("in the first sentence"). Each lands one level shallower than
-the prose allows, which is a coarser coordinate and never a wrong unit, and the unit is what the
-metrics score.
+**Numbers are read whole.** An article keeps all its letters (`AR 325az`), and an annex is a numeral
+in capitals that may carry one small letter (`AN Va`), so "the Annex is replaced" names no annex.
+
+**One location comes out of one clause here.** A list of articles or annexes is read in
+`eu/instructions/targets.py`, which gives each member its own. What is deliberately *not* read is
+an enumeration below that level beyond its first member ("points 7 and 9" → `PO 7`), and a sentence
+coordinate ("in the first sentence"). Each lands one level shallower than the prose allows, which
+is a coarser coordinate and never a wrong unit, and the unit is what the metrics score.
 
 **A range is read as its two ends.** "Articles 15 to 21" does not say which articles stand between
 them (15a may, or 17 may be gone), so `resolve` answers with the first and `read_range` adds the
@@ -39,7 +43,9 @@ from typing import Final
 from emendrix.core import LocationCode, LocationSegment, ProvisionLocation
 
 __all__ = [
+    "DIVISIONS",
     "ORDINALS",
+    "TOP_LEVEL",
     "article_range",
     "parse_reference",
     "read_range",
@@ -66,14 +72,15 @@ _ORDINAL_ALTERNATION: Final = "|".join(ORDINALS)
 # One alternation, one named group per form, with the example each form was read from.
 _REFERENCE: Final = re.compile(
     rf"""
-      (?P<article>\bArticles?\s+(?P<art>\d+[a-z]?)          # "Article 4a", "Articles 5"
-        (?:\s*\((?P<art_para>\d+[a-z]?)\))?)                # "Article 1(2)"
-    | (?P<annex>\bAnnex(?:es)?\s+(?P<an>[IVXLCDM]+|\d+[a-z]?)\b)   # "Annex IX"
+      (?P<article>\bArticles?\s+(?P<art>\d+[a-z]*)\b       # "Article 4a", "Article 325az"
+        (?:\s*\((?P<art_para>\d+[a-z]*)\))?)                # "Article 1(2)"
+    # "Annex IX", "Annex Va": the numeral in capitals, or "the Annex is" names an annex.
+    | (?P<annex>\bAnnex(?:es)?\s+(?P<an>(?-i:[IVXLCDM]+[a-z]?)|\d+[a-z]?)\b)
     | (?P<appendix>\bAppendix\s+(?P<app>[IVXLCDM]+|\d+[a-z]?)\b)   # "Appendix 1"
     | (?P<section>\bSections?\s+(?P<sct>[0-9A-Za-z][0-9A-Za-z.]*?)\.?(?=[\s,]|$))  # "Section 5.1"
     # "Part C" — the enumerator must be written as one, or "the introductory part" is a part.
     | (?P<part>\bParts?\s+(?-i:(?P<prt>[IVXLCDM]{{1,6}}|[A-Z]|\d+))\b)
-    | (?P<paragraph>\bparagraphs?\s+(?P<pa>\d+[a-z]?))             # "paragraph 1a"
+    | (?P<paragraph>\bparagraphs?\s+(?P<pa>\d+[a-z]*)\b)           # "paragraph 1a"
     | (?P<ordinal_paragraph>\bthe\s+(?P<ord_pa>{_ORDINAL_ALTERNATION})\s+paragraph\b)
     | (?P<subparagraph>\bthe\s+(?P<ord_aln>{_ORDINAL_ALTERNATION})\s+subparagraph\b)
     | (?P<indent>\bthe\s+(?P<ord_tire>{_ORDINAL_ALTERNATION})\s+indent\b)
@@ -104,14 +111,14 @@ At most one coordinate per rank survives, so the ranks are what decides that "po
 is one point and "Part C, section 6.6.2" is two coordinates rather than one.
 """
 
-_TOP_LEVEL: Final = frozenset({LocationCode.AR, LocationCode.AN, LocationCode.APP})
+TOP_LEVEL: Final = frozenset({LocationCode.AR, LocationCode.AN, LocationCode.APP})
 
 _RANGE: Final = re.compile(
     r"\b(?:[Aa]rticles\s+(\d+[a-z]*)\s+to\s+(\d+[a-z]*)"  # "Articles 495i to 495v"
     r"|[Aa]nnexes\s+([IVXLCDM]+[a-z]?)\s+to\s+([IVXLCDM]+[a-z]?))\b"  # "Annexes VI to X"
 )
 
-_DIVISIONS: Final = frozenset({LocationCode.PRT, LocationCode.SCT})
+DIVISIONS: Final = frozenset({LocationCode.PRT, LocationCode.SCT})
 """Beside an article these name the division it sits in; inside an annex they are coordinates."""
 
 
@@ -122,7 +129,9 @@ def _segments_of(matched: re.Match[str]) -> list[tuple[LocationCode, str | None]
             found.append((LocationCode.PA, matched["art_para"].lower()))
         return found
     if matched["annex"]:
-        return [(LocationCode.AN, matched["an"].upper())]
+        # `AN Va` is the metadata's own spelling of a lettered annex.
+        number = matched["an"]
+        return [(LocationCode.AN, number.upper() if number[0].isdigit() else number)]
     if matched["appendix"]:
         return [(LocationCode.APP, matched["app"].upper())]
     if matched["section"]:
@@ -182,7 +191,7 @@ def resolve(clause: str, context: ProvisionLocation | None) -> ProvisionLocation
     and a clause that names nothing at all is the context itself.
     """
     segments = reference_segments(clause)
-    if segments and segments[0].code in _TOP_LEVEL:
+    if segments and segments[0].code in TOP_LEVEL:
         return ProvisionLocation(segments=segments)
     if context is None:
         return ProvisionLocation(segments=segments) if segments else None
@@ -200,7 +209,7 @@ def article_range(clause: str) -> tuple[str, str] | None:
     first, last, first_annex, last_annex = found[0]
     if first:
         return f"AR {first}", f"AR {last}"
-    return f"AN {first_annex.upper()}", f"AN {last_annex.upper()}"
+    return f"AN {first_annex}", f"AN {last_annex}"
 
 
 def read_range(
@@ -215,6 +224,6 @@ def read_range(
     if ends is None or location.top_level.canonical != ends[0]:
         return location, None
     unit, *tail = location.segments
-    if unit.code is LocationCode.AR and all(segment.code in _DIVISIONS for segment in tail):
+    if unit.code is LocationCode.AR and all(segment.code in DIVISIONS for segment in tail):
         location = location.top_level
     return location, ProvisionLocation.parse(ends[1])

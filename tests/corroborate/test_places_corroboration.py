@@ -130,7 +130,7 @@ def test_a_title_lists_the_article_whose_text_did_not_change() -> None:
     assert "AR 22" not in rows(agencies)
     assert len(rows(agencies)) == 53
     assert reasons(agencies) == {
-        DisputeReason.INSTRUCTION_SILENT: 7,
+        DisputeReason.INSTRUCTION_SILENT: 3,
         DisputeReason.KIND_MISMATCH: 6,
     }
 

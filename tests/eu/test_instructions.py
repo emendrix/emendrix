@@ -334,7 +334,8 @@ def test_a_list_whose_lead_in_amends_nothing_is_not_read() -> None:
         ("the following Articles 495i to 495v are inserted:", ("AR 495i", "AR 495v")),
         ("Chapter III, containing Articles 15 to 29, is deleted;", ("AR 15", "AR 29")),
         ("Annexes VI to X to Regulation (EC) No 1907/2006 are amended", ("AN VI", "AN X")),
-        ("Annexes I to Va are amended", ("AN I", "AN VA")),
+        # The metadata writes a lettered annex `AN Va`, so the claim has to use that spelling.
+        ("Annexes I to Va are amended", ("AN I", "AN Va")),
         ("Articles 7 and 9 are deleted;", None),
         ("Article 5 is replaced by the following:", None),
         ("Articles 15 to 21 and Articles 23 to 27 are deleted;", None),
