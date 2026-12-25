@@ -113,7 +113,7 @@ class ModelMetrics(BaseModel):
     no_evidence: int = Field(
         default=0,
         ge=0,
-        description="Changes a character cap left with two identical texts, never sent.",
+        description="Changes with an edit past the character cap, never sent.",
     )
     model_failed: int = Field(
         default=0,

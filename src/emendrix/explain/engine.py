@@ -24,8 +24,8 @@ worse of the two because it also shrinks the denominator every published rate is
 over (see `eval_/thresholds.py`, whose floors all move with it and so never catch it).
 
 **Two changes are answered without a call.** One the diff never saw carries no text at all
-(`NOTHING_TO_EXPLAIN`); one whose whole difference falls past the prompt's character cap carries
-two identical texts (`NO_EVIDENCE_PAST_CAP`). Both are counted states rather than failures, and
+(`NOTHING_TO_EXPLAIN`); one whose difference reaches past the prompt's character cap would be
+described from part of it (`cap_refusal`). Both are counted states rather than failures, and
 both keep their slot in the batch.
 
 **Replay touches nothing.** In `CassetteMode.REPLAY` the provider agent is never constructed,
@@ -43,7 +43,6 @@ from pydantic_ai.models import Model
 from pydantic_ai.settings import ModelSettings
 
 from emendrix.core import Change, Delta
-from emendrix.explain.capping import NO_EVIDENCE_PAST_CAP
 from emendrix.explain.cassette import (
     Cassette,
     CassetteCorrupt,
@@ -241,20 +240,18 @@ class ExplainEngine:
         )
 
     def _no_evidence(self, change: Change, parts: PromptParts) -> ExplainedChange:
-        """A prompt the character cap emptied: both texts identical, nothing to describe.
+        """A prompt the character cap hid an edit from, whole or in part.
 
         The refusal is deterministic and it is made here rather than asked of the model, which
-        has no way to answer it: shown two identical prefixes it can only say "no visible
-        difference", which is a vacuous claim about a change that really happened. No exchange
+        has no way to answer it: it cannot tell an edit it was not shown from no edit, nor
+        unchanged text cut on one side from text that was added or removed. No exchange
         takes place, so there is no cassette key; the change keeps its slot and ships with its
         verbatim before and after, which are the parts of the entry a reader can check, and
         `dropped_chars` says how much of them the model never saw.
         """
         return ExplainedChange(
             provision=change.provision,
-            unavailable=ExplanationUnavailable(
-                kind="no_evidence_past_cap", reason=NO_EVIDENCE_PAST_CAP
-            ),
+            unavailable=ExplanationUnavailable(kind="no_evidence_past_cap", reason=parts.refusal),
             dropped_chars=parts.dropped_chars,
             no_evidence=True,
         )

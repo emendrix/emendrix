@@ -22,7 +22,13 @@ from emendrix.core.location import ProvisionLocation
 if TYPE_CHECKING:  # `delta` derives its `same_letters` here
     from emendrix.core.delta import Delta
 
-__all__ = ["CorrectionSource", "Corrections", "same_letters", "with_corrections"]
+__all__ = [
+    "CorrectionSource",
+    "Corrections",
+    "last_real_edit",
+    "same_letters",
+    "with_corrections",
+]
 
 Corrections = Mapping[ProvisionLocation, tuple[str, ...]]
 """Top-level unit → the corrections that alone account for its new edits, sorted."""
@@ -51,6 +57,25 @@ def same_letters(before: str | None, after: str | None) -> bool:
         return False
     kept = _letters(before)
     return bool(kept) and kept == _letters(after)
+
+
+def last_real_edit(before: str, after: str) -> tuple[int, int]:
+    """Where the last edit to a letter, digit or mathematical sign ends, in each text.
+
+    Read from the end backwards over what `same_letters` counts, so spacing, punctuation and
+    capitals never are one. `(0, 0)` when there is no such edit. An accent stored as a separate
+    character may count as an edit: that errs towards seeing one.
+    """
+    i, j = len(before), len(after)
+    while True:
+        while i and not _counts(before[i - 1]):
+            i -= 1
+        while j and not _counts(after[j - 1]):
+            j -= 1
+        if not i or not j or before[i - 1].casefold() != after[j - 1].casefold():
+            return i, j
+        i -= 1
+        j -= 1
 
 
 def _letters(text: str) -> str:

@@ -33,8 +33,10 @@ from emendrix.core import (
 )
 from emendrix.eu.cellar import CellarClient
 from emendrix.explain import (
+    EDIT_PAST_CAP,
     FENCE_TOKEN_CHARS,
     MAX_SENTENCES,
+    NO_EVIDENCE_PAST_CAP,
     SYSTEM_PROMPT,
     CitedSentence,
     ExplainContext,
@@ -350,13 +352,48 @@ def test_a_difference_at_the_last_visible_character_is_still_evidence() -> None:
     change = toy_change(
         ChangeType.MODIFIED,
         before=ProvisionText(SHARED + "Bo empties the hallway bin."),
-        after=ProvisionText(SHARED + "Cy empties the hallway bin."),
+        after=ProvisionText(SHARED + "Co empties the hallway bin."),
     )
     parts = build_prompt(
         change, toy_context(change), ExplainSettings(text_char_cap=len(SHARED) + 1)
     )
     assert not parts.no_evidence
     assert parts.truncated
+
+
+def _refusal(before: str, after: str, cap: int) -> str:
+    change = toy_change(
+        ChangeType.MODIFIED, before=ProvisionText(before), after=ProvisionText(after)
+    )
+    return build_prompt(change, toy_context(change), ExplainSettings(text_char_cap=cap)).refusal
+
+
+def test_an_edit_past_the_cap_is_refused_even_with_another_in_view() -> None:
+    before = "Bo sweeps. " + SHARED + "Bo empties the hallway bin."
+    after = "Cy sweeps. " + SHARED + "Cy empties the hallway bin."
+    assert _refusal(before, after, 60) == EDIT_PAST_CAP
+    assert _refusal(before, after, len(before)) == ""
+
+
+def test_an_edit_that_starts_in_view_and_runs_past_the_cap_is_refused() -> None:
+    assert _refusal("Bo sweeps. ", "Bo sweeps. " + SHARED, 60) == EDIT_PAST_CAP
+
+
+def test_an_insertion_in_view_that_shifts_the_unchanged_tail_is_asked_about() -> None:
+    """The two texts are cut at different places in the same sentences, and nothing is hidden."""
+    assert _refusal("Bo sweeps. " + SHARED, "Bo sweeps twice. " + SHARED, 60) == ""
+
+
+def test_spacing_past_the_cap_is_not_an_edit() -> None:
+    tail = "Bo empties the bin."
+    before = "Bo sweeps. " + SHARED + tail
+    after = "Cy sweeps. " + SHARED + tail.replace(" ", "\n")
+    assert _refusal(before, after, 60) == ""
+
+
+def test_identical_capped_texts_keep_their_own_reason() -> None:
+    """Only spacing differs further on, so no real edit is found and there is still nothing."""
+    assert _refusal(SHARED + "a b", SHARED + "a  b", 60) == NO_EVIDENCE_PAST_CAP
 
 
 def test_a_deferral_with_identical_capped_texts_keeps_its_dates_as_evidence() -> None:

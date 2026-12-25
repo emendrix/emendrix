@@ -13,6 +13,7 @@ from emendrix.core import (
     ProvisionRef,
     ProvisionText,
     VersionId,
+    last_real_edit,
     same_letters,
     with_corrections,
 )
@@ -103,3 +104,18 @@ def test_same_letters_is_derived_when_read_back() -> None:
     assert Change.model_validate_json(change.model_dump_json()) == change
     older = change.model_dump(mode="json", exclude={"same_letters", "corrected_by"})
     assert Change.model_validate(older) == change
+
+
+@pytest.mark.parametrize(
+    ("before", "after", "ends"),
+    [
+        ("a b c", "a  b\nC.", (0, 0)),
+        ("one two three", "one 2 three", (7, 5)),
+        ("one three", "one two three", (3, 7)),
+        ("same start", "same start and more", (10, 19)),
+    ],
+)
+def test_the_last_real_edit_ends_where_the_shared_ending_starts(
+    before: str, after: str, ends: tuple[int, int]
+) -> None:
+    assert last_real_edit(before, after) == ends

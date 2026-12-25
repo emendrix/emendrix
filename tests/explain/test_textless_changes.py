@@ -51,6 +51,7 @@ from emendrix.eu.formex import parse_act
 from emendrix.eu.identifiers import Celex
 from emendrix.eu.modmeta import metadata_signal, parse_branch_modifications
 from emendrix.explain import (
+    EDIT_PAST_CAP,
     MODEL_FAILED,
     NO_EVIDENCE_PAST_CAP,
     NOTHING_TO_EXPLAIN,
@@ -123,6 +124,7 @@ def test_every_reader_facing_reason_is_free_of_markup() -> None:
     for reason in (
         NOTHING_TO_EXPLAIN,
         NO_EVIDENCE_PAST_CAP,
+        EDIT_PAST_CAP,
         MODEL_FAILED,
         PROVIDER_UNAVAILABLE,
         DIFF_ONLY_NOTE,
@@ -274,8 +276,9 @@ def test_the_real_reach_corroboration_reaches_this_stage_with_its_title_counted_
 
     Until 2026-10-08 it reached this stage as a textless metadata-only change and was skipped
     as `NOTHING_TO_EXPLAIN` while the rest of the delta was explained. It is counted in the
-    metadata signal's note now and never becomes a change, so every change of the real delta,
-    from the actual corroborator over the actual fixtures, reaches the model.
+    metadata signal's note now and never becomes a change. Every change of the real delta, from
+    the actual corroborator over the actual fixtures, reaches the model but one: Annex XVII,
+    about 407 000 characters a side, has edits far past the character cap.
     """
     computed = compute_delta(
         parse_act(package(client, REACH, REACH_2008)).tree,
@@ -294,4 +297,6 @@ def test_the_real_reach_corroboration_reaches_this_stage_with_its_title_counted_
 
     run = asyncio.run(engine().explain_delta(merged.delta))
     assert run.stats.changes == len(merged.delta.changes) == 45
-    assert run.stats.explained == len(merged.delta.changes)
+    refused = [result for result in run.results if result.no_evidence]
+    assert [result.provision.location.canonical for result in refused] == ["AN XVII"]
+    assert run.stats.explained == len(merged.delta.changes) - 1

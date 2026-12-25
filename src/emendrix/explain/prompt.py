@@ -44,7 +44,7 @@ from emendrix.core import (
     ChangeType,
     ProvisionLocation,
 )
-from emendrix.explain.capping import cap_text, shows_no_difference
+from emendrix.explain.capping import cap_refusal, cap_text
 from emendrix.explain.context import ExplainContext
 from emendrix.explain.rules import SYSTEM_PROMPT
 from emendrix.explain.schema import MAX_SENTENCES, Explanation
@@ -99,8 +99,8 @@ class PromptParts(BaseModel):
     """The exact two strings sent to the model, and what was dropped to fit them.
 
     `dropped_chars` is zero on the overwhelming majority of changes and is carried anyway,
-    because a cap that is invisible when it bites is the same as no cap at all. `no_evidence`
-    is the case where the cap did not merely trim the evidence, it removed all of it.
+    because a cap that is invisible when it bites is the same as no cap at all. `refusal`
+    is the case where the cap did not merely trim unchanged text, it hid an edit.
     """
 
     model_config = ConfigDict(frozen=True)
@@ -108,10 +108,14 @@ class PromptParts(BaseModel):
     system: str = Field(min_length=1)
     user: str = Field(min_length=1)
     dropped_chars: int = Field(default=0, ge=0)
-    no_evidence: bool = Field(
-        default=False,
-        description="The two capped texts are identical, so the prompt shows no difference.",
+    refusal: str = Field(
+        default="",
+        description="Why this prompt may not be sent: the cap hides an edit. Empty when it may.",
     )
+
+    @property
+    def no_evidence(self) -> bool:
+        return bool(self.refusal)
 
     @property
     def truncated(self) -> bool:
@@ -254,7 +258,7 @@ def build_prompt(
         system=SYSTEM_PROMPT,
         user="\n".join(body),
         dropped_chars=dropped,
-        no_evidence=shows_no_difference(change, resolved.text_char_cap),
+        refusal=cap_refusal(change, resolved.text_char_cap),
     )
 
 

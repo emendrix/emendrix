@@ -26,7 +26,9 @@ Layout:
 """
 
 from emendrix.explain.capping import (
+    EDIT_PAST_CAP,
     NO_EVIDENCE_PAST_CAP,
+    cap_refusal,
     cap_text,
     shows_no_difference,
 )
@@ -82,6 +84,7 @@ from emendrix.explain.settings import (
 __all__ = [
     "DEFAULT_CASSETTE_DIR",
     "DEFAULT_MODEL",
+    "EDIT_PAST_CAP",
     "FENCE_TOKEN_CHARS",
     "MAX_SENTENCES",
     "MODEL_FAILED",
@@ -114,6 +117,7 @@ __all__ = [
     "api_key_env",
     "build_context",
     "build_prompt",
+    "cap_refusal",
     "cap_text",
     "cassette_key",
     "contexts_for_delta",

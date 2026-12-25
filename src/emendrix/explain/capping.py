@@ -6,8 +6,9 @@ survives a character cap is not part of what a reviewer is reading it for.
 
 Two rules live here and they are the same rule twice. A cap that bites without saying so is a
 quiet lie about what the model was shown, so `cap_text` leaves a marker naming the count it
-dropped. A cap that removes the *whole* difference is worse than a lie about the evidence, it is
-the absence of any, so `shows_no_difference` detects that case and the stage refuses to ask.
+dropped. A cap that hides an edit is worse: the model describes the part it was shown as if it
+were the change, and unchanged text cut on one side only reads as added or removed. So
+`cap_refusal` finds an edit reaching past the cap, whole or in part, and the stage does not ask.
 Neither raises: both are counted outcomes that reach the report.
 """
 
@@ -15,9 +16,15 @@ from __future__ import annotations
 
 from typing import Final
 
-from emendrix.core import Change, ChangeType
+from emendrix.core import Change, ChangeType, last_real_edit
 
-__all__ = ["NO_EVIDENCE_PAST_CAP", "cap_text", "shows_no_difference"]
+__all__ = [
+    "EDIT_PAST_CAP",
+    "NO_EVIDENCE_PAST_CAP",
+    "cap_refusal",
+    "cap_text",
+    "shows_no_difference",
+]
 
 _TRUNCATION: Final = "\n[… truncated by emendrix: {dropped} characters omitted …]"
 
@@ -33,8 +40,8 @@ it was shown no evidence of, and what comes back is unverifiable prose the citat
 because the citation is to a real unit. Such a change ships with its verbatim texts, carrying
 this reason instead of sentences, and the count reaches the report.
 
-The refusal is about the whole difference being invisible, never about truncation as such: a
-truncated prompt whose visible prefixes differ is thin evidence, and the stage still asks. The
+The refusal is about an edit being invisible, never about truncation as such: a truncated prompt
+showing every edit is asked about. `EDIT_PAST_CAP` is the reason when only part is hidden. The
 expected refusal count over the 55 pinned subset changes is zero, derived 2026-08-09 from the
 committed fixtures without a model call: the corpus's one candidate is an annex of roughly
 51 000 characters a side whose first difference falls at character 8 484, well inside the
@@ -42,6 +49,15 @@ committed fixtures without a model call: the corpus's one candidate is an annex 
 is gone; synthetic tests keep the machinery honest, and a text whose difference falls past
 40 000 characters is refused the same way.
 """
+
+
+EDIT_PAST_CAP: Final = (
+    "part of the difference between the two versions lies beyond the characters this stage can "
+    "show; the verbatim before and after texts are unaffected"
+)
+"""The reader-facing reason when the capped texts differ and an edit still reaches past the cap.
+
+It is true both of a call never made and of an explanation withdrawn for the same reason."""
 
 
 def cap_text(text: str, limit: int) -> tuple[str, int]:
@@ -83,3 +99,20 @@ def shows_no_difference(change: Change, limit: int) -> bool:
     if change.before is None or change.after is None:
         return False
     return change.before[:limit] == change.after[:limit]
+
+
+def cap_refusal(change: Change, limit: int) -> str:
+    """The reader-facing reason not to ask about `change` under this cap, or an empty string.
+
+    Two tests, and neither covers the other: capped texts that match may differ only in spacing
+    further on, which no search for a real edit finds. `MODIFIED` only, as above.
+    """
+    if shows_no_difference(change, limit):
+        return NO_EVIDENCE_PAST_CAP
+    if change.change_type is not ChangeType.MODIFIED:
+        return ""
+    if change.before is None or change.after is None:
+        return ""
+    if max(len(change.before), len(change.after)) <= limit:
+        return ""
+    return EDIT_PAST_CAP if max(last_real_edit(change.before, change.after)) > limit else ""

@@ -1263,7 +1263,7 @@
         },
         "no_evidence": {
           "default": 0,
-          "description": "Changes whose capped texts were identical, so no call was made at all.",
+          "description": "Changes with an edit past the character cap, so no call was made at all.",
           "minimum": 0,
           "title": "No Evidence",
           "type": "integer"

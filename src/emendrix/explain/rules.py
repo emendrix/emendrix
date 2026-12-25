@@ -18,8 +18,8 @@ Three things the rules are careful about:
   does it anyway the output is merely redundant, not wrong.
 - **Truncation is visible, and rule 9 is what the model is told to do about it.** Long provisions
   are capped by character count, and the cap leaves a marker in the text the model sees *and* a
-  count in `PromptParts`, which lands in `RunStats`. When the cap removes the whole difference
-  rather than part of it, `no_evidence` says so and the call is not made at all (`capping.py`).
+  count in `PromptParts`, which lands in `RunStats`. When the cap
+  hides an edit, whole or in part, `refusal` says so and the call is not made (`capping.py`).
 
 ## Why rules 9 to 12 exist
 
@@ -31,8 +31,8 @@ produced rather than a failure mode somebody imagined.
   sections 10.4.3 and 10.4.4; neither string appears anywhere in the 8 054 characters the model
   was shown, and `10.4.2` sits 111 characters before the marker. The visible numbering was
   continued and plausible content written for it. A neighbour of the no-evidence refusal in
-  `capping.py`, and neither replaces the other: that one is "no evidence at all", this one is
-  "evidence that stops somewhere".
+  `capping.py`, and neither replaces the other: that one is "an edit out of sight", this one is
+  "unchanged text that stops somewhere".
 - **10, no legal effect.** The largest class, three of seven. "Shall not be considered as
   fulfilling the condition in paragraph 1, point (b)" was published as "excludes from the
   high-risk category", which is false: the other route into that category was untouched.

@@ -164,10 +164,10 @@ def render_model_layer(metrics: ModelMetrics | None) -> list[str]:
             "pydantic-ai had to ask again for.",
             f"- **Prompts a character cap trimmed** — {metrics.truncated}, each marked in the "
             "prompt the model saw.",
-            f"- **Prompts the cap left with no evidence in them** — {metrics.no_evidence}; the "
-            "whole difference fell beyond the characters the stage can show, so the two texts "
-            "were identical, no model was asked, and the change ships with its verbatim before "
-            "and after and no sentences.",
+            f"- **Prompts not sent because the cap hides an edit** — {metrics.no_evidence}; some "
+            "or all of the difference fell beyond the characters the stage can show, so no model "
+            "was asked, and the change ships with its verbatim before and after and no "
+            "sentences.",
             f"- **Applicability notes dropped** — {metrics.settled.notes_dropped}; a note the "
             "model wrote that does not appear in the after text it was shown, dropped rather "
             "than published.",

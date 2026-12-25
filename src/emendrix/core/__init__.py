@@ -29,7 +29,13 @@ from emendrix.core.claims import (
     comparable_kind,
 )
 from emendrix.core.delta import Change, Delta, DeltaSummary, sort_changes
-from emendrix.core.edits import Corrections, CorrectionSource, same_letters, with_corrections
+from emendrix.core.edits import (
+    Corrections,
+    CorrectionSource,
+    last_real_edit,
+    same_letters,
+    with_corrections,
+)
 from emendrix.core.entries import (
     EntryChange,
     EntryDelta,
@@ -125,6 +131,7 @@ __all__ = [
     "alinea_set",
     "comparable_kind",
     "entry_order",
+    "last_real_edit",
     "natural_key",
     "normalize_for_comparison",
     "normalize_location",

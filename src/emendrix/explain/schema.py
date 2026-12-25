@@ -115,7 +115,7 @@ class ExplanationUnavailable(BaseModel):
 
     `kind` is what happened, closed and countable; `reason` is the sentence a reader is shown,
     always one of the curated constants beside the mechanism that mints it (`NOTHING_TO_EXPLAIN`
-    in `context.py`, `NO_EVIDENCE_PAST_CAP` in `capping.py`, `MODEL_FAILED` and
+    in `context.py`, `NO_EVIDENCE_PAST_CAP` and `EDIT_PAST_CAP` in `capping.py`, `MODEL_FAILED` and
     `PROVIDER_UNAVAILABLE` in `engine.py`).
 
     `provider_unavailable` is the one kind that does not settle the change. The other three are

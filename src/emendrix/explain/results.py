@@ -78,7 +78,7 @@ class ExplainedChange(BaseModel):
     )
     no_evidence: bool = Field(
         default=False,
-        description="The cap left the two texts identical, so no call was made. Never with prose.",
+        description="The cap hid an edit, whole or in part, so no call was made. Never with prose.",
     )
 
     @model_validator(mode="after")
@@ -93,8 +93,8 @@ class ExplainedChange(BaseModel):
     def _no_evidence_carries_no_prose(self) -> Self:
         if self.no_evidence and self.explanation is not None:
             raise ValueError(
-                "a change the prompt showed no difference for was never sent to the model, so it "
-                "cannot carry an explanation"
+                "a change with an edit the prompt could not show was never sent to the model, so "
+                "it cannot carry an explanation"
             )
         return self
 
@@ -120,7 +120,7 @@ class RunStats(BaseModel):
     no_evidence: int = Field(
         default=0,
         ge=0,
-        description="Changes whose capped texts were identical, so no call was made at all.",
+        description="Changes with an edit past the character cap, so no call was made at all.",
     )
     model_failed: int = Field(
         default=0,
