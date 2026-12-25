@@ -114,7 +114,8 @@ The prompt is a literal string in
 [`../src/emendrix/explain/prompt.py`](../src/emendrix/explain/prompt.py), reviewable in git and
 snapshot-tested in full, because a prompt is the specification of the only non-deterministic step
 in the loop. Long provisions are capped by character count and the cap is *visible*: a marker in
-the text the model sees and a count in the run statistics.
+the text the model sees and a count in the run statistics. A modified provision with an edit past
+the cap is not asked about at all, because an answer could only describe part of the change.
 
 Failure is a value, as everywhere else: a provider error yields `ExplanationUnavailable` on that one
 change and the other forty-four still ship. The same applies to a change with nothing *to* explain.
@@ -182,6 +183,14 @@ because adding a signal is not correcting one. An entry is rewritten only when a
 or a row moves, never for a reworded note. The whole pass refuses to write, and exits 1, if it would
 turn an undisputed change disputed or drop a row carrying text or prose. Start with `--dry-run`,
 which prints all of this and writes nothing.
+
+**Explanations written from part of a change are taken back by `emendrix repair withdraw`.** Until
+2026-12-25 the model was asked about a long provision even when an edit lay past the character cap.
+The repair applies the explain stage's own refusal to every committed explanation: the sentences
+go, the stated reason takes their place, and the texts, signals and other explanations stay. An
+explanation that a person has read against its two texts and found false is named with `--also
+'VERSION UNIT'` and carries a reason of its own, with the kind `withdrawn`. It reads the committed
+entries alone and calls no model. Start with `--dry-run`; a second run commits nothing.
 
 **Entries published before corrections were read are labelled by `emendrix repair corrections`.**
 Since 2026-12-25 a change carries `corrected_by` when the newer version marks every new edit in the

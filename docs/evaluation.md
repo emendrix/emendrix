@@ -292,9 +292,8 @@ recorded exchange with a provider, committed under `tests/cassettes-eval/` and r
 committed cassette says `"synthetic": false`. Grounding is a fact about the deterministic gate on
 that recording: 55 of 55 first answers cited only keys they had been offered, so the gate never
 asked for a revision and never had to quote a provision itself. Every change of the subset reaches
-the model, because the character cap leaves each of them something to describe; the stage
-still refuses a prompt whose two texts the cap has made identical, and the report counts that case
-whether it fires or not.
+the model, because no edit of theirs lies past the character cap; the stage refuses a prompt that
+would hide one, and the report counts that case whether it fires or not.
 
 The faithfulness rate is published as measured and it is the weakest number in the table twice
 over. It is a judge's opinion rather than a computation, and it is an opinion at n = 20: the

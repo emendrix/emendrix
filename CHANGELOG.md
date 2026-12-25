@@ -2143,3 +2143,17 @@ Named rather than discovered later; the eval report's disagreement list is the l
   nothing to do. `02008R1272-20270101` was skipped, as in the rehearsal, and what the rehearsal said
   would stay as published did. A changelogs repository published before that date still shows the
   older reading until the same command is run over it.
+- **A change with an edit past the character cap is not explained, since 2026-12-25.** The model is
+  shown the first 40 000 characters of each text. Until that date only a prompt whose two shown parts
+  were identical was refused, so a long annex was explained from whatever changed near its start. In
+  REACH's consolidation of 2012-06-05 the one edit to Annex XVII adds entry 61, and the published
+  sentences said the visible portions were "substantively identical". The stage now finds where the
+  last edit to a letter, digit or mathematical sign ends and does not ask when that is past the cap on
+  either side. **Fewer changes carry an explanation as a result, and no measured rate improved.** No
+  prompt, recording or published figure moved: none of the 55 subset changes is refused.
+- **`emendrix repair withdraw` was rehearsed on 2026-12-25 over a copy of the public record at
+  `4cb86d8`** (72 acts, 467 entries, 3 878 changes). Nothing was published, so these are figures of a
+  rehearsal. It would take back 116 explanations in 82 entries: 114 by the rule above, and two in the
+  CLP Regulation named by hand because they contradict the texts beside them (Annex IV at 2015-01-01
+  and Annex III at 2022-12-17). Some of what goes is true as far as it went. No text, signal or
+  dispute moves, and no model is called.

@@ -284,15 +284,25 @@ five entries failing, and a digest that moved once more. [`./evaluation.md`](./e
 reads the whole sequence, and [`../CHANGELOG.md`](../CHANGELOG.md) states which of those figures
 may be compared with which.
 
-**A change whose whole difference falls past the character cap would ship without sentences.** The
-stage refuses a prompt whose two blocks the cap has made identical, rather than asking for a
-description of a difference it showed none of, and a reader of such an entry gets the two verbatim
-texts and nothing else. None of the 55 subset changes is in that state today: the cap is high
-enough that every one of them reaches the model with something to describe, and exactly one of
-them still carries a truncation marker. The refusal stays because the cliff moved rather than
-disappeared, and the report counts the case at zero rather than dropping the row. The
-measurements behind that, which unit the lower cap refused and how far the one truncated prompt
-overruns, are in [`../CHANGELOG.md`](../CHANGELOG.md).
+**A modified provision with an edit past the character cap ships without sentences.** The model is
+shown the first 40 000 characters of each text. Until 2026-12-25 it was asked whenever the two
+shown parts differed at all, so for a long annex it described the edits near the start as if they
+were the change, and text cut on one side only could read as added or removed. Since that date the
+stage does not ask when the last edit to a letter, digit or mathematical sign ends past the cap on
+either side, nor when the two shown parts are identical. A reader gets both verbatim texts, the
+table entries that changed where the table is read, and the reason. Three things follow:
+
+- *Long annexes are mostly unexplained*, and they are among the most amended provisions of the
+  chemicals and cosmetics acts. Showing the changed passages instead is not built.
+- *A true explanation of the part that was shown goes too.* One rule decides, and nothing is
+  exempted by hand.
+- *An insertion or deletion longer than the cap is still explained from its start.* It is one text,
+  so nothing is compared, and the truncation is marked in the prompt.
+
+None of the 55 subset changes is refused: exactly one is longer than the cap, and its last edit is
+in view. So the evaluation counts this case at zero, which says nothing about how often it happens.
+Entries published before that date are corrected by `emendrix repair withdraw`. The measurements
+are in [`../CHANGELOG.md`](../CHANGELOG.md).
 
 **Explanations can still outrun their evidence, and the shape of it has changed.** The failures
 the hand reviews find now sit over text fully visible on both sides rather than past a truncation
