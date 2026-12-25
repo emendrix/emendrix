@@ -133,12 +133,14 @@ they affect was removed from the corpus.
    REACH's 20 annotated annex units. The metadata's annex numbers are now read as the units the
    markup names, so one annex is one unit to both signals, and this class no longer produces a
    dispute. A report dated before 2026-10-08 counts it.
-4. **The instruction parse has named blind spots.** It cannot read an instruction that delegates
-   to the amending act's own annex, and it names an annex section without its annex when the prose
-   does. A range (*"Annexes VI to X"*) was a third until 2026-12-24. Since that date it is read as
-   every unit the act's own structure holds from the first to the last; one that cannot be resolved
-   is claimed as its first member and counted in the signal's note. A clause that names two ranges
-   is read as its first member only, and is not counted.
+4. **The instruction parse has named blind spots.** Counted as unread: an order written with
+   *"shall be replaced"*, a clause that names only the act, and a clause about the heading of a
+   division. Counted in the signal's note: a range (*"Annexes VI to X"*) whose ends the act's own
+   structure does not hold, which is claimed as its first member, and a division it does not resolve
+   to one place, which is not claimed. Not counted anywhere: the detailed instructions inside an
+   amending act's own annex, and a list that cannot be followed to its end, which is read by its
+   first member only. An instruction whose date could not be read is claimed in every window its act
+   touches.
 
 **Text a consolidation marks as deleted is cut before anything here is computed, since
 2026-12-24.** The Publications Office still prints a deleted article, paragraph or table row in
@@ -161,4 +163,15 @@ corpus names such a place, so both group counts read 0 and no figure above moved
 annotations of REACH's Annex XVII in the window ending 2021-02-15 changed kind, because the role
 `A` is read as a deletion since that date; both sit below the annex, so the annex is modified
 either way.
+
+**More of what an amending act's clause names is read, since 2026-12-25.** That covers each member
+of a list, an article number with all its letters, an annex amended *"in accordance with"* one of
+the amending act's own annexes, a division, which confirms and never adds, and the articles a
+replacement quotes without naming. A statement that defers dates and cannot be read in full dates
+nothing. Six REACH transitions whose one clause points at an own annex were left out of both
+instruction pairings from 2026-10-08 until that date, because the parse claimed nothing there. On
+that date the pairings cover 13 transitions and 72 units where they covered 7 and 66, and unread
+instructions count 0 where they counted 6. **The two sets of figures are not comparable**: each is
+computed over different transitions, and 1.000 over one set and 1.000 over the other are answers to
+two questions. Localisation, classification and the disputed figure did not move that day.
 """

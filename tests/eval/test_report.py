@@ -170,6 +170,18 @@ def test_the_row_that_counts_transitions_agrees_the_noun(run: EvalRun) -> None:
         assert value.endswith("transition") == (number == 1), value
 
 
+def test_the_instruction_row_says_what_is_not_read_and_what_cannot_be_compared(
+    run: EvalRun,
+) -> None:
+    """The row's denominator moved on 2026-12-25, so the caveat has to travel with the figure."""
+    row = next(row for row in metric_rows(run) if row.measure.startswith("Instruction-parse"))
+    assert "inside its own annex" in row.meaning
+    assert "counted as unread, never approximated" in row.meaning
+    for text in (row.meaning, KNOWN_CLASSES):
+        assert "2026-12-25" in text
+        assert "not comparable" in text
+
+
 def test_the_unsupported_coordinate_count_is_published_as_a_floor() -> None:
     """The count ships beside the other gate counts, and its caveat rides in the same bullet.
 
