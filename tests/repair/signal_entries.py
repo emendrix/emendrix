@@ -14,9 +14,11 @@ Three older shapes, one per rule, each the shape the published record holds:
   ship beside them.
 - **A container key.** The notice keys one annotation of REACH's 2008-to-2009 window on
   `TIT XI`, a title. Before, it was a claim like any other and a textless row.
-- **A silent instruction parse.** REACH's 2012 amender claims nothing in the window ending
-  2012-10-09. Before, that was an available signal with no claims, and every unit the diff found
-  shipped disputed against it.
+- **A silent instruction parse.** Before, an amender that claims nothing in the window was an
+  available signal with no claims, and every unit the diff found shipped disputed against it. No
+  pinned pair has only such an amender, so the pair ending 2012-10-09 is read against
+  `32016R0217`, a later REACH amender that dates its one instruction outside that window. The loop
+  itself would read `32012R0836` there, which does claim the annex.
 
 The toy entry carries none of these and one instruction-only row, so the repair is shown to run
 over a corpus that is not law with a normaliser that knows nothing.
@@ -42,7 +44,7 @@ from emendrix.eu.cellar import CellarClient
 from emendrix.eu.formex import parse_act
 from emendrix.eu.identifiers import Celex, act_id
 from emendrix.eu.modmeta import ModificationRecord, metadata_signal, parse_branch_modifications
-from emendrix.eu.signals import EuSignalSource
+from emendrix.eu.signals import EuSignalSource, instruction_signal_for
 from emendrix.gate import GateOutcome
 from emendrix.graph.report import EmittedChange, EmittedDelta
 from emendrix.output import DIFF_ONLY_NOTE, ChangelogEntry
@@ -75,6 +77,9 @@ REACH_PAIRS = (
     ("02006R1907-20120605", "02006R1907-20121009"),
 )
 """One transition per older shape: the legacy numerals, the container, the silent parse."""
+
+SILENT_AMENDER = "32016R0217"
+"""A pinned REACH amender whose one instruction took effect in 2016."""
 
 TOY_PHANTOM = ProvisionLocation.parse("AR 7")
 """A unit no version of the toy act has, named by the toy's instruction signal alone."""
@@ -160,7 +165,7 @@ def _signals_today(
 
     REACH's 2008-to-2009 window folds in an amender whose package is deliberately not pinned,
     so that pair is given no instruction signal, and its metadata is read the way the source
-    reads it.
+    reads it. The last pair's instruction signal is the silent one the module docstring explains.
     """
     if (before, after) == REACH_PAIRS[1]:
         records = _records(client, before, after)
@@ -168,7 +173,12 @@ def _signals_today(
         return metadata_signal(records, note=note), None
     found = EuSignalSource(client).signals_for(REACH_ACT, VersionId(before), VersionId(after))
     assert found.metadata is not None
-    return found.metadata, found.instructions
+    if (before, after) != REACH_PAIRS[2]:
+        return found.metadata, found.instructions
+    window = _date_of(before), _date_of(after)
+    silent = instruction_signal_for(client, Celex.parse(SILENT_AMENDER), REACH_ACT, window=window)
+    assert not silent.available, "the silent example claims something in its window"
+    return found.metadata, silent
 
 
 def _older_metadata(

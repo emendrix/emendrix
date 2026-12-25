@@ -44,12 +44,36 @@ runner = CliRunner()
 WATCHLIST = Path(__file__).resolve().parents[2] / "watchlist.example.toml"
 Pairs = dict[str, tuple[ChangelogEntry, ChangelogEntry]]
 
+UNREAD_IN_LISTS = {
+    "AR 001 (12)": {"AR 29"},  # "Articles 28 and 29 are deleted"
+    "AR 001 (13)": {"AR 31", "AR 32"},  # "Articles 30, 31 and 32 are replaced"
+    "AR 001 (15)": {"AR 35"},  # "Articles 34 and 35 are replaced"
+    "AR 001 (26)": {"AN I"},  # "Annex I is hereby amended in accordance with Annex I to this …"
+    "AR 001 (27)": {"AN III", "AN IV"},  # "the Annexes set out in Annex II hereto are added"
+}
+"""What `32011R0513` orders and the parse of 2026-12-24 left out, beside its two ranges."""
+
 
 @pytest.fixture(scope="module")
 def pairs() -> Pairs:
     """Every pinned transition, as published and as built today."""
     client = places_client()
-    return {after: place_pair(client, act, before, after) for act, before, after in PLACES_PAIRS}
+    built = {after: place_pair(client, act, before, after) for act, before, after in PLACES_PAIRS}
+    published, today = built[RATING_AGENCIES_2011]
+    built[RATING_AGENCIES_2011] = _without_lists(published), today
+    return built
+
+
+def _without_lists(entry: ChangelogEntry) -> ChangelogEntry:
+    report = instructions_of(entry)
+    assert report is not None
+    kept = tuple(
+        claim
+        for claim in report.claims
+        if claim.unit.canonical not in UNREAD_IN_LISTS.get(claim.source or "", set())
+    )
+    assert len(report.claims) - len(kept) == sum(map(len, UNREAD_IN_LISTS.values()))
+    return with_reports(entry, instructions=report.model_copy(update={"claims": kept}))
 
 
 @pytest.fixture(scope="module")
@@ -121,7 +145,7 @@ def test_an_older_entry_comes_out_as_the_entry_the_loop_writes_today(pairs: Pair
         (CRR_2027, 15, 0),
         (CABLEWAYS_2026, 5, 0),
         (ACCREDITATION_2021, 18, 0),
-        (RATING_AGENCIES_2011, 35, 13),
+        (RATING_AGENCIES_2011, 35, 6),
         (EBA_2013, 6, 4),
         (PLANT_HEALTH_2019, 17, 1),
     ],
@@ -254,15 +278,19 @@ def test_a_published_claim_the_notice_lacks_is_a_notice_that_moved(pairs: Pairs)
 
 
 def test_a_pass_that_would_raise_a_dispute_writes_nothing(pairs: Pairs, tmp_path: Path) -> None:
-    """Published with the instruction parse naming every unit, so today's parse would dissent."""
-    before, _ = pairs[RATING_AGENCIES_2011]
-    instructions = instructions_of(before)
-    assert instructions is not None
-    every = tuple(SignalClaim(location=item.change.unit) for item in before.changes)
+    """Published with every place read and no kind stated, so the kinds read today dissent.
+
+    `32011R0513` says Articles 23a to 23e and 25a are replaced, and the text shows them new.
+    """
+    _, today = pairs[RATING_AGENCIES_2011]
+    metadata, instructions = signals_of(today), instructions_of(today)
+    assert metadata is not None and instructions is not None
     entry = with_reports(
-        before,
-        instructions=instructions.model_copy(update={"claims": (*instructions.claims, *every)}),
+        today,
+        metadata=metadata.model_copy(update={"claims": _kindless(metadata.claims)}),
+        instructions=instructions.model_copy(update={"claims": _kindless(instructions.claims)}),
     )
+    assert entry.counts.disputed == 0 and today.counts.disputed == 6
     repository = OutputRepo.open(tmp_path / "repo")
     repository.write(pairs[CRR_2027][0])
     repository.write(entry)
@@ -276,6 +304,10 @@ def test_a_pass_that_would_raise_a_dispute_writes_nothing(pairs: Pairs, tmp_path
 
     dry = run(repository.path, "--dry-run")
     assert dry.exit_code == 0 and "undisputed would become disputed" in dry.output
+
+
+def _kindless(claims: tuple[SignalClaim, ...]) -> tuple[SignalClaim, ...]:
+    return tuple(claim.model_copy(update={"change_type": None}) for claim in claims)
 
 
 def test_a_dropped_row_with_text_is_named_as_unsafe_and_a_textless_one_is_not(
@@ -301,7 +333,7 @@ def test_a_dry_run_prints_the_tally_and_writes_nothing(older: Path, tmp_path: Pa
     result = run(repository, "--dry-run")
     assert result.exit_code == 0, result.output
     assert "total: 6 entries addressed · 6 would change" in result.output
-    assert "disputed 96 -> 18" in result.output
+    assert "disputed 96 -> 11" in result.output
     assert "0 undisputed to disputed" in result.output
     assert f"  {CRR} {CRR_2027} {CRR_RANGE}" in result.output
     assert "0 changes this repair may not make" in result.output

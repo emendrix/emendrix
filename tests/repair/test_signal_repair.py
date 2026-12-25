@@ -109,7 +109,10 @@ def run(repo: Path, *extra: str) -> str:
 def test_an_older_entry_comes_out_as_the_entry_the_loop_writes_today(
     reach: tuple[Path, dict[str, ChangelogEntry]],
 ) -> None:
-    """From the committed claims alone, with no notice re-read and no package fetched."""
+    """From the committed claims alone, with no notice re-read and no package fetched.
+
+    `signal_entries` says which amender the silent pair is read against, and why.
+    """
     root, today = reach
     for version, target in by_version(root).items():
         result = repaired(target)
