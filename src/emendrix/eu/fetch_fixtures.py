@@ -50,13 +50,12 @@ from emendrix.eu.cache import (
 )
 from emendrix.eu.cellar import CellarClient
 from emendrix.eu.feed import fetch_notifications
+from emendrix.eu.fixture_pin_sets import DELETIONS_PINNED, PLACES_PINNED
 from emendrix.eu.fixture_pins import (
-    DELETIONS_PINNED,
     EXTRA_PINS_NAME,
     FEED_PINNED,
     ORIGINAL,
     PINNED,
-    PLACES_PINNED,
     FeedPin,
     Pin,
     PinSet,

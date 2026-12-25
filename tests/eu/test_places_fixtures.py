@@ -8,7 +8,8 @@ import pytest
 
 from emendrix.core import VersionId, normalize_location
 from emendrix.eu.cache import FixtureResponseCache, read_manifest
-from emendrix.eu.fixture_pins import ORIGINAL, PLACES_PINNED, Pin
+from emendrix.eu.fixture_pin_sets import PLACES_PINNED
+from emendrix.eu.fixture_pins import ORIGINAL, Pin
 from emendrix.eu.formex import parse_act
 from emendrix.eu.identifiers import Celex, act_id
 from emendrix.eu.mod_roles import ModRole, RoleCode, parse_role

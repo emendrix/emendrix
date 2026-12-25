@@ -32,6 +32,8 @@ from places_pins import (
     CABLEWAYS_2016,
     CABLEWAYS_2026,
     CRR,
+    CRR_2020,
+    CRR_2021_JUNE,
     CRR_2026,
     CRR_2027,
     EBA,
@@ -277,3 +279,13 @@ def test_the_reach_title_deletes_its_five_articles(client: CellarClient) -> None
     assert (group.name, group.change_type) == ("TIT XI", ChangeType.DELETED)
     assert [unit.canonical for unit in group.members] == [f"AR {n}" for n in range(112, 117)]
     assert report.note is None
+
+
+def test_an_inserted_title_confirms_the_chapters_its_source_prints_beside_it() -> None:
+    record = _named(CRR, "PRT 6 TIS IV")
+    read = resolve_places([record], _outlines(CRR, CRR_2020, CRR_2021_JUNE))
+    (group,) = read.groups
+    assert group.change_type is ChangeType.INSERTED
+    named = {member.canonical for member in group.members}
+    assert len(named) == 52
+    assert {"AR 428a", "AR 428h", "AR 428i", "AR 428az"} <= named

@@ -51,7 +51,8 @@ from emendrix.core import (
 )
 from emendrix.diff import compute_delta
 from emendrix.eu.cache import FixtureResponseCache, read_manifest
-from emendrix.eu.fixture_pins import DELETIONS_PINNED, ORIGINAL
+from emendrix.eu.fixture_pin_sets import DELETIONS_PINNED
+from emendrix.eu.fixture_pins import ORIGINAL
 from emendrix.eu.formex import ParsedAct, parse_act
 from emendrix.eu.formex.marks import UNREAD_MARKS, CutDocument, cut_deletions
 from emendrix.eu.formex.model import CoverageCounter, ParserCoverage

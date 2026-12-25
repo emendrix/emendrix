@@ -23,12 +23,14 @@ from emendrix.eu.formex import (
     parse_act,
 )
 from emendrix.eu.identifiers import Celex, act_id
-from emendrix.eu.packages import FormexPackage
+from emendrix.eu.packages import FormexMember, FormexPackage
 from eu_pins import FIXTURE_DIR
 from places_pins import (
     CABLEWAYS,
     CABLEWAYS_2026,
     CRR,
+    CRR_2020,
+    CRR_2021_JUNE,
     CRR_2026,
     CRR_2027,
     PLACES_DIR,
@@ -76,6 +78,20 @@ def _package(path: Path) -> FormexPackage:
         language="ENG",
         source_url="",
         fetched_at=datetime(2026, 12, 24, tzinfo=UTC),
+    )
+
+
+def _package_of(xml: str) -> FormexPackage:
+    """One document as a package of its own."""
+    act = Celex.parse("32024R1689")
+    return FormexPackage(
+        act=act_id(act),
+        requested_version=act.version,
+        served_version=act.version,
+        language="ENG",
+        source_url="",
+        fetched_at=datetime(2026, 12, 25, tzinfo=UTC),
+        members=(FormexMember(name="act.xml", data=xml.encode()),),
     )
 
 
@@ -129,6 +145,44 @@ def test_every_way_a_division_is_numbered_reads_to_one_form(raw: str, number: st
 def test_a_number_in_any_other_form_is_not_read(raw: str) -> None:
     """`V` and a Greek iota is how one act prints a Roman six."""
     assert division_number(raw) is None
+
+
+def test_a_title_closed_too_early_keeps_its_later_chapters() -> None:
+    """The source closes Part Six Title IV after Chapter 2 and prints Chapters 3 to 7 beside it."""
+    outline = _outline(CRR, CRR_2021_JUNE)
+    assert outline.rejoined_chapters == 5
+    title = _names(members_of(outline, _path((PART, "6"), (TITLE, "4"))))
+    assert title is not None
+    assert (title[0], title[-1], len(title)) == ("AR 428a", "AR 428az", 52)
+    assert _outline(CRR, CRR_2020).rejoined_chapters == 0
+    assert _outline(CRR, CRR_2027).rejoined_chapters == 0
+
+
+def _chapters_beside_a_title(inside: str, beside: str) -> ActOutline:
+    def division(heading: str, body: str) -> str:
+        return f"<DIVISION><TITLE><TI><P>{heading}</P></TI></TITLE>{body}</DIVISION>"
+
+    held = division("TITLE I", division(inside, '<ARTICLE IDENTIFIER="001"/>'))
+    part = division("PART ONE", held + division(beside, '<ARTICLE IDENTIFIER="002"/>'))
+    xml = f"<ACT><ENACTING.TERMS>{part}</ENACTING.TERMS></ACT>"
+    return outline_of(_package_of(xml))
+
+
+@pytest.mark.parametrize(
+    ("inside", "beside", "joined"),
+    [
+        ("CHAPTER 2", "CHAPTER 3", True),
+        ("CHAPTER 2a", "CHAPTER 3", True),
+        ("CHAPTER 2", "CHAPTER 1", False),
+        ("CHAPTER 2", "CHAPTER 4", False),
+        ("CHAPTER 2", "TITLE II", False),
+        ("SECTION 2", "CHAPTER 3", False),
+    ],
+)
+def test_only_the_next_chapter_is_put_back(inside: str, beside: str, joined: bool) -> None:
+    outline = _chapters_beside_a_title(inside, beside)
+    assert outline.rejoined_chapters == int(joined)
+    assert (_path((TITLE, "1"))[0] in outline.units[1].path) is joined
 
 
 def test_an_inserted_chapter_holds_its_articles() -> None:

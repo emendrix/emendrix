@@ -8,6 +8,9 @@ location or stored text depends on it.
 
 A name that cannot be resolved to one division, or to one run of units, answers `None`. A heading
 that cannot be read is counted, and nothing resolves through it.
+
+A source file can close a title too early and leave its later chapters beside it in the part. Such
+a chapter is put back when its number carries on from the title's last one, and each is counted.
 """
 
 from __future__ import annotations
@@ -16,6 +19,7 @@ import re
 from collections import Counter
 from collections.abc import Iterator
 from enum import StrEnum
+from string import ascii_lowercase
 from typing import Final
 from xml.etree.ElementTree import Element
 
@@ -82,6 +86,8 @@ class ActOutline(BaseModel):
     units: tuple[OutlineUnit, ...] = ()
     unread_headings: tuple[tuple[str, int], ...] = ()
     """Each division heading that could not be read, and how many divisions carry it."""
+    rejoined_chapters: int = 0
+    """Chapters printed beside the title they carry on from, and read as inside it."""
 
 
 class Outlines(BaseModel):
@@ -123,12 +129,17 @@ def division_number(raw: str) -> str | None:
 def outline_of(package: FormexPackage) -> ActOutline:
     """One version's outline. Its units are the parser's top-level units, in the same order."""
     unread: Counter[str] = Counter()
+    rejoined: list[DivisionStep] = []
     units = tuple(
         unit
         for document in documents_of(act_documents(package, CoverageCounter()))
-        for unit in _units(document, (), unread)
+        for unit in _units(document, (), unread, rejoined)
     )
-    return ActOutline(units=units, unread_headings=tuple(sorted(unread.items())))
+    return ActOutline(
+        units=units,
+        unread_headings=tuple(sorted(unread.items())),
+        rejoined_chapters=len(rejoined),
+    )
 
 
 def members_of(
@@ -180,18 +191,45 @@ def _names(path: tuple[DivisionStep, ...], division: DivisionPath) -> bool:
     return all(step in enclosing for step in path[:-1])
 
 
-def _units(element: Element, path: DivisionPath, unread: Counter[str]) -> Iterator[OutlineUnit]:
+def _units(
+    element: Element, path: DivisionPath, unread: Counter[str], rejoined: list[DivisionStep]
+) -> Iterator[OutlineUnit]:
     """The descent of `documents.unit_elements`, remembering the divisions it passes through."""
     if element.tag == "ARTICLE" or element.tag in ANNEX_TAGS:
         location = _location(element)
         if location is not None:
             yield OutlineUnit(unit=location, path=path if element.tag == "ARTICLE" else ())
         return
-    if element.tag == "DIVISION":
-        path = (*path, _step(element, unread))
+    in_part = bool(path) and path[-1] is not None and path[-1].kind is DivisionKind.PART
+    title: DivisionStep | None = None
+    last: DivisionStep | None = None
     for child in element:
-        if child.tag == "ARTICLE" or child.tag not in INLINE | SKIPPED_SUBTREES:
-            yield from _units(child, path, unread)
+        if child.tag == "DIVISION":
+            step = _step(child, unread)
+            inside = path
+            if in_part and title is not None and step is not None and _carries_on(last, step):
+                inside, last = (*path, title), step
+                rejoined.append(step)
+            else:
+                title = step if step is not None and step.kind is DivisionKind.TITLE else None
+                last = _last_chapter(child)
+            yield from _units(child, (*inside, step), unread, rejoined)
+        elif child.tag == "ARTICLE" or child.tag not in INLINE | SKIPPED_SUBTREES:
+            yield from _units(child, path, unread, rejoined)
+
+
+def _carries_on(last: DivisionStep | None, step: DivisionStep) -> bool:
+    """Whether `step` is the chapter numbered next after `last`: 3 after 2, or after 2a."""
+    if last is None or step.kind is not DivisionKind.CHAPTER:
+        return False
+    return step.number == str(int(last.number.rstrip(ascii_lowercase)) + 1)
+
+
+def _last_chapter(division: Element) -> DivisionStep | None:
+    """The chapter `division` directly holds last, `None` when its last division is no chapter."""
+    inner = division.findall("DIVISION")
+    step = _step(inner[-1], Counter()) if inner else None
+    return step if step is not None and step.kind is DivisionKind.CHAPTER else None
 
 
 def _location(unit: Element) -> ProvisionLocation | None:
