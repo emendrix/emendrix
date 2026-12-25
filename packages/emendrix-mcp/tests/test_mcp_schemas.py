@@ -6,6 +6,8 @@ pydantic's titles in every schema and every description ending in a pointer to t
 instructions; without the titles, the pointer and the longest repeated descriptions it measured
 148,767 bytes the same day, and it is held to 150,000. With the `deleted` answers it measured
 149,548 on 2026-12-24, and 149,951 the same day with the units named only through a division.
+With `same_letters` and `corrected_by` on every row, and the row's descriptions shortened to make
+room, it measured 149,919 on 2026-12-25.
 """
 
 from __future__ import annotations

@@ -83,6 +83,8 @@ class ChangeLoad(BaseModel):
     previous_location: str | None = Field(description="The payload's `previous_location`.")
     disputed: bool = Field(description="The index row's `disputed`.")
     dispute_reason: str | None = Field(description="The index row's `dispute_reason`.")
+    same_letters: bool = Field(description="The index row's `same_letters`.")
+    corrected_by: tuple[str, ...] = Field(description="The index row's `corrected_by`.")
     signals: Json = Field(description="The payload's three signals, as JSON.")
     in_force: date | None = Field(description="The payload's `in_force`.")
     applies_from: str = Field(description="An ISO date, `unknown` or `unchanged`.")

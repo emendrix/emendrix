@@ -99,7 +99,10 @@ A change is `disputed` when one signal observed it and another is absent, or whe
 that observed it name kinds of change that share nothing. Each such change carries a
 `dispute_reason`, every other change carries null, and every row of an act index carries the
 field whether or not an older payload stored it. Filter on the reason or on the signal triple,
-never on `disputed` alone. The seven reasons, in the order they are tried:
+never on `disputed` alone. Two more fields say what kind of edit it was and move no verdict:
+`same_letters`, only capitals, spacing, punctuation or symbols differ, and `corrected_by`, the
+corrigenda that alone account for the new edits, empty when none was found or none was read.
+The seven reasons, in the order they are tried:
 """
 
 RECORD: Final = """

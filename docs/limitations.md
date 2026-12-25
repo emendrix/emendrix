@@ -71,6 +71,11 @@ chapter or section confirms a change found in an article it holds, and never add
 can mean that only its heading was. Its other articles are listed by name in the entry's
 corroboration report, as `group_only_units`.
 
+Some consolidations close a title too early and print its later chapters beside it, as the CRR's
+did from 2021-06-29 to 2025-01-01 with Title IV of Part Three. Since 2026-12-25 a chapter standing
+directly in a part is read as the title's when its number is the next one after the title's last
+chapter. A chapter that does not carry on the count stays where it is printed.
+
 What stays a counted gap, and a changed article whose only annotation is one of these still ships
 `disputed`:
 
@@ -81,6 +86,21 @@ What stays a counted gap, and a changed article whose only annotation is one of 
 - a range whose two ends are not both in the text, in that order;
 - a Latin suffix naming an article the version does not hold. It is claimed as the article without
   the letter, as before, and counted.
+
+**A label for the kind of edit is a reading of characters or of marks, not of effect.** Since
+2026-12-25 a change says when both texts hold the same letters and digits (`same_letters`) and when
+the consolidated text puts every new edit in it down to a corrigendum (`corrected_by`).
+
+- *Neither says the edit does not matter.* A lost decimal point, or a hyphen typed for a minus
+  sign, leaves the same letters and digits, and a corrigendum can change what a provision requires.
+- *Neither moves `disputed`.* A corrected article the metadata does not name still ships `disputed`.
+  The marks are in the file the diff compares, so counting them would be hearing one witness twice.
+- *A formula that lost a letter or an operator is not labelled*, because letters of every script
+  and mathematical signs count beside the digits. Fifteen provisions of the CRR's version of
+  2015-01-18 lost such signs, and stay unlabelled.
+- *A mark that names no act, or an act in a form not read, keeps the label off*, as does a signal
+  that names an amending act. An empty `corrected_by` therefore means none found or none read.
+- *Published entries gain `corrected_by` only when repaired*, by `emendrix repair corrections`.
 
 **The same names in an amending act's own sentences are read less fully.** "Articles 15 to 21 are
 replaced" is claimed as every article between the two ends, and a range that cannot be resolved is

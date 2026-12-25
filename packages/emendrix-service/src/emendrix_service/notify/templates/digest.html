@@ -21,6 +21,9 @@
 {% if line.dispute %}
 <p>{{ line.dispute }} <a href="{{ methodology }}">How disputes are decided</a></p>
 {% endif %}
+{% for note in line.edits %}
+<p>{{ note }}</p>
+{% endfor %}
 {% if line.dates %}
 <p>{{ line.dates }}</p>
 {% endif %}

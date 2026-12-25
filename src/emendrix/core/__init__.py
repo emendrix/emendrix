@@ -29,6 +29,7 @@ from emendrix.core.claims import (
     comparable_kind,
 )
 from emendrix.core.delta import Change, Delta, DeltaSummary, sort_changes
+from emendrix.core.edits import Corrections, CorrectionSource, same_letters, with_corrections
 from emendrix.core.entries import (
     EntryChange,
     EntryDelta,
@@ -82,6 +83,8 @@ __all__ = [
     "ComparisonText",
     "ConsolidationPending",
     "CorpusAdapter",
+    "CorrectionSource",
+    "Corrections",
     "DateMention",
     "DeletedUnit",
     "Delta",
@@ -126,5 +129,7 @@ __all__ = [
     "normalize_for_comparison",
     "normalize_location",
     "roman_value",
+    "same_letters",
     "sort_changes",
+    "with_corrections",
 ]

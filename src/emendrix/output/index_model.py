@@ -79,6 +79,16 @@ class ProvisionRow(BaseModel):
         description="Which signal disagreed and how, read through the payload model; null "
         "exactly when the change is not disputed."
     )
+    same_letters: bool = Field(
+        default=False,
+        description="Whether both texts hold the same letters and digits, so only capitals, "
+        "spacing, punctuation or symbols differ. False in an index older than the field.",
+    )
+    corrected_by: tuple[str, ...] = Field(
+        default=(),
+        description="Corrections that alone account for the new edits, as the newer version "
+        "marks them; empty when there are none or the marks were not read.",
+    )
     signals: SignalRow = Field(description="Each signal's status on this change.")
     text: TextSides = Field(
         description="Which verbatim sides the payload carries: both, only one, or none."

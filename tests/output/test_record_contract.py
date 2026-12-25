@@ -45,6 +45,7 @@ from emendrix.eu.modmeta import parse_branch_modifications
 from emendrix.eu.substances import read_identifier
 from emendrix.graph.report import EmittedChange
 from emendrix.output import ChangelogEntry, Register, register_for, render_register
+from emendrix.output import edit_notes as written_notes
 from emendrix.output import index_model as written
 from emendrix.session import adapter_for
 from emendrix.site_ import amending_api, api_files, substance_api
@@ -59,6 +60,7 @@ from emendrix_mcp import tools_text
 from emendrix_mcp.server import build_server
 from emendrix_record import alineas, links, locations
 from emendrix_record import amending as amending_models
+from emendrix_record import edit_notes as read_notes
 from emendrix_record import models as read
 from emendrix_record import payload as payload_models
 from emendrix_record import substances as substance_models
@@ -239,6 +241,11 @@ def test_the_disclaimer_is_the_same_sentence() -> None:
 
 def test_the_dispute_reason_sentences_are_the_sites() -> None:
     assert {code.value: text for code, text in REASON_SENTENCES.items()} == RECORD_REASON_SENTENCES
+
+
+def test_the_edit_sentences_are_the_sites() -> None:
+    assert written_notes.SAME_LETTERS == read_notes.SAME_LETTERS
+    assert written_notes.CORRECTED == read_notes.CORRECTED
 
 
 def _documents(pattern: str) -> list[Path]:

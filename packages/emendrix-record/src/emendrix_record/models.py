@@ -54,13 +54,13 @@ class RepairRow(BaseModel):
 
 
 class SignalRow(BaseModel):
-    """The three signals' statuses on one change, each the stored status string."""
+    """Each signal's stored status: `observed`, `absent` or `unavailable`."""
 
     model_config = _FROZEN
 
-    structural_diff: str = Field(description="`observed`, `absent` or `unavailable`.")
-    corpus_metadata: str = Field(description="`observed`, `absent` or `unavailable`.")
-    instruction_parse: str = Field(description="`observed`, `absent` or `unavailable`.")
+    structural_diff: str = Field(description="Its status.")
+    corpus_metadata: str = Field(description="Its status.")
+    instruction_parse: str = Field(description="Its status.")
 
 
 class EntryCounts(BaseModel):
@@ -82,28 +82,32 @@ class ProvisionRow(BaseModel):
 
     model_config = _FROZEN
 
-    version: str = Field(description="The `to_version` of the event this change belongs to.")
-    change_type: str = Field(description="The change's type as the structural diff named it.")
-    previous_location: str | None = Field(
-        description="Canonical location a renumbered provision had before; null otherwise."
-    )
-    disputed: bool = Field(description="Whether the three signals disagree about this change.")
+    version: str = Field(description="The event's `to_version`.")
+    change_type: str = Field(description="The type the structural diff named.")
+    previous_location: str | None = Field(description="Where a renumbered provision stood before.")
+    disputed: bool = Field(description="Whether the three signals disagree.")
     dispute_reason: str | None = Field(
-        description="Which signal disagreed and how; null exactly when not disputed."
+        description="Which signal disagreed and how; null when undisputed."
     )
-    signals: SignalRow = Field(description="Each signal's status on this change.")
+    same_letters: bool = Field(
+        default=False, description="Only capitals, spacing, punctuation or symbols differ."
+    )
+    corrected_by: tuple[str, ...] = Field(
+        default=(), description="Corrigenda that alone account for the new edits."
+    )
+    signals: SignalRow = Field(description="Each signal's status.")
     text: Literal["both", "before", "after", "none"] = Field(
-        description="Which verbatim sides the payload carries."
+        description="Which sides the payload carries."
     )
-    in_force: date | None = Field(description="The change's in-force date, null when none.")
+    in_force: date | None = Field(description="Its in-force date, or null.")
     applies_from: str = Field(description="An ISO date, else `unknown` or `unchanged`.")
     dates_added: tuple[date, ...] = Field(description="Dates the provision carries after only.")
     dates_removed: tuple[date, ...] = Field(description="Dates it carried before only.")
-    outcome: str = Field(description="How the change left the citation gate.")
-    unexplained_kind: str = Field(description="The counted kind of a missing explanation, or ''.")
+    outcome: str = Field(description="How it left the citation gate.")
+    unexplained_kind: str = Field(description="Kind of a missing explanation, or ''.")
     amending_acts: tuple[str, ...] = Field(description="Keys of acts named as amending it.")
     changed_within: tuple[str, ...] = Field(description="Sub-provision coordinates that differ.")
-    occurrence: int = Field(ge=1, description="Which repeat of its location in the event, from 1.")
+    occurrence: int = Field(ge=1, description="Which repeat in the event, from 1.")
 
 
 class EventRow(BaseModel):

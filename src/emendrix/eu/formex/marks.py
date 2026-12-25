@@ -21,7 +21,7 @@ import re
 from collections import Counter
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
-from typing import Any, Final
+from typing import Any, Final, NamedTuple
 from xml.etree.ElementTree import Element
 
 from emendrix.core import DeletedUnit, LocationCode, LocationSegment, ProvisionLocation
@@ -34,7 +34,16 @@ from emendrix.eu.formex.locations import (
 )
 from emendrix.eu.formex.text import SKIPPED_SUBTREES
 
-__all__ = ["UNREAD_MARKS", "CutDocument", "cut_deletions"]
+__all__ = [
+    "UNREAD_MARKS",
+    "CutDocument",
+    "Mark",
+    "act_key",
+    "cut_deletions",
+    "is_instruction",
+    "marks_in",
+    "printed_location",
+]
 
 UNREAD_MARKS: Final = frozenset(
     {"duplicate_id", "orphan_close", "unclosed", "unreadable"}
@@ -51,6 +60,14 @@ _UNIT_TAGS: Final = frozenset({"ARTICLE", "CONS.ANNEX", "ANNEX"})
 _ATTRIBUTE: Final = re.compile(r'([\w.]+)\s*=\s*"([^"]*)"')
 _ACT: Final = re.compile(r"\d{5}[A-Z]{1,2}\d{4}")
 _LEGACY_ACT: Final = re.compile(r"(\d)(\d{2})([A-Z]{1,2}\d{4})")
+
+
+class Mark(NamedTuple):
+    """One edit a consolidation marks: the act behind it, where in that act, and what it did."""
+
+    act: str | None
+    location: str
+    action: str
 
 
 @dataclass(frozen=True)
@@ -94,6 +111,30 @@ def cut_deletions(root: Element) -> CutDocument:
     return CutDocument(root=living, deleted=tuple(deleted.values()), tally=tally)
 
 
+def marks_in(node: Element, opened: dict[str, Mark]) -> list[Mark]:
+    """Every edit marked as starting in `node`, in order. `opened` is kept as marks close."""
+    found: list[Mark] = []
+    for item in node.iter():
+        if not is_instruction(item):
+            continue
+        target, _, rest = (item.text or "").partition(" ")
+        if target not in (_OPEN, _CLOSE):
+            continue
+        said: dict[str, str] = dict(_ATTRIBUTE.findall(rest))
+        if target == _CLOSE:
+            opened.pop(said.get("IDREF", ""), None)
+            continue
+        mark = Mark(said.get("ACTIVE.DOC"), said.get("ACTIVE.LOC", ""), said.get("ACTION", ""))
+        opened[said.get("ID", "")] = mark
+        found.append(mark)
+    return found
+
+
+def printed_location(unit: Element) -> ProvisionLocation | None:
+    """Where a unit still carrying its marks sits, or `None` when it has no readable number."""
+    return _location(_unmarked(unit))
+
+
 def _usable_spans(root: Element, tally: Counter[str]) -> tuple[_Span, ...]:
     """Every deletion whose two marks pair up, in document order; every odd mark is counted."""
     opened: dict[str, tuple[Element, dict[str, str]]] = {}
@@ -101,7 +142,7 @@ def _usable_spans(root: Element, tally: Counter[str]) -> tuple[_Span, ...]:
     ambiguous: set[str] = set()
     for node in root.iter():
         target, _, rest = (node.text or "").partition(" ")
-        if not (_is_instruction(node) and target.startswith("CLG.")):
+        if not (is_instruction(node) and target.startswith("CLG.")):
             continue
         attributes: dict[str, str] = dict(_ATTRIBUTE.findall(rest))
         key = attributes.get({_OPEN: "ID", _CLOSE: "IDREF"}.get(target, ""))
@@ -138,7 +179,7 @@ def _usable_spans(root: Element, tally: Counter[str]) -> tuple[_Span, ...]:
     return tuple(spans)
 
 
-def _is_instruction(node: Element[Any]) -> bool:
+def is_instruction(node: Element[Any]) -> bool:
     """A processing instruction's tag is the function that makes one, not a string."""
     return not isinstance(node.tag, str)
 
@@ -180,7 +221,7 @@ class _Cutter:
         last: Element | None = None
         for child in element:
             living = ""
-            if _is_instruction(child):
+            if is_instruction(child):
                 self._pass(child)
             else:
                 below = unit_below and child.tag not in SKIPPED_SUBTREES
@@ -229,7 +270,7 @@ def _deleted_unit(element: Element, act: str | None, tally: Counter[str]) -> Del
     if location is None:
         tally["unplaced"] += 1
         return None
-    deleted_by = _act_key(act)
+    deleted_by = act_key(act)
     if deleted_by is None:
         tally["unread_act"] += 1
     return DeletedUnit(location=location, heading=_heading(unmarked), deleted_by=deleted_by)
@@ -253,7 +294,7 @@ def _heading(unit: Element) -> str | None:
     return group_subject(unit) or title_of(unit, "TITLE/TI") or None
 
 
-def _act_key(raw: str | None) -> str | None:
+def act_key(raw: str | None) -> str | None:
     """`32024R0791` as it is, `308R1272` as `32008R1272`, anything else `None`."""
     if raw is None or _ACT.fullmatch(raw):
         return raw

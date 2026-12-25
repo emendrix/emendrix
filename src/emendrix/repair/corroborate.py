@@ -29,6 +29,7 @@ from emendrix.explain import NOTHING_TO_EXPLAIN
 from emendrix.gate import GateOutcome
 from emendrix.graph.report import EmittedChange
 from emendrix.output import ChangelogEntry
+from emendrix.repair.corrections import keep_corrections
 from emendrix.repair.entry import (
     ChangeKey,
     RepairResult,
@@ -126,6 +127,7 @@ def remerge(
     """
     entry = target.entry
     merged = corroborate(delta_of(entry), metadata=metadata, instructions=instructions)
+    merged = merged.model_copy(update={"delta": keep_corrections(entry, merged.delta)})
     rebuilt = rebuild(
         entry,
         delta=merged.delta,

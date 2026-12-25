@@ -76,6 +76,7 @@ def test_svc_load_every_change_takes_the_index_row_it_is_filed_under(
         rows = [row for row in index.provisions[load.unit] if row.version == version]
         row = rows[load.occurrence - 1]
         assert (load.disputed, load.dispute_reason) == (row.disputed, row.dispute_reason)
+        assert (load.same_letters, load.corrected_by) == (row.same_letters, row.corrected_by)
         assert load.applies_from == row.applies_from
         assert load.amending_acts == row.amending_acts
         assert load.changed_within == row.changed_within

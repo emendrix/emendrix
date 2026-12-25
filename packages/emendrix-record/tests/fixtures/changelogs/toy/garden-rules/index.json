@@ -11,9 +11,9 @@
       "detected_on": "2026-08-06",
       "in_force": [],
       "updated_on": "2026-08-06",
-      "schema_version": "1.4",
+      "schema_version": "1.5",
       "path": "toy/garden-rules/changes/v2.json",
-      "sha256": "23226e5cb938f2914b2a049ed2097b8cea1cba619def1a0353da52d23a76fe40",
+      "sha256": "27f5d0afb3d7f1778d40f62380fad13847603ec615947547ff73801e7b747417",
       "diff_only": true,
       "counts": {
         "touched": 5,
@@ -39,6 +39,8 @@
         "previous_location": null,
         "disputed": false,
         "dispute_reason": null,
+        "same_letters": false,
+        "corrected_by": [],
         "signals": {
           "structural_diff": "observed",
           "corpus_metadata": "observed",
@@ -66,6 +68,8 @@
         "previous_location": null,
         "disputed": false,
         "dispute_reason": null,
+        "same_letters": false,
+        "corrected_by": [],
         "signals": {
           "structural_diff": "observed",
           "corpus_metadata": "observed",
@@ -92,6 +96,8 @@
         "previous_location": null,
         "disputed": false,
         "dispute_reason": null,
+        "same_letters": false,
+        "corrected_by": [],
         "signals": {
           "structural_diff": "observed",
           "corpus_metadata": "observed",
@@ -116,6 +122,8 @@
         "previous_location": null,
         "disputed": false,
         "dispute_reason": null,
+        "same_letters": false,
+        "corrected_by": [],
         "signals": {
           "structural_diff": "observed",
           "corpus_metadata": "observed",
@@ -140,6 +148,8 @@
         "previous_location": null,
         "disputed": true,
         "dispute_reason": "textless_metadata_only",
+        "same_letters": false,
+        "corrected_by": [],
         "signals": {
           "structural_diff": "absent",
           "corpus_metadata": "observed",

@@ -178,6 +178,15 @@ verdict or a row moves, never for a reworded note. The whole pass refuses to wri
 if it would turn an undisputed change disputed or drop a row carrying text or prose. Start with
 `--dry-run`, which prints all of this and writes nothing.
 
+**Entries published before corrections were read are labelled by `emendrix repair corrections`.**
+Since 2026-12-25 a change carries `corrected_by` when the newer version marks every new edit in the
+provision as a corrigendum's. The repair reads the edit marks of both versions' packages, from the
+cache or fetched politely, and sets, changes or withdraws that one field. It re-parses no text, asks
+for no signal and calls no model, so no verdict, count or explanation can move. Start with
+`--dry-run`, which names every label that would move and writes nothing; a second run commits
+nothing. `same_letters`, the other label, needs no repair: it is computed whenever an entry is read,
+and `emendrix index rebuild` brings the act indexes up to date with it.
+
 Token usage is a field, not a log line, because cost control is a stated goal of the project: at the pinned model's published rates the whole 55-change explanation subset,
 of which the AI Act's flagship delta is 45 changes, cost **$1.0197** to explain end to end over
 404 846 input and 20 998 output tokens, measured over the recording of 2026-08-12 and printed in

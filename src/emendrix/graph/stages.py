@@ -26,7 +26,7 @@ from __future__ import annotations
 
 import asyncio
 
-from emendrix.core import Delta, ProvisionTree
+from emendrix.core import Delta, ProvisionTree, with_corrections
 from emendrix.corroborate import corroborate
 from emendrix.diff import compute_delta
 from emendrix.explain import (
@@ -100,7 +100,8 @@ def corroborate_run(deps: PipelineDeps, run: ActRun) -> ActRun:
     """CORROBORATE: hold the diff against the corpus's other signals, if it has any.
 
     No `SignalSource` means both other signals are `UNAVAILABLE`, which is silence and never
-    dissent — the delta comes through unchanged and nothing ships `disputed` for it.
+    dissent — the delta comes through unchanged and nothing ships `disputed` for it. What the
+    version says was only corrected is attached after the merge, so no verdict can read it.
     """
     delta = run.delta
     if delta is None:
@@ -115,7 +116,11 @@ def corroborate_run(deps: PipelineDeps, run: ActRun) -> ActRun:
         metadata=None if signals is None else signals.metadata,
         instructions=None if signals is None else signals.instructions,
     )
-    return run.model_copy(update={"delta": merged.delta, "corroboration": merged.report})
+    shipped = merged.delta
+    if deps.corrections is not None:
+        found = deps.corrections.corrections_for(delta.act, delta.from_version, delta.to_version)
+        shipped = with_corrections(shipped, found)
+    return run.model_copy(update={"delta": shipped, "corroboration": merged.report})
 
 
 async def explain(deps: PipelineDeps, run: ActRun) -> ActRun:

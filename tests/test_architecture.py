@@ -405,6 +405,24 @@ def test_a_deletion_mark_is_not_a_signal() -> None:
     ] == []
 
 
+def test_an_edit_mark_is_not_a_signal() -> None:
+    """What a version says about its own edits explains a change and never judges one.
+
+    `graph/` attaches it after the merge; the stages that judge, explain or check may not see it.
+    """
+    expression = re.compile(r"\b(?:corrected_by|[Cc]orrections?|with_corrections|same_letters)\b")
+    attached = {name for name, source in modules() if "corrected_by" in source}
+    assert "output/index.py" in attached
+    judges = ("diff/", "corroborate/", "explain/", "gate/")
+    assert [name for name in attached if name.startswith(judges)] == []
+    code = {
+        name: re.findall(r"(?m)^(?:from|import) .*$", source)
+        for name, source in modules()
+        if name.startswith(judges)
+    }
+    assert [n for n, lines in code.items() if any(expression.search(x) for x in lines)] == []
+
+
 def test_modules_stay_under_the_line_cap() -> None:
     """~300 lines, split at a real seam. Docstrings count: they are part of the reading."""
     too_long = {

@@ -173,7 +173,21 @@ the field has a default reading, derived from data every document already carrie
 absence from an older document means nothing a consumer has to interpret, so `schema_version`
 did not move for it.
 
-`schema_version` is `1.4`. It moved there on 2026-12-24, when a signal gained `groups`. **A
+**Two fields say what kind of edit a change is, and neither moves its verdict.** They stand
+beside `disputed`, never inside it, and neither says the edit has no effect:
+
+| Field | Meaning |
+|---|---|
+| `same_letters` | both texts are there and hold the same letters and digits in the same order, so only capitals, spacing, punctuation or symbols differ. A lost decimal point, or a lost hyphen standing for a minus sign, is an edit of this kind, so it can still matter. A formula that lost a Greek letter or an equals sign is not one, because letters of every script and mathematical signs count. Computed from `before` and `after` like `dispute_reason`, so a document written before the field reads back with it |
+| `corrected_by` | identifiers of the corrigenda, such as `32019R0876R(11)`, that the newer consolidated version names in every edit mark new to this provision. Set only where both texts exist and no signal names an amending act. **An empty list means none was found or the marks were not read**, never that an amendment made the change |
+
+The marks `corrected_by` is read from sit in the same file as the text the structural diff
+compares, so they are not a fourth signal: the label is attached after the signals are merged.
+
+`schema_version` is `1.5`. It moved there on 2026-12-25, when a change gained `corrected_by`: the
+reading of its absence, as the table gives it, is the bump.
+
+`schema_version` moved to `1.4` on 2026-12-24, when a signal gained `groups`. **A
 document without them is one whose divisions, if a signal met any, were only counted in that
 signal's `note`**, never one where no division was named, and that reading of absence is the bump.
 
@@ -363,6 +377,8 @@ Each provision maps to its rows, newest event first, then by `occurrence`:
 | `previous_location` | the location a renumbered provision had before, else `null` |
 | `disputed` | whether the three signals disagree about the change |
 | `dispute_reason` | the code from the table above, filled for every disputed row whether or not the payload stores the key, `null` exactly when `disputed` is false |
+| `same_letters` | whether only capitals, spacing, punctuation or symbols differ; `false` in an index written before the field existed |
+| `corrected_by` | the corrigenda that alone account for the new edits; empty when none was found or the marks were not read |
 | `signals` | `structural_diff`, `corpus_metadata`, `instruction_parse`: each `observed`, `absent` or `unavailable` |
 | `text` | which verbatim sides the payload carries: `both`, `before`, `after` or `none` |
 | `in_force` | the change's in-force date, or `null` |

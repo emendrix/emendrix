@@ -111,7 +111,7 @@ def _payload() -> bytes:
         "group_only_units": [],
     }
     payload = {
-        "schema_version": "1.4",
+        "schema_version": "1.5",
         "disclaimer": DISCLAIMER,
         "act": {"corpus": "eu", "key": KEY, "display_name": "Capital Requirements Regulation"},
         "from_version": PREVIOUS,
@@ -168,7 +168,7 @@ def _index(sha256: str) -> dict[str, Any]:
         "detected_on": "2025-07-20",
         "in_force": ["2025-07-09"],
         "updated_on": "2026-10-08",
-        "schema_version": "1.4",
+        "schema_version": "1.5",
         "path": PAYLOAD,
         "sha256": sha256,
         "diff_only": False,

@@ -92,6 +92,7 @@ def text_lines(line: ChangeLine, *, site_url: str) -> tuple[str, ...]:
         out.append("  Date alert.")
     if line.dispute is not None:
         out.append(f"  {line.dispute} How disputes are decided: {site_url}{METHODOLOGY}")
+    out.extend(f"  {note}" for note in line.edits)
     if line.dates is not None:
         out.append(f"  {line.dates}")
     out.append(f"  {line.applies}")

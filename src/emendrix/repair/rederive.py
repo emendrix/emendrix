@@ -35,6 +35,7 @@ from emendrix.core import ActId, CorpusAdapter, Delta, ProvisionTree, VersionId
 from emendrix.corroborate import CorroborationReport, corroborate
 from emendrix.diff import compute_delta
 from emendrix.output import ChangelogEntry
+from emendrix.repair.corrections import keep_corrections
 from emendrix.repair.corroborate import instructions_of, signals_of
 from emendrix.repair.entry import RepairTarget
 from emendrix.repair.staleness import EvidencePlan, compare
@@ -134,9 +135,9 @@ def corroborated(entry: ChangelogEntry, delta: Delta) -> tuple[Delta, Corroborat
     An entry that carries no corroboration at all had none to merge and keeps having none.
     """
     if entry.corroboration is None:
-        return delta, None
+        return keep_corrections(entry, delta), None
     found = corroborate(delta, metadata=signals_of(entry), instructions=instructions_of(entry))
-    return found.delta, found.report
+    return keep_corrections(entry, found.delta), found.report
 
 
 def read(target: RepairTarget, trees: Trees) -> tuple[Rederived | None, str]:

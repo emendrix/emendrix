@@ -1516,4 +1516,12 @@ date at revision `4f90ed3` where it named the one at `e676b17`, which the later 
 and whose row on the instruction parse no longer says that a range cannot be read.
 Every figure on it reads as before. **No `id=` is new or gone**, no `<title>` or description moved,
 the tree holds 97 HTML files as before, and the stylesheet and the script did not move.
+
+Read again on 2026-12-25, when a change began to say what kind of edit it is. Four files moved and
+none was added. The API page, by 276 bytes (21 160 to 21 436): it names `same_letters` and
+`corrected_by` and says that neither moves a verdict. The `change`, `entry` and `act-index` schemas
+gain both fields, `entry` also `1.5` among its versions. No change in the golden is an edit of
+either kind, so no page shows the sentences; `test_edit_notes.py` does. **No `id=` is new or gone**,
+no `<title>` or description moved, the tree holds 97 HTML files as before, and the stylesheet and
+the script did not move.
 """

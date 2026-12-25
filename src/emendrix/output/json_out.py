@@ -55,7 +55,7 @@ __all__ = [
     "slug",
 ]
 
-SCHEMA_VERSION: Final = "1.4"
+SCHEMA_VERSION: Final = "1.5"
 """Bumped whenever a consumer would have to change to keep reading these documents.
 
 `1.0` is the first published shape. A field added with a default is *not* a bump; a field
@@ -81,8 +81,13 @@ a document without them is one whose divisions, if the signal met any, were only
 missing groups for "no division was named" would be wrong about every document whose version is
 lower.
 
-Documents already published say `1.0` to `1.3` and stay readable, which is why the field's type
-is a union of the five. An entry written under `1.0` reads back with `textless`
+`1.5` says a change may carry `corrected_by`, the corrections that alone account for its new
+edits. The reading of its absence is the bump: a missing or empty list, at any version, means
+none was found or the marks were not read, never that an amendment did it. `same_letters`, new
+beside it, is computed from the two texts, so a document of any version reads back with it.
+
+Documents already published say `1.0` to `1.4` and stay readable, which is why the field's type
+is a union of the six. An entry written under `1.0` reads back with `textless`
 at 0, the `substantive` its own run computed, no evidence and no table entries at all; it is
 corrected when something rewrites it, not in bulk, and no rewrite ever invents a digest for it.
 """
@@ -152,7 +157,7 @@ class ChangelogEntry(BaseModel):
 
     model_config = ConfigDict(frozen=True)
 
-    schema_version: Literal["1.0", "1.1", "1.2", "1.3", "1.4"] = SCHEMA_VERSION
+    schema_version: Literal["1.0", "1.1", "1.2", "1.3", "1.4", "1.5"] = SCHEMA_VERSION
     disclaimer: str = DISCLAIMER
     act: ActId
     from_version: VersionId

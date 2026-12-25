@@ -2058,3 +2058,20 @@ Named rather than discovered later; the eval report's disagreement list is the l
   one that took no part. The repaired record was published at `7a190e0`, and a last dry run found
   nothing left to correct. A changelogs repository published before that date and not repaired
   still shows the earlier counts.
+- **The CRR's Title IV of Part Three is read whole, since 2026-12-25.** Nine consolidations, from
+  2021-06-29 to 2025-01-01, close that title after its second chapter and print Chapters 3 to 6
+  beside it, so the metadata naming the title did not reach the 44 articles they hold (Articles
+  428i to 428az), and those shipped `disputed`. A chapter standing directly in a part now joins the
+  title before it when its number is the next one after that title's last chapter, and otherwise
+  stays where it is printed. Over the 541 versions the record names, nothing else moved.
+- **A change says when it is only a matter of marks, and when it is a correction, since
+  2026-12-25.** `same_letters` holds when both texts have the same letters, digits and mathematical
+  signs, so only capitals, spacing, punctuation or other symbols differ. `corrected_by` names the
+  corrigenda when the consolidated text marks every new edit in the provision as theirs, and stays
+  empty when one mark names an amendment or nothing readable. Neither says the edit has no effect,
+  and neither moves `disputed`: the marks sit in the file the diff compares, so they explain a change
+  and are no fourth signal. The site, the changelogs, the provision feeds, the API, the emails and
+  the MCP server show both. The payload is schema `1.5`; an empty `corrected_by` means none found or
+  none read. `emendrix repair corrections` labels entries published before. The service gains
+  migration `0007`. The MCP server's row descriptions were shortened to make room: `tools/list`
+  measures 149,919 bytes over the test fixtures.

@@ -8,9 +8,9 @@ change's `table_entries` exactly as the loop's DELTA stage computes it today
 (`diff.compute_delta`), from the same two readings and the same unit pairing.
 
 **Only `table_entries` moves.** Every verbatim text, explanation, citation, signal, sentence
-and date is carried over byte-identical, `schema_version` becomes `1.4` because the document
-now states the field's reading, and the record of the repair is appended. Nothing is asked of
-any model, so no call is made and none is retracted.
+and date is carried over byte-identical, `schema_version` becomes the current one because the
+document now states the field's reading, and the record of the repair is appended. Nothing is
+asked of any model, so no call is made and none is retracted.
 
 **Which acts and units are profiled is data handed in**, a mapping from act key to the canonical
 units its profiled tables sit in, built by the composition root from the corpus's own profiles.

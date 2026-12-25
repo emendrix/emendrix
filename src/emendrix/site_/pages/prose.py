@@ -37,6 +37,7 @@ from typing import Final
 from emendrix.core import Change, Citation, SignalSet
 from emendrix.graph.report import EmittedChange, EmittedSentence
 from emendrix.output import ChangelogEntry
+from emendrix.output.edit_notes import edit_notes
 from emendrix.output.markdown import FALLBACK_PREFIX, applies_text, short_label
 from emendrix.site_.dispute import dispute_note
 from emendrix.site_.markup import Html, escape, join
@@ -49,6 +50,7 @@ __all__ = [
     "citation_links",
     "dates_line",
     "differ_note",
+    "edit_lines",
     "permalink",
     "prose",
     "sentence",
@@ -130,6 +132,11 @@ def differ_note(signals: SignalSet, root: str) -> list[Html]:
         Html(f"<p>{differ_tag(signals, root)}</p>"),
         Html(f'<p class="differ"><strong>{escape(note.lead)}</strong> — {escape(note.detail)}</p>'),
     ]
+
+
+def edit_lines(change: Change) -> list[Html]:
+    """What kind of edit this is, where that could be read; nothing for an ordinary change."""
+    return [Html(f'<p class="small">{escape(note)}</p>') for note in edit_notes(change)]
 
 
 def permalink(anchor: str) -> Html:

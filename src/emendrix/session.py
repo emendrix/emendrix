@@ -20,6 +20,7 @@ from emendrix.core import ActId, VersionId
 from emendrix.corroborate.sources import SignalSource
 from emendrix.eu.adapter import EuCorpusAdapter
 from emendrix.eu.cache import FixtureResponseCache, ResponseCache
+from emendrix.eu.corrections import EuCorrectionSource
 from emendrix.eu.signals import EuSignalSource, committed_metadata
 from emendrix.explain import CassetteMode, ExplainEngine, ExplainSettings
 from emendrix.graph.build import build_pipeline, run_pipeline
@@ -31,6 +32,7 @@ from emendrix.watch.events import AmendmentEvent
 __all__ = [
     "adapter_for",
     "committed_metadata",
+    "correction_source",
     "deps_for",
     "execute",
     "manual_event",
@@ -58,6 +60,11 @@ def signal_source(adapter: EuCorpusAdapter) -> EuSignalSource:
     return EuSignalSource(adapter.client)
 
 
+def correction_source(adapter: EuCorpusAdapter) -> EuCorrectionSource:
+    """What each version says was only corrected, read through the adapter's own client."""
+    return EuCorrectionSource(adapter.client)
+
+
 def deps_for(
     adapter: EuCorpusAdapter,
     observed_on: date,
@@ -75,6 +82,7 @@ def deps_for(
         engine=ExplainEngine(settings),
         observed_on=observed_on,
         signals=signals,
+        corrections=correction_source(adapter),
         watcher=watcher,
     )
 

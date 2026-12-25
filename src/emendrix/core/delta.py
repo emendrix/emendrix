@@ -24,6 +24,7 @@ from emendrix.core.changes import (
     SignalSet,
     SignalStatus,
 )
+from emendrix.core.edits import same_letters
 from emendrix.core.entries import EntryDelta
 from emendrix.core.identifiers import ActId, ProvisionRef, VersionId
 from emendrix.core.location import ProvisionLocation
@@ -72,6 +73,12 @@ class Change(BaseModel):
     amending_acts: tuple[ActId, ...] = Field(
         default=(),
         description="Acts a signal names as amending this unit; empty when none names one.",
+    )
+    corrected_by: tuple[str, ...] = Field(
+        default=(),
+        description="Corrections of a published text that alone account for the new edits here, "
+        "as the newer version itself marks them. Never a signal. Empty when there are none, "
+        "when a signal names an amending act, or when the marks were not read.",
     )
     dates_removed: tuple[date, ...] = Field(
         default=(), description="Machine-readable dates the provision carried before and not after."
@@ -129,6 +136,14 @@ class Change(BaseModel):
     @property
     def dispute_reason(self) -> DisputeReason | None:
         return self.signals.reason
+
+    @computed_field(  # type: ignore[prop-decorator]
+        description="Whether both texts hold the same letters and digits, so only capitals, "
+        "spacing, punctuation or symbols differ. A sign or a decimal point can still matter."
+    )
+    @property
+    def same_letters(self) -> bool:
+        return same_letters(self.before, self.after)
 
     @model_validator(mode="after")
     def _texts_match_change_type(self) -> Self:

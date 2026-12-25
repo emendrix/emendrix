@@ -172,6 +172,8 @@ def change_loads(
                 previous_location=change.previous_location,
                 disputed=change.disputed if filed is None else filed.row.disputed,
                 dispute_reason=change.dispute_reason if filed is None else filed.row.dispute_reason,
+                same_letters=filed is not None and filed.row.same_letters,
+                corrected_by=() if filed is None else filed.row.corrected_by,
                 signals=change.signals.model_dump(mode="json"),
                 in_force=change.in_force,
                 applies_from=applies_from(record),

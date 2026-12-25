@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Protocol
 
-from emendrix.core import CorpusAdapter
+from emendrix.core import CorpusAdapter, CorrectionSource
 from emendrix.corroborate.sources import SignalSource
 from emendrix.explain import ExplainEngine
 from emendrix.watch.events import PollResult, PollWindow
@@ -42,11 +42,13 @@ class PipelineDeps:
 
     `signals` and `watcher` are optional because both are capabilities rather than obligations:
     a corpus with no modification metadata corroborates against silence, and the manual
-    `emendrix explain <act> <a> <b>` path has no feed to poll at all.
+    `emendrix explain <act> <a> <b>` path has no feed to poll at all. `corrections` is optional
+    for the same reason, and it is not a third signal: what it says is attached after the merge.
     """
 
     adapter: CorpusAdapter
     engine: ExplainEngine
     observed_on: date
     signals: SignalSource | None = None
+    corrections: CorrectionSource | None = None
     watcher: WatchSource | None = None

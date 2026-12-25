@@ -29,6 +29,7 @@ from emendrix.core import (
 )
 from emendrix.core.changes import DisputeReason
 from emendrix.graph.report import EmittedChange, EmittedSentence
+from emendrix.output.edit_notes import edit_notes
 from emendrix.output.json_out import ChangelogEntry
 
 __all__ = [
@@ -268,6 +269,8 @@ def change_block(emitted: EmittedChange, entry: ChangelogEntry) -> list[str]:
     if change.dispute_reason is not None:
         reason = REASON_PHRASES[change.dispute_reason]
         lines.extend(("", f"**DISPUTED** — {reason}: {dispute_text(change)}"))
+    for note in edit_notes(change):
+        lines.extend(("", f"*{note}*"))
     if change.table_entries is not None:
         lines.extend(("", table_entries_line(change.table_entries)))
     lines.extend(_prose(emitted, entry))

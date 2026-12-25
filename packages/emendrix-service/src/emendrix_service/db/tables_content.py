@@ -21,6 +21,7 @@ from sqlalchemy import (
     Identity,
     Index,
     Text,
+    false,
     text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
@@ -90,6 +91,8 @@ class Change(Base):
     previous_location: Mapped[str | None]
     disputed: Mapped[bool]
     dispute_reason: Mapped[str | None]
+    same_letters: Mapped[bool] = mapped_column(server_default=false())
+    corrected_by: Mapped[list[str]] = mapped_column(ARRAY(Text), server_default=text("'{}'"))
     signals: Mapped[dict[str, object]] = mapped_column(JSONB)
     in_force: Mapped[date | None]
     applies_from: Mapped[str]

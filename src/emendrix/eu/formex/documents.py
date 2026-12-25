@@ -34,6 +34,7 @@ __all__ = [
     "FormexDocuments",
     "act_documents",
     "documents_of",
+    "marked_documents",
     "unit_elements",
 ]
 
@@ -50,14 +51,22 @@ FormexDocuments = tuple[Element | None, tuple[Element, ...]]
 
 
 def act_documents(package: FormexPackage, counter: CoverageCounter) -> FormexDocuments:
-    """Select the act document and the annex documents, in member-name order.
+    """The selected documents without their deleted text; what was cut goes on the counter.
+
+    Only a selected document is cut, so no deletion is reported for one the tree never holds.
+    """
+    act, annexes = marked_documents(package, counter)
+    living = None if act is None else _living(act, counter)
+    return living, tuple(_living(annex, counter) for annex in annexes)
+
+
+def marked_documents(package: FormexPackage, counter: CoverageCounter) -> FormexDocuments:
+    """Select the act document and the annex documents as printed, in member-name order.
 
     A member that is not well-formed XML is counted and skipped: a corpus that serves a
     corrupt archive member is a coverage gap to report, not an exception to raise. A member
     the hardened parser declines to expand (`eu/xml_.py`) is counted the same way and for the
     same reason — it is equally a document this code could not read.
-
-    Only a selected document is cut, so no deletion is reported for one the tree never holds.
     """
     act: Element | None = None
     fallback: Element | None = None
@@ -77,9 +86,7 @@ def act_documents(package: FormexPackage, counter: CoverageCounter) -> FormexDoc
             act = root
         elif fallback is None:
             fallback = root
-    chosen = act if act is not None else fallback
-    living = None if chosen is None else _living(chosen, counter)
-    return living, tuple(_living(annex, counter) for annex in annexes)
+    return act if act is not None else fallback, tuple(annexes)
 
 
 def _living(root: Element, counter: CoverageCounter) -> Element:

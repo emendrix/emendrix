@@ -36,6 +36,7 @@ Three properties this package guarantees, each tested:
 """
 
 from emendrix.eu.formex.amending import parse_amending_act
+from emendrix.eu.formex.corrections import UnitMarks, corrected_units, unit_marks
 from emendrix.eu.formex.model import ParsedAct, ParsedAmendingAct, ParserCoverage
 from emendrix.eu.formex.outline import (
     ActOutline,
@@ -61,10 +62,13 @@ __all__ = [
     "ParsedAct",
     "ParsedAmendingAct",
     "ParserCoverage",
+    "UnitMarks",
     "between",
+    "corrected_units",
     "division_number",
     "members_of",
     "outline_of",
     "parse_act",
     "parse_amending_act",
+    "unit_marks",
 ]

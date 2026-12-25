@@ -13,6 +13,7 @@ import re
 from collections.abc import Iterable, Sequence
 from datetime import date
 
+from emendrix_record.edit_notes import edit_notes
 from emendrix_record.locations import human
 from emendrix_record.reasons import REASON_SENTENCES
 from emendrix_service.db.enums import ItemKind
@@ -142,6 +143,7 @@ def change_line(change: ChangeFacts, event: EventFacts, act_label: str, why: str
         change_type=change.change_type.lower(),
         disputed=change.disputed,
         dispute=dispute_phrase(change),
+        edits=edit_notes(change.same_letters, change.corrected_by),
         dates_removed=change.dates_removed,
         dates_added=change.dates_added,
         dates=dates_phrase(change),

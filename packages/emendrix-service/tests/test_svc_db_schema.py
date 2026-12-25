@@ -82,8 +82,8 @@ async def test_svc_the_schemas_the_extension_and_every_enum_exist(db: Db) -> Non
 async def test_svc_the_database_is_stamped_at_0006(db: Db) -> None:
     async with db.transaction() as tx:
         versions = (await tx.execute(text("SELECT version_num FROM notify.alembic_version"))).all()
-    assert [tuple(row) for row in versions] == [("0006",)]
-    assert head_revisions() == {"0006"}
+    assert [tuple(row) for row in versions] == [("0007",)]
+    assert head_revisions() == {"0007"}
     assert await current_matches_head(db)
 
 

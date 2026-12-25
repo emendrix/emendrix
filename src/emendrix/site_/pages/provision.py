@@ -48,7 +48,14 @@ from emendrix.site_.inputs import ActSite, SiteInputs
 from emendrix.site_.magnitude import magnitude_html
 from emendrix.site_.markup import Html, count, escape, join
 from emendrix.site_.outbound import external
-from emendrix.site_.pages.prose import applies_line, dates_line, differ_note, permalink, prose
+from emendrix.site_.pages.prose import (
+    applies_line,
+    dates_line,
+    differ_note,
+    edit_lines,
+    permalink,
+    prose,
+)
 from emendrix.site_.pages.texts import RenderedText
 from emendrix.site_.provision_feeds import provision_feed_path, provision_feed_title
 from emendrix.site_.seo import provision_json_ld
@@ -186,6 +193,7 @@ def _step(site: SiteInputs, step: ProvisionStep, text: RenderedText | None) -> l
         lines.append(dates)
     if change.disputed:
         lines.extend(differ_note(change.signals, up(_DEPTH)))
+    lines.extend(edit_lines(change))
     lines.extend(prose(entry.changes[step.index], entry))
     if text is None:
         lines.append(

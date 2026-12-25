@@ -120,6 +120,17 @@ model and always carries it. The disputed flag alone mixes very different situat
 with no text at all and a change the diff saw that the metadata did not annotate, so **filter on
 the reason or on the signal triple, never on `disputed` alone**.
 
+## What kind of edit it was
+
+Two fields on every row of an act index, and on every change, say something about the edit
+itself. Neither moves `disputed`, and neither says the edit has no effect:
+
+- `same_letters`: both texts hold the same letters and digits, so only capitals, spacing,
+  punctuation or symbols differ. A sign or a decimal point can still matter;
+- `corrected_by`: the corrigenda that alone account for the new edits, as the consolidated text
+  marks them, such as `32019R0876R(11)`. An empty list means none was found or the marks were not
+  read, never that an amendment made the change.
+
 ## Units no change carries
 
 An event row carries three lists, all canonical location strings and all empty when the event has

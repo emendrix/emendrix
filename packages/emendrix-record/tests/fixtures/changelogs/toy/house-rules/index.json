@@ -11,9 +11,9 @@
       "detected_on": "2026-08-09",
       "in_force": [],
       "updated_on": "2026-08-10",
-      "schema_version": "1.4",
+      "schema_version": "1.5",
       "path": "toy/house-rules/changes/v3.json",
-      "sha256": "c7ee88111a975532da8cf24d55f2e932ac2f91124edb1f2531b045afbaf1bd7f",
+      "sha256": "14657b951052e008a1d43fd3fa79ee0c1e06e0aa61b35734218ff9a9a858ee06",
       "diff_only": true,
       "counts": {
         "touched": 5,
@@ -45,9 +45,9 @@
       "detected_on": "2026-08-06",
       "in_force": [],
       "updated_on": "2026-08-06",
-      "schema_version": "1.4",
+      "schema_version": "1.5",
       "path": "toy/house-rules/changes/v2.json",
-      "sha256": "dfcb3aa9a355d0951c7f6afb8dcfc74cc8e32b1a7a891f8e183ba4163a509f75",
+      "sha256": "ea856499141591b44d43a9a15a44cda583eaea79594afcd5fb6553e168b19467",
       "diff_only": false,
       "counts": {
         "touched": 4,
@@ -73,6 +73,8 @@
         "previous_location": null,
         "disputed": false,
         "dispute_reason": null,
+        "same_letters": false,
+        "corrected_by": [],
         "signals": {
           "structural_diff": "observed",
           "corpus_metadata": "observed",
@@ -98,6 +100,8 @@
         "previous_location": null,
         "disputed": false,
         "dispute_reason": null,
+        "same_letters": false,
+        "corrected_by": [],
         "signals": {
           "structural_diff": "observed",
           "corpus_metadata": "unavailable",
@@ -125,6 +129,8 @@
         "previous_location": null,
         "disputed": false,
         "dispute_reason": null,
+        "same_letters": false,
+        "corrected_by": [],
         "signals": {
           "structural_diff": "observed",
           "corpus_metadata": "observed",
@@ -149,6 +155,8 @@
         "previous_location": null,
         "disputed": false,
         "dispute_reason": null,
+        "same_letters": false,
+        "corrected_by": [],
         "signals": {
           "structural_diff": "observed",
           "corpus_metadata": "unavailable",
@@ -175,6 +183,8 @@
         "previous_location": null,
         "disputed": false,
         "dispute_reason": null,
+        "same_letters": false,
+        "corrected_by": [],
         "signals": {
           "structural_diff": "observed",
           "corpus_metadata": "observed",
@@ -197,6 +207,8 @@
         "previous_location": null,
         "disputed": false,
         "dispute_reason": null,
+        "same_letters": false,
+        "corrected_by": [],
         "signals": {
           "structural_diff": "observed",
           "corpus_metadata": "unavailable",
@@ -221,6 +233,8 @@
         "previous_location": null,
         "disputed": false,
         "dispute_reason": null,
+        "same_letters": false,
+        "corrected_by": [],
         "signals": {
           "structural_diff": "observed",
           "corpus_metadata": "observed",
@@ -243,6 +257,8 @@
         "previous_location": null,
         "disputed": false,
         "dispute_reason": null,
+        "same_letters": false,
+        "corrected_by": [],
         "signals": {
           "structural_diff": "observed",
           "corpus_metadata": "unavailable",
@@ -267,6 +283,8 @@
         "previous_location": null,
         "disputed": true,
         "dispute_reason": "textless_metadata_only",
+        "same_letters": false,
+        "corrected_by": [],
         "signals": {
           "structural_diff": "absent",
           "corpus_metadata": "observed",

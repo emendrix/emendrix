@@ -42,6 +42,7 @@ class ChangeLine(BaseModel):
     change_type: str = Field(description="The change type, lower-cased.")
     disputed: bool = Field(default=False, description="Whether the signals disagree.")
     dispute: str | None = Field(default=None, description="`disputed: ` and its reason sentence.")
+    edits: tuple[str, ...] = Field(default=(), description="What kind of edit it is, in words.")
     date_alert: bool = Field(default=False, description="Flagged as a date change.")
     dates_removed: tuple[date, ...] = Field(default=(), description="Dates the old text named.")
     dates_added: tuple[date, ...] = Field(default=(), description="Dates the new text names.")

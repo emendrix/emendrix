@@ -12,12 +12,20 @@ asserted is state flow, output shape and counts. Nothing here is evidence about 
 from __future__ import annotations
 
 import asyncio
+from dataclasses import replace
 from datetime import date, datetime
 
 import pytest
 
 from emendrix import DISCLAIMER
-from emendrix.core import ChangeType, ProvisionTree, VersionId
+from emendrix.core import (
+    ActId,
+    ChangeType,
+    Corrections,
+    ProvisionLocation,
+    ProvisionTree,
+    VersionId,
+)
 from emendrix.gate import GateOutcome
 from emendrix.graph import (
     ActRun,
@@ -86,7 +94,36 @@ def report() -> RunReport:
     return final.report
 
 
+class StubCorrections:
+    """Says one article of the toy pair was only corrected."""
+
+    def corrections_for(
+        self, act: ActId, from_version: VersionId, to_version: VersionId
+    ) -> Corrections:
+        assert (act, from_version, to_version) == (HOUSE_RULES, V1, V2)
+        return dict.fromkeys(map(ProvisionLocation.parse, ("AR 1", "AR 2", "AR 3")), ("notice-3",))
+
+
 # ------------------------------------------------------------------ the flow
+
+
+def test_a_correction_is_attached_and_moves_nothing_else(report: RunReport) -> None:
+    labelled = deps()
+    final = asyncio.run(
+        run_pipeline(
+            build_pipeline(replace(labelled, corrections=StubCorrections()), watch=False),
+            PipelineState(observed_on=OBSERVED, events=(event(),)),
+        )
+    )
+    assert final.report is not None
+    ((before,), (after,)) = report.deltas, final.report.deltas
+    named = [item.change for item in after.changes if item.change.corrected_by]
+    assert named and all(c.before is not None and c.after is not None for c in named)
+    bare = tuple(
+        item.model_copy(update={"change": item.change.model_copy(update={"corrected_by": ()})})
+        for item in after.changes
+    )
+    assert after.model_copy(update={"changes": bare}) == before
 
 
 def test_the_manual_path_runs_the_whole_loop_and_emits_a_report(report: RunReport) -> None:

@@ -143,6 +143,15 @@
           "title": "Changed Within",
           "type": "array"
         },
+        "corrected_by": {
+          "default": [],
+          "description": "Corrections of a published text that alone account for the new edits here, as the newer version itself marks them. Never a signal. Empty when there are none, when a signal names an amending act, or when the marks were not read.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Corrected By",
+          "type": "array"
+        },
         "dates_added": {
           "default": [],
           "description": "Machine-readable dates the provision carries after and not before.",
@@ -221,6 +230,12 @@
         "provision": {
           "$ref": "#/$defs/ProvisionRef"
         },
+        "same_letters": {
+          "description": "Whether both texts hold the same letters and digits, so only capitals, spacing, punctuation or symbols differ. A sign or a decimal point can still matter.",
+          "readOnly": true,
+          "title": "Same Letters",
+          "type": "boolean"
+        },
         "signals": {
           "$ref": "#/$defs/SignalSet",
           "default": {
@@ -257,7 +272,8 @@
       "required": [
         "change_type",
         "provision",
-        "dispute_reason"
+        "dispute_reason",
+        "same_letters"
       ],
       "title": "Change",
       "type": "object"

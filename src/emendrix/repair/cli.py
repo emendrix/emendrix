@@ -327,4 +327,4 @@ def evidence(
     report_summary(summary, results, kind=kind, examined=counts.examined, written=written)
 
 
-from emendrix.repair import cli_entries, cli_places  # noqa: E402, F401  (mounts both on `app`)
+from emendrix.repair import cli_corrections, cli_entries, cli_places  # noqa: E402, F401

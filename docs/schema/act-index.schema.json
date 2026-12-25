@@ -201,6 +201,15 @@
           "title": "Changed Within",
           "type": "array"
         },
+        "corrected_by": {
+          "default": [],
+          "description": "Corrections that alone account for the new edits, as the newer version marks them; empty when there are none or the marks were not read.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Corrected By",
+          "type": "array"
+        },
         "dates_added": {
           "description": "Dates the provision carries after only.",
           "items": {
@@ -271,6 +280,12 @@
           ],
           "description": "Canonical location a renumbered provision had before; null otherwise.",
           "title": "Previous Location"
+        },
+        "same_letters": {
+          "default": false,
+          "description": "Whether both texts hold the same letters and digits, so only capitals, spacing, punctuation or symbols differ. False in an index older than the field.",
+          "title": "Same Letters",
+          "type": "boolean"
         },
         "signals": {
           "$ref": "#/$defs/SignalRow",

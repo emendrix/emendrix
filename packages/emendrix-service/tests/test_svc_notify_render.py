@@ -196,6 +196,18 @@ def test_svc_notify_a_disputed_line_carries_its_reason_sentence() -> None:
     assert f'href="{SITE_URL}/methodology/"' in html
 
 
+def test_svc_notify_a_line_says_what_kind_of_edit_it_was() -> None:
+    edited = change(AI.event_key, "AR 9", same_letters=True, corrected_by=("32024R1689R(01)",))
+    _, text, html, _ = mail_of(compose("weekly", [AI], [edited], [act_item(AI.act_key)]))
+    for part in (text, html):
+        assert "Only punctuation, symbols, spacing or capitals differ." in part
+        assert "as a correction (32024R1689R(01)), not as an amendment" in part
+    _, plain, _, _ = mail_of(
+        compose("weekly", [AI], [change(AI.event_key, "AR 9")], [act_item(AI.act_key)])
+    )
+    assert "capitals differ" not in plain and "correction" not in plain
+
+
 def test_svc_notify_sentences_and_citations_are_carried_as_stored() -> None:
     cited = Citation(label="Art. 2, v2", url="https://example.org/eur-lex/ar-2")
     explained = change(

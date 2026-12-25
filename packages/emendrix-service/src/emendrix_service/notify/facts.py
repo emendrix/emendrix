@@ -96,6 +96,8 @@ class ChangeFacts(BaseModel):
     heading: str | None = Field(default=None, description="The provision's stored heading.")
     disputed: bool = Field(default=False, description="Whether the signals disagree.")
     dispute_reason: str | None = Field(default=None, description="The stored reason code.")
+    same_letters: bool = Field(default=False, description="Only marks or capitals differ.")
+    corrected_by: tuple[str, ...] = Field(default=(), description="Corrigenda behind it.")
     applies_from: str = Field(
         default="unknown", description="An ISO date, `unknown` or `unchanged`, as stored."
     )

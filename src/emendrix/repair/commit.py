@@ -28,6 +28,7 @@ from emendrix.backfill.inputs import repository_at
 from emendrix.graph.cli import SummaryFormat
 from emendrix.output import GitError, OutputRepo
 from emendrix.output.json_out import ChangelogEntry, RepairRecord
+from emendrix.repair import corrections as corrections_repair
 from emendrix.repair import corroborate as corroboration_repair
 from emendrix.repair import evidence as evidence_repair
 from emendrix.repair import explanations as explain_repair
@@ -206,6 +207,12 @@ def placed_subject(entry: ChangelogEntry, result: RepairResult) -> str:
     Both counts, for the reason the signals repair gives them.
     """
     phrase = f"{places_repair.KIND} repaired ({result.repaired} of {result.addressed} changes)"
+    return _message(entry, phrase)
+
+
+def corrected_subject(entry: ChangelogEntry, result: RepairResult) -> str:
+    """`32013R0575: 02013R0575-20210930 corrections repaired (42 of 61 changes)`."""
+    phrase = f"{corrections_repair.KIND} repaired ({result.repaired} of {result.addressed} changes)"
     return _message(entry, phrase)
 
 

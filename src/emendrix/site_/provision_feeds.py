@@ -32,6 +32,7 @@ from __future__ import annotations
 from datetime import date
 
 from emendrix import DISCLAIMER
+from emendrix.output.edit_notes import edit_notes
 from emendrix.output.markdown import applies_text
 from emendrix.site_.amending import amenders
 from emendrix.site_.clocks import event_date, event_dated
@@ -105,6 +106,7 @@ def _summary(site: SiteInputs, step: ProvisionStep) -> str:
             if reason is not None
             else "Sources differ."
         )
+    parts.extend(edit_notes(change))
     numbers = ", ".join(act.number or act.key for act in amenders(site.amending, step.entry))
     if numbers:
         parts.append(f"Amended by {numbers}.")

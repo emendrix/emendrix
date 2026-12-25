@@ -79,6 +79,8 @@ def _provision_row(entry: ChangelogEntry, emitted: EmittedChange, occurrence: in
         else change.previous_location.canonical,
         disputed=change.disputed,
         dispute_reason=None if reason is None else reason.value,
+        same_letters=change.same_letters,
+        corrected_by=change.corrected_by,
         signals=SignalRow(
             structural_diff=signals.structural_diff.status.value,
             corpus_metadata=signals.corpus_metadata.status.value,

@@ -74,6 +74,7 @@ from emendrix.site_.pages.prose import (
     applies_line,
     dates_line,
     differ_note,
+    edit_lines,
     permalink,
     prose,
     title_span,
@@ -184,6 +185,7 @@ def _change_block(
     lines.extend(twins)
     if change.disputed:
         lines.extend(differ_note(change.signals, up(_DEPTH)))
+    lines.extend(edit_lines(change))
     lines.extend(prose(emitted, entry))
     rows = f"{up(_DEPTH)}{API_ROOT}{payload_for(entry.act, entry.to_version)}"
     if door:

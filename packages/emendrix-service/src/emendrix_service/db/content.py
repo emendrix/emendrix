@@ -127,8 +127,9 @@ def _event_values(event: EventLoad) -> dict[str, object]:
 
 def _change_values(change: ChangeLoad) -> dict[str, object]:
     values = change.model_dump()
-    for name in ("dates_added", "dates_removed", "amending_acts", "changed_within", "sentences"):
-        values[name] = list(values[name])
+    for name, value in values.items():
+        if isinstance(value, tuple):
+            values[name] = list(value)
     return values
 
 
