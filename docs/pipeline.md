@@ -163,20 +163,25 @@ total, the changes and the disputed changes before and after, the textless rows 
 appended, the instruction-only units listed and the changes flipping disputed each way, and writes
 nothing. A second run over a repaired repository commits nothing.
 
-**Entries published before places were resolved are brought up to date by `emendrix repair
-places`.** Since 2026-12-24 a range of articles, a division such as a chapter and an article
-written with a Latin suffix are read through the act's own structure, and an amending act's ranges
-are read in full. The committed claims cannot say what a division held, so this repair asks the
-loop's signal source again: it needs **the act's notice and both versions' packages**, plus the
-amending act's, from the cache or fetched politely from CELLAR. It calls no model, and every
-explanation is carried over byte-identical. A notice grows, so each entry is first held against
-today's notice read without any of that resolution: the same number of annotations in the same
-window, and every stored claim present by location, date and source. Where that fails the entry
-is left as it is, counted and named. An instruction parse that took no part at publication is not
-added, because adding a signal is not correcting one. An entry is rewritten only when a signal, a
-verdict or a row moves, never for a reworded note. The whole pass refuses to write, and exits 1,
-if it would turn an undisputed change disputed or drop a row carrying text or prose. Start with
-`--dry-run`, which prints all of this and writes nothing.
+**Entries published before places were resolved, or before an instruction was read as it is today,
+are brought up to date by `emendrix repair places`.** Since 2026-12-24 a range of articles, a
+division such as a chapter and an article written with a Latin suffix are read through the act's own
+structure, and an amending act's ranges are read in full. Since 2026-12-25 the instruction parse
+also reads every article and annex a clause names, a clause that delegates to one of the amending
+act's own annexes, a clause that names a division, and the articles a replacement quotes; and a
+deferral of dates it cannot read in full dates nothing. The committed claims cannot say what a
+division held or which instruction went unread, so this repair asks the loop's signal source again:
+it needs **the act's notice and both versions' packages**, plus the amending act's, from the cache
+or fetched politely from CELLAR. It calls no model, and every explanation is carried over
+byte-identical. A notice grows, so each entry is first held against today's notice read without any
+of that resolution: the same number of annotations in the same window, and every stored claim
+present by location, date and source. Where that fails the entry is left as it is, counted and
+named. The instruction signal is not held against publication, because correcting how it was read is
+part of what this repair is for. An instruction parse that took no part at publication is not added,
+because adding a signal is not correcting one. An entry is rewritten only when a signal, a verdict
+or a row moves, never for a reworded note. The whole pass refuses to write, and exits 1, if it would
+turn an undisputed change disputed or drop a row carrying text or prose. Start with `--dry-run`,
+which prints all of this and writes nothing.
 
 **Entries published before corrections were read are labelled by `emendrix repair corrections`.**
 Since 2026-12-25 a change carries `corrected_by` when the newer version marks every new edit in the

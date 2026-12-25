@@ -1,4 +1,7 @@
-"""`emendrix repair places`: ranges, divisions and older spellings, on every published entry.
+"""`emendrix repair places`: both second opinions as they are read today, on every entry.
+
+Ranges, divisions and older spellings in the metadata, and whatever the parse of the amending
+act's instructions has learned to read since the entry was published.
 
 Kept apart from `cli.py` for the reason `cli_entries.py` is, and mounted the same way: it takes
 its stamp from there and its adapter, signal source and normaliser from the session, so it names
@@ -6,8 +9,8 @@ no corpus itself.
 
 It needs each act's notice and both versions' packages, from the cache or fetched, and asks
 nothing of any model. **The write is refused as a whole, with exit code 1**, if any undisputed
-change would become disputed or a row carrying text or prose would go: neither is something
-reading a place more fully can do, so either one means the reading is wrong.
+change would become disputed or a row carrying text or prose would go: neither is something a
+fuller reading of a signal should do, so a person looks at it before anything is written.
 """
 
 from __future__ import annotations

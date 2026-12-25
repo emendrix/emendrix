@@ -20,6 +20,7 @@ from emendrix.cli import app
 from emendrix.core import SignalClaim, SignalReport
 from emendrix.corroborate import CorroborationReport, SignalUnits
 from emendrix.eu.signals import EuSignalSource, committed_metadata
+from emendrix.graph.report import EmittedChange
 from emendrix.output import ChangelogEntry, OutputRepo
 from emendrix.repair import RepairResult, RepairTarget, read_targets, shift_between
 from emendrix.repair import signals as signals_repair
@@ -172,6 +173,40 @@ def test_the_articles_a_range_names_keep_their_prose_and_the_range_row_goes(pair
         assert item.sentences == was.sentences and item.sentences[0].text.startswith(PROSE)
         assert (item.change.before, item.change.after) == (was.change.before, was.change.after)
     assert (result.entry.explain, result.entry.gate) == (before.explain, before.gate)
+
+
+def test_a_claim_only_todays_parse_makes_clears_its_dispute_and_moves_no_word(
+    pairs: Pairs,
+) -> None:
+    """The metadata is already as read today, so the instruction signal alone is behind."""
+    _, today = pairs[RATING_AGENCIES_2011]
+    before = _without_lists(today)
+    unclaimed = set().union(*UNREAD_IN_LISTS.values())
+    was = {item.change.unit.canonical: item for item in before.changes}
+    assert {unit for unit in unclaimed if was[unit].change.disputed} == unclaimed
+    assert signals_of(before) == signals_of(today)
+
+    result = repaired(before)
+    assert result.entry is not None
+    now = {item.change.unit.canonical: item for item in result.entry.changes}
+    assert {unit for unit in was if was[unit].change.disputed != now[unit].change.disputed} == (
+        unclaimed
+    )
+    assert not any(now[unit].change.disputed for unit in unclaimed)
+    assert [_words(item) for item in result.entry.changes] == [
+        _words(item) for item in before.changes
+    ]
+    assert report_of([result]).unsafe == ()
+    assert result.entry.to_json() == today.to_json()
+    again = repaired(result.entry)
+    assert again.entry is None and again.detail == ()
+
+
+def _words(item: EmittedChange) -> tuple[object, ...]:
+    """Everything a reader reads of a change: both texts, and the explanation with its outcome."""
+    change = item.change
+    said = tuple(sentence.model_dump_json() for sentence in item.sentences)
+    return change.unit.canonical, change.before, change.after, item.outcome, said
 
 
 def test_an_instruction_signal_that_took_no_part_is_not_added(pairs: Pairs) -> None:

@@ -1,16 +1,18 @@
-"""Both second opinions asked for again, for entries published before places were resolved.
+"""Both second opinions asked for again, for entries published under an older reading of them.
 
 A signal can name more than one unit at a time: a range, a division of the act, a unit in an
 older spelling. What such a name covers is read from the act's own structure, and the committed
 claims leave out every name that was not itself a unit, so the payload alone cannot be brought up
-to date. This repair asks the loop's own signal source again and merges over the entry's stored
-changes, so no text is re-read and every explanation is carried over.
+to date. Neither can it say which instructions of the amending act went unread. This repair asks
+the loop's own signal source again and merges over the entry's stored changes, so no text is
+re-read and every explanation is carried over.
 
 **An entry is touched only where the source still says what it said at publication.** The source's
 document is a listing that grows, and a repair must not bring in what was added to it since. The
 published claims are held against the source's reading *before* anything is resolved, because that
 is the reading they were written from. A claim only the resolved reading holds is accepted too,
-which is what an entry written or repaired since then carries.
+which is what an entry written or repaired since then carries. The instruction signal is not held
+against publication, because correcting how it was read is part of what this repair is for.
 
 **A signal that took no part at publication is not added.** Adding one is not correcting one.
 
