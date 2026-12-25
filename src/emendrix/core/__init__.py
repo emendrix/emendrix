@@ -68,6 +68,7 @@ from emendrix.core.provisions import (
     ProvisionTree,
     normalize_for_comparison,
 )
+from emendrix.core.row_facts import RowFacts, row_facts
 from emendrix.core.states import (
     ConsolidationPending,
     EnglishUnavailable,
@@ -113,6 +114,7 @@ __all__ = [
     "ProvisionText",
     "ProvisionTree",
     "QuotedProvision",
+    "RowFacts",
     "SegmentCode",
     "Signal",
     "SignalClaim",
@@ -136,6 +138,7 @@ __all__ = [
     "normalize_for_comparison",
     "normalize_location",
     "roman_value",
+    "row_facts",
     "same_letters",
     "sort_changes",
     "with_corrections",

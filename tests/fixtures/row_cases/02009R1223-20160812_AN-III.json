@@ -1,0 +1,304 @@
+{
+ "source": {
+  "act": "32009R1223",
+  "version": "02009R1223-20160812",
+  "unit": "AN III",
+  "keys": [
+   "297",
+   "x"
+  ],
+  "cut": {
+   "before": [
+    142991,
+    143899
+   ],
+   "after": [
+    142991,
+    143901
+   ]
+  }
+ },
+ "change": {
+  "change_type": "MODIFIED",
+  "provision": {
+   "act": {
+    "corpus": "eu",
+    "key": "32009R1223",
+    "display_name": "Regulation (EC) No 1223/2009 of the European Parliament and of the Council of 30 November 2009 on cosmetic products (recast) (Text with EEA relevance)"
+   },
+   "version": "02009R1223-20160812",
+   "location": "AN III"
+  },
+  "heading": "LIST OF SUBSTANCES WHICH COSMETIC PRODUCTS MUST NOT CONTAIN EXCEPT SUBJECT TO THE RESTRICTIONS LAID DOWN",
+  "before": "295 4-Amino-5-hydroxy-3-(4-nitrophenylazo)-6-(phenylazo)-2,7-naphthalenedisulfonic acid, disodium salt Acid Black 1 1064-48-8 213-903-1 Hair dye substance in non-oxidative hair dye products 0,5 % 296 Disodium 3-hydroxy-4-[(E)-(4-methyl-2-sulfonatophenyl)diazenyl]-2-naphthoate Pigment Red 57 5858-81-1 227-497-9 Hair dye substance in non-oxidative hair dye products 0,4 % x 2-(2-Ethoxyethoxy)ethanol\nDiethylene Glycol Monoethyl Ether (DEGEE) Ethoxydiglycol 111-90-0 203-919-7 (a) Oxidative hair dye products (a) 7 % (a) to (e):\nThe level of ethylene glycol impurity in Ethoxydiglycol must be ≤ 0,1 %.\nNot to be used in eye products and oral products. (b) Non-oxidative hair dye products (b) 5 %\n(c) Rinse-off products other than hair dye products (c) 10 %\n(d) Other non-spray cosmetic products (d) 2,6 %\n(e) The following spray products: fine fragrances, hair sprays, antiperspirants and deodorants (e) 2,6 %",
+  "after": "295 4-Amino-5-hydroxy-3-(4-nitrophenylazo)-6-(phenylazo)-2,7-naphthalenedisulfonic acid, disodium salt Acid Black 1 1064-48-8 213-903-1 Hair dye substance in non-oxidative hair dye products 0,5 % 296 Disodium 3-hydroxy-4-[(E)-(4-methyl-2-sulfonatophenyl)diazenyl]-2-naphthoate Pigment Red 57 5858-81-1 227-497-9 Hair dye substance in non-oxidative hair dye products 0,4 % 297 2-(2-Ethoxyethoxy)ethanol\nDiethylene Glycol Monoethyl Ether (DEGEE) Ethoxydiglycol 111-90-0 203-919-7 (a) Oxidative hair dye products (a) 7 % (a) to (e):\nThe level of ethylene glycol impurity in Ethoxydiglycol must be ≤ 0,1 %.\nNot to be used in eye products and oral products. (b) Non-oxidative hair dye products (b) 5 %\n(c) Rinse-off products other than hair dye products (c) 10 %\n(d) Other non-spray cosmetic products (d) 2,6 %\n(e) The following spray products: fine fragrances, hair sprays, antiperspirants and deodorants (e) 2,6 %",
+  "previous_location": null,
+  "changed_within": [
+   "AN III"
+  ],
+  "table_entries": {
+   "tables": [
+    {
+     "unit": "AN III",
+     "container": "AN III",
+     "table": 1,
+     "key_label": "Reference number",
+     "header": [
+      [
+       "Reference number",
+       "Substance identification",
+       null,
+       null,
+       null,
+       "Restrictions",
+       null,
+       null,
+       "Wording of conditions of use and warnings"
+      ],
+      [
+       null,
+       "Chemical name/INN",
+       "Name of Common Ingredients Glossary",
+       "CAS number",
+       "EC number",
+       "Product type, body parts",
+       "Maximum concentration in ready for use preparation",
+       "Other",
+       null
+      ],
+      [
+       "a",
+       "b",
+       "c",
+       "d",
+       "e",
+       "f",
+       "g",
+       "h",
+       "i"
+      ]
+     ]
+    }
+   ],
+   "changes": [
+    {
+     "kind": "added",
+     "container": "AN III",
+     "table": 1,
+     "key": "297",
+     "occurrence": 1,
+     "typography_only": false,
+     "before": null,
+     "after": {
+      "unit": "AN III",
+      "container": "AN III",
+      "table": 1,
+      "key": "297",
+      "occurrence": 1,
+      "group": null,
+      "rows": [
+       [
+        "297",
+        "2-(2-Ethoxyethoxy)ethanol\nDiethylene Glycol Monoethyl Ether (DEGEE)",
+        "Ethoxydiglycol",
+        "111-90-0",
+        "203-919-7",
+        "(a) Oxidative hair dye products",
+        "(a) 7 %",
+        "(a) to (e):\nThe level of ethylene glycol impurity in Ethoxydiglycol must be ≤ 0,1 %.\nNot to be used in eye products and oral products.",
+        ""
+       ],
+       [
+        null,
+        null,
+        null,
+        null,
+        null,
+        "(b) Non-oxidative hair dye products",
+        "(b) 5 %",
+        null,
+        null
+       ],
+       [
+        null,
+        null,
+        null,
+        null,
+        null,
+        "(c) Rinse-off products other than hair dye products",
+        "(c) 10 %",
+        null,
+        null
+       ],
+       [
+        null,
+        null,
+        null,
+        null,
+        null,
+        "(d) Other non-spray cosmetic products",
+        "(d) 2,6 %",
+        null,
+        null
+       ],
+       [
+        null,
+        null,
+        null,
+        null,
+        null,
+        "(e) The following spray products: fine fragrances, hair sprays, antiperspirants and deodorants",
+        "(e) 2,6 %",
+        null,
+        null
+       ]
+      ],
+      "identifiers": [
+       {
+        "scheme": "cas",
+        "value": "111-90-0"
+       },
+       {
+        "scheme": "ec",
+        "value": "203-919-7"
+       }
+      ],
+      "failed_check_digits": 0,
+      "name": "2-(2-Ethoxyethoxy)ethanol"
+     }
+    },
+    {
+     "kind": "removed",
+     "container": "AN III",
+     "table": 1,
+     "key": "x",
+     "occurrence": 1,
+     "typography_only": false,
+     "before": {
+      "unit": "AN III",
+      "container": "AN III",
+      "table": 1,
+      "key": "x",
+      "occurrence": 1,
+      "group": null,
+      "rows": [
+       [
+        "x",
+        "2-(2-Ethoxyethoxy)ethanol\nDiethylene Glycol Monoethyl Ether (DEGEE)",
+        "Ethoxydiglycol",
+        "111-90-0",
+        "203-919-7",
+        "(a) Oxidative hair dye products",
+        "(a) 7 %",
+        "(a) to (e):\nThe level of ethylene glycol impurity in Ethoxydiglycol must be ≤ 0,1 %.\nNot to be used in eye products and oral products.",
+        ""
+       ],
+       [
+        null,
+        null,
+        null,
+        null,
+        null,
+        "(b) Non-oxidative hair dye products",
+        "(b) 5 %",
+        null,
+        null
+       ],
+       [
+        null,
+        null,
+        null,
+        null,
+        null,
+        "(c) Rinse-off products other than hair dye products",
+        "(c) 10 %",
+        null,
+        null
+       ],
+       [
+        null,
+        null,
+        null,
+        null,
+        null,
+        "(d) Other non-spray cosmetic products",
+        "(d) 2,6 %",
+        null,
+        null
+       ],
+       [
+        null,
+        null,
+        null,
+        null,
+        null,
+        "(e) The following spray products: fine fragrances, hair sprays, antiperspirants and deodorants",
+        "(e) 2,6 %",
+        null,
+        null
+       ]
+      ],
+      "identifiers": [
+       {
+        "scheme": "cas",
+        "value": "111-90-0"
+       },
+       {
+        "scheme": "ec",
+        "value": "203-919-7"
+       }
+      ],
+      "failed_check_digits": 0,
+      "name": "2-(2-Ethoxyethoxy)ethanol"
+     },
+     "after": null
+    }
+   ],
+   "unchanged": 305,
+   "whitespace_only": 0,
+   "unpaired": [],
+   "gaps_before": {
+    "unrecognised_tables": 0,
+    "unkeyed_rows": 4,
+    "failed_check_digits": 1,
+    "repeated_keys": []
+   },
+   "gaps_after": {
+    "unrecognised_tables": 0,
+    "unkeyed_rows": 4,
+    "failed_check_digits": 1,
+    "repeated_keys": []
+   }
+  },
+  "amending_acts": [],
+  "corrected_by": [
+   "32016R0314R(01)"
+  ],
+  "dates_removed": [],
+  "dates_added": [],
+  "in_force": null,
+  "applies_from": {
+   "kind": "unchanged"
+  },
+  "signals": {
+   "structural_diff": {
+    "status": "observed",
+    "detail": "structural_diff",
+    "change_types": [
+     "MODIFIED"
+    ]
+   },
+   "corpus_metadata": {
+    "status": "absent",
+    "detail": "1 annotations in (2016-08-10, 2016-08-12]",
+    "change_types": []
+   },
+   "instruction_parse": {
+    "status": "unavailable",
+    "detail": "32016R1198, 0.000 of its instruction clauses read, 0 dated outside the window, 0 undated and claimed, nothing claimed in this window, so this signal has no reading of it",
+    "change_types": []
+   }
+  },
+  "disputed": true
+ }
+}

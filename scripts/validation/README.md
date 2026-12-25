@@ -177,6 +177,21 @@ while the record's changes were made to older ones. A one-sided change says the 
 change to the twin from the same amending act, not that one was due; no figure here says a
 provision is equivalent to another or should change with it.
 
+`row_cases.py` cuts the seven changes in `tests/fixtures/row_cases/` out of the public change
+record: the rows a test asks about, and a window of whole lines of both texts round them. The
+tests of the sentence that names a change's moved table rows (`src/emendrix/output/row_note.py`)
+read them. It is stdlib only, does not import the package, and retypes nothing. The files were cut
+from the record at `19bcb75e` (2026-12-25), and the same commit gives the same bytes:
+
+```bash
+git clone https://github.com/emendrix/changelogs /tmp/changelogs
+git -C /tmp/changelogs checkout 19bcb75e
+uv run python scripts/validation/row_cases.py /tmp/changelogs tests/fixtures/row_cases
+```
+
+What the files do not mean. They are test inputs, chosen because each once made a simpler rule
+wrong or needs a form of its own. They are not a sample, and no rate is computed over them.
+
 ## Commands behind the committed reports
 
 Each command writes `results/<name>.txt`; those files are committed and are the measured record.

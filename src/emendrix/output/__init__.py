@@ -22,6 +22,7 @@ Layout:
 - `json_out.py`: `ChangelogEntry`, the versioned JSON document and the renderer's input.
 - `counts.py`: the three-way split of the touched units, and every other count on an entry.
 - `provenance.py`: the digest of what one explanation was written about, and its absence.
+- `row_note.py`: which table rows a change moved, in one sentence computed from the rows.
 - `markdown.py`: one amendment event, with the four properties its format forces.
 - `changelog.py`: the `CHANGELOG.md` file: header, entry markers, newest version first.
 - `git.py`: the git command line, scoped so it cannot touch anything but that repository.
@@ -79,6 +80,7 @@ from emendrix.output.repo import (
     RegisterResult,
     WriteResult,
 )
+from emendrix.output.row_note import row_note
 
 __all__ = [
     "AUTHOR_EMAIL",
@@ -128,5 +130,6 @@ __all__ = [
     "render_standalone",
     "resolve_repo_path",
     "root_index",
+    "row_note",
     "split_entries",
 ]

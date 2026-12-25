@@ -1,0 +1,207 @@
+{
+ "source": {
+  "act": "32008R1272",
+  "version": "02008R1272-20200101",
+  "unit": "AN VI",
+  "keys": [
+   "648-055-00-5"
+  ],
+  "cut": {
+   "before": [
+    786312,
+    787469
+   ],
+   "after": [
+    786312,
+    787506
+   ]
+  }
+ },
+ "change": {
+  "change_type": "MODIFIED",
+  "provision": {
+   "act": {
+    "corpus": "eu",
+    "key": "32008R1272",
+    "display_name": "Regulation (EC) No 1272/2008 of the European Parliament and of the Council of 16 December 2008 on classification, labelling and packaging of substances and mixtures, amending and repealing Directives 67/548/EEC and 1999/45/EC, and amending Regulation (EC) No 1907/2006 (Text with EEA relevance)"
+   },
+   "version": "02008R1272-20200101",
+   "location": "AN VI"
+  },
+  "heading": "Harmonised classification and labelling for certain hazardous substances",
+  "before": "[A complex combination of hydrocarbons obtained by the treatment of lignite carbonization tar with bentonite for removal of trace constituents and impurities. It consists predominantly of saturated straight and branched chain hydrocarbons having carbon numbers predominantly greater than C12.] 308-297-1 97926-77-7 Carc. 1B H350 GHS08\nDgr H350 M\n648-054-00-X Pitch; Pitch 263-072-4 61789-60-4 Carc. 1B H350 GHS08\nDgr H350 M\n648-055-00-5 Pitch, coal tar, high-temp.; Pitch; [The residue from the distillation of high temperature coal tar. A black solid with an approximate softening point from 30 oC to 180 oC (86oF to 356oF). Composed primarily of a complex mixture of three or more membered condensed ring aromatic hydrocarbons.] 266-028-2 65996-93-2 Carc. 1B H350 GHS08\nDgr H350 648-056-00-0 Pitch, coal tar, high-temp., heat-treated; Pitch; [The heat treated residue from the distillation of high temperature coal tar. A black solid with an approximate softening point from 80oC to180 oC (176 oF to 356 oF). Composed primarily of a complex mixture of three or more membered condensed ring aromatic hydrocarbons.] 310-162-7 121575-60-8 Carc. 1B H350 GHS08",
+  "after": "[A complex combination of hydrocarbons obtained by the treatment of lignite carbonization tar with bentonite for removal of trace constituents and impurities. It consists predominantly of saturated straight and branched chain hydrocarbons having carbon numbers predominantly greater than C12.] 308-297-1 97926-77-7 Carc. 1B H350 GHS08\nDgr H350 M\n648-054-00-X Pitch; Pitch 263-072-4 61789-60-4 Carc. 1B H350 GHS08\nDgr H350 M\n648-055-00-5 Pitch, coal tar, high-temp.; [The residue from the distillation of high temperature coal tar. A black solid with an approximate softening point from 30 °C to 180 °C (86 °F to 356 °F). Composed primarily of a complex mixture of three or more membered condensed ring aromatic hydrocarbons.] 266-028-2 65996-93-2 Carc. 1A\nMuta. 1B\nRepr. 1B H350\nH340\nH360FD GHS08\nDgr H350\nH340\nH360FD 648-056-00-0 Pitch, coal tar, high-temp., heat-treated; Pitch; [The heat treated residue from the distillation of high temperature coal tar. A black solid with an approximate softening point from 80oC to180 oC (176 oF to 356 oF). Composed primarily of a complex mixture of three or more membered condensed ring aromatic hydrocarbons.] 310-162-7 121575-60-8 Carc. 1B H350 GHS08",
+  "previous_location": null,
+  "changed_within": [
+   "AN VI SCT 3"
+  ],
+  "table_entries": {
+   "tables": [
+    {
+     "unit": "AN VI",
+     "container": "AN VI SCT 3",
+     "table": 1,
+     "key_label": "Index No",
+     "header": [
+      [
+       "Index No",
+       "Chemical name",
+       "EC No",
+       "CAS No",
+       "Classification",
+       null,
+       "Labelling",
+       null,
+       null,
+       "Specific Conc. Limits, M-factors",
+       "Notes"
+      ],
+      [
+       null,
+       null,
+       null,
+       null,
+       "Hazard Class and\nCategory Code(s)",
+       "Hazard statement Code(s)",
+       "Pictogram, Signal Word Code(s)",
+       "Hazard statement Code(s)",
+       "Suppl. Hazard statement Code(s)",
+       null,
+       null
+      ]
+     ]
+    }
+   ],
+   "changes": [
+    {
+     "kind": "amended",
+     "container": "AN VI SCT 3",
+     "table": 1,
+     "key": "648-055-00-5",
+     "occurrence": 1,
+     "typography_only": false,
+     "before": {
+      "unit": "AN VI",
+      "container": "AN VI SCT 3",
+      "table": 1,
+      "key": "648-055-00-5",
+      "occurrence": 1,
+      "group": null,
+      "rows": [
+       [
+        "648-055-00-5",
+        "Pitch, coal tar, high-temp.; Pitch; [The residue from the distillation of high temperature coal tar. A black solid with an approximate softening point from 30 oC to 180 oC (86oF to 356oF). Composed primarily of a complex mixture of three or more membered condensed ring aromatic hydrocarbons.]",
+        "266-028-2",
+        "65996-93-2",
+        "Carc. 1B",
+        "H350",
+        "GHS08\nDgr",
+        "H350",
+        "",
+        "",
+        ""
+       ]
+      ],
+      "identifiers": [
+       {
+        "scheme": "cas",
+        "value": "65996-93-2"
+       },
+       {
+        "scheme": "ec",
+        "value": "266-028-2"
+       },
+       {
+        "scheme": "index",
+        "value": "648-055-00-5"
+       }
+      ],
+      "failed_check_digits": 0,
+      "name": "Pitch, coal tar, high-temp.; Pitch; [The residue from the distillation of high temperature coal tar. A black solid with an approximate softening point from 30 oC to 180 oC (86oF to 356oF). Composed primarily of a complex mixture of three or more membered condensed ring aromatic hydrocarbons.]"
+     },
+     "after": {
+      "unit": "AN VI",
+      "container": "AN VI SCT 3",
+      "table": 1,
+      "key": "648-055-00-5",
+      "occurrence": 1,
+      "group": null,
+      "rows": [
+       [
+        "648-055-00-5",
+        "Pitch, coal tar, high-temp.; [The residue from the distillation of high temperature coal tar. A black solid with an approximate softening point from 30 °C to 180 °C (86 °F to 356 °F). Composed primarily of a complex mixture of three or more membered condensed ring aromatic hydrocarbons.]",
+        "266-028-2",
+        "65996-93-2",
+        "Carc. 1A\nMuta. 1B\nRepr. 1B",
+        "H350\nH340\nH360FD",
+        "GHS08\nDgr",
+        "H350\nH340\nH360FD",
+        "",
+        "",
+        ""
+       ]
+      ],
+      "identifiers": [
+       {
+        "scheme": "cas",
+        "value": "65996-93-2"
+       },
+       {
+        "scheme": "ec",
+        "value": "266-028-2"
+       },
+       {
+        "scheme": "index",
+        "value": "648-055-00-5"
+       }
+      ],
+      "failed_check_digits": 0,
+      "name": "Pitch, coal tar, high-temp.; [The residue from the distillation of high temperature coal tar. A black solid with an approximate softening point from 30 °C to 180 °C (86 °F to 356 °F). Composed primarily of a complex mixture of three or more membered condensed ring aromatic hydrocarbons.]"
+     }
+    }
+   ],
+   "unchanged": 4249,
+   "whitespace_only": 0,
+   "unpaired": [],
+   "gaps_before": {
+    "unrecognised_tables": 0,
+    "unkeyed_rows": 1,
+    "failed_check_digits": 2,
+    "repeated_keys": []
+   },
+   "gaps_after": {
+    "unrecognised_tables": 0,
+    "unkeyed_rows": 1,
+    "failed_check_digits": 2,
+    "repeated_keys": []
+   }
+  },
+  "amending_acts": [],
+  "dates_removed": [],
+  "dates_added": [],
+  "in_force": null,
+  "applies_from": {
+   "kind": "unchanged"
+  },
+  "signals": {
+   "structural_diff": {
+    "status": "observed",
+    "detail": "structural_diff",
+    "change_types": [
+     "MODIFIED"
+    ]
+   },
+   "corpus_metadata": {
+    "status": "absent",
+    "detail": "31 annotations in (2019-12-01, 2020-01-01]",
+    "change_types": []
+   },
+   "instruction_parse": {
+    "status": "unavailable",
+    "detail": "the window folds in 2 amending acts: 32020R0011, 32017R0542",
+    "change_types": []
+   }
+  },
+  "disputed": true
+ }
+}

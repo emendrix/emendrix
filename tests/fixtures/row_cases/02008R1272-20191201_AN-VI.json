@@ -1,0 +1,189 @@
+{
+ "source": {
+  "act": "32008R1272",
+  "version": "02008R1272-20191201",
+  "unit": "AN VI",
+  "keys": [
+   "649-282-00-2"
+  ],
+  "cut": {
+   "before": [
+    941572,
+    942887
+   ],
+   "after": [
+    941975,
+    942822
+   ]
+  }
+ },
+ "change": {
+  "change_type": "MODIFIED",
+  "provision": {
+   "act": {
+    "corpus": "eu",
+    "key": "32008R1272",
+    "display_name": "Regulation (EC) No 1272/2008 of the European Parliament and of the Council of 16 December 2008 on classification, labelling and packaging of substances and mixtures, amending and repealing Directives 67/548/EEC and 1999/45/EC, and amending Regulation (EC) No 1907/2006 (Text with EEA relevance)"
+   },
+   "version": "02008R1272-20191201",
+   "location": "AN VI"
+  },
+  "heading": "Harmonised classification and labelling for certain hazardous substances",
+  "before": "[The complex combination of hydrocarbons obtained as a raffinate from a Lurgi separation unit. It consists predominantly of non-aromatic hydrocarbons with various small amounts of aromatic hydrocarbons having carbon numbers predominantly in the range of C6 through C8.] 270-349-3 68425-35-4 Carc. 1B\nMuta. 1B\nAsp. Tox. 1 H350\nH340\nH304 GHS08\nDgr H350\nH340\nH304 P\n649-282-00-2 Naphtha (petroleum), full-range alkylate, butane-contg.;\nLow boiling point modified naphta;\n[A complex combination of hydrocarbons produced by the distillation of the reaction products of isobutane with monoolefinic hydrocarbons usually ranging in carbon numbers from C3 through C5. It consists of predominantly branched chain saturated hydrocarbons having carbon numbers predominantly in the range of C7 through C12 with some butanes and boiling in the range of approximately 35 °C to 200 °C (95 °F to 428 °F).] 271-267-0 68527-27-5 Carc. 1B\nMuta. 1B\nAsp. Tox. 1 H350\nH340\nH304 GHS08\nDgr H350\nH340\nH304 P\n649-283-00-8 Distillates (petroleum), naphtha steam cracking-derived, solvent-refined light hydrotreated;\nLow boiling point modified naphtha;\n[A complex combination of hydrocarbons obtained as the raffinates from a solvent extraction process of hydrotreated light distillate from steam-cracked naphtha.] 295-315-5 91995-53-8 Carc. 1B",
+  "after": "[A complex combination of hydrocarbons produced by the distillation of the reaction products of isobutane with monoolefinic hydrocarbons usually ranging in carbon numbers from C3 through C5. It consists of predominantly branched chain saturated hydrocarbons having carbon numbers predominantly in the range of C7 through C12 with some butanes and boiling in the range of approximately 35 oC to 200 oC (95 oF to 428 oF).] 271-267-0 68527-27-5 Carc. 1B\nMuta. 1B\nAsp. Tox. 1 H350\nH340\nH304 GHS08\nDgr H350\nH340\nH304 P\n649-283-00-8 Distillates (petroleum), naphtha steam cracking-derived, solvent-refined light hydrotreated;\nLow boiling point modified naphtha;\n[A complex combination of hydrocarbons obtained as the raffinates from a solvent extraction process of hydrotreated light distillate from steam-cracked naphtha.] 295-315-5 91995-53-8 Carc. 1B",
+  "previous_location": null,
+  "changed_within": [
+   "AN VI SCT 1 SCT 1.1 SCT 1.1.1 SCT 1.1.1.4",
+   "AN VI SCT 3"
+  ],
+  "table_entries": {
+   "tables": [
+    {
+     "unit": "AN VI",
+     "container": "AN VI SCT 3",
+     "table": 1,
+     "key_label": "Index No",
+     "header": [
+      [
+       "Index No",
+       "Chemical name",
+       "EC No",
+       "CAS No",
+       "Classification",
+       null,
+       "Labelling",
+       null,
+       null,
+       "Specific Conc. Limits, M-factors",
+       "Notes"
+      ],
+      [
+       null,
+       null,
+       null,
+       null,
+       "Hazard Class and\nCategory Code(s)",
+       "Hazard statement Code(s)",
+       "Pictogram, Signal Word Code(s)",
+       "Hazard statement Code(s)",
+       "Suppl. Hazard statement Code(s)",
+       null,
+       null
+      ]
+     ]
+    }
+   ],
+   "changes": [
+    {
+     "kind": "removed",
+     "container": "AN VI SCT 3",
+     "table": 1,
+     "key": "649-282-00-2",
+     "occurrence": 1,
+     "typography_only": false,
+     "before": {
+      "unit": "AN VI",
+      "container": "AN VI SCT 3",
+      "table": 1,
+      "key": "649-282-00-2",
+      "occurrence": 1,
+      "group": null,
+      "rows": [
+       [
+        "649-282-00-2",
+        "Naphtha (petroleum), full-range alkylate, butane-contg.;\nLow boiling point modified naphta;\n[A complex combination of hydrocarbons produced by the distillation of the reaction products of isobutane with monoolefinic hydrocarbons usually ranging in carbon numbers from C3 through C5. It consists of predominantly branched chain saturated hydrocarbons having carbon numbers predominantly in the range of C7 through C12 with some butanes and boiling in the range of approximately 35 °C to 200 °C (95 °F to 428 °F).]",
+        "271-267-0",
+        "68527-27-5",
+        "Carc. 1B\nMuta. 1B\nAsp. Tox. 1",
+        "H350\nH340\nH304",
+        "GHS08\nDgr",
+        "H350\nH340\nH304",
+        "",
+        "",
+        "P"
+       ]
+      ],
+      "identifiers": [
+       {
+        "scheme": "cas",
+        "value": "68527-27-5"
+       },
+       {
+        "scheme": "ec",
+        "value": "271-267-0"
+       },
+       {
+        "scheme": "index",
+        "value": "649-282-00-2"
+       }
+      ],
+      "failed_check_digits": 0,
+      "name": "Naphtha (petroleum), full-range alkylate, butane-contg.;"
+     },
+     "after": null
+    }
+   ],
+   "unchanged": 2101,
+   "whitespace_only": 1088,
+   "unpaired": [],
+   "gaps_before": {
+    "unrecognised_tables": 0,
+    "unkeyed_rows": 1,
+    "failed_check_digits": 2,
+    "repeated_keys": []
+   },
+   "gaps_after": {
+    "unrecognised_tables": 0,
+    "unkeyed_rows": 1,
+    "failed_check_digits": 2,
+    "repeated_keys": []
+   }
+  },
+  "amending_acts": [
+   {
+    "corpus": "eu",
+    "key": "32018R0669",
+    "display_name": null
+   },
+   {
+    "corpus": "eu",
+    "key": "32018R1480",
+    "display_name": null
+   },
+   {
+    "corpus": "eu",
+    "key": "32020R0217",
+    "display_name": null
+   }
+  ],
+  "corrected_by": [],
+  "dates_removed": [],
+  "dates_added": [],
+  "in_force": "2019-12-01",
+  "applies_from": {
+   "kind": "unchanged"
+  },
+  "signals": {
+   "structural_diff": {
+    "status": "observed",
+    "detail": "structural_diff",
+    "change_types": [
+     "MODIFIED"
+    ]
+   },
+   "corpus_metadata": {
+    "status": "observed",
+    "detail": "32018R0669 R; 32018R1480 R; 32020R0217 R",
+    "change_types": [
+     "MODIFIED"
+    ]
+   },
+   "instruction_parse": {
+    "status": "unavailable",
+    "detail": "the window folds in 3 amending acts: 32018R0669, 32018R1480, 32020R0217",
+    "change_types": []
+   }
+  },
+  "disputed": false
+ }
+}

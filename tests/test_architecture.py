@@ -423,6 +423,19 @@ def test_an_edit_mark_is_not_a_signal() -> None:
     assert [n for n, lines in code.items() if any(expression.search(x) for x in lines)] == []
 
 
+def test_the_row_line_is_not_a_signal() -> None:
+    """The line about moved table rows is said beside a change and never judges or explains one.
+
+    It is computed from the same rows and texts as the diff, and its guards are about what a
+    reader could misread, so no stage that decides or phrases a change may read it.
+    """
+    expression = re.compile(r"\b(?:row_facts|RowFacts|row_note)\b")
+    readers = {name for name, source in modules() if expression.search(source)}
+    assert {"core/row_facts.py", "output/row_note.py"} <= readers
+    judges = ("diff/", "corroborate/", "explain/", "gate/")
+    assert [name for name in readers if name.startswith(judges)] == []
+
+
 def test_modules_stay_under_the_line_cap() -> None:
     """~300 lines, split at a real seam. Docstrings count: they are part of the reading."""
     too_long = {

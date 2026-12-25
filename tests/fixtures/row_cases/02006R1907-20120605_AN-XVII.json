@@ -1,0 +1,233 @@
+{
+ "source": {
+  "act": "32006R1907",
+  "version": "02006R1907-20120605",
+  "unit": "AN XVII",
+  "keys": [
+   "61"
+  ],
+  "cut": {
+   "before": [
+    62273,
+    63059
+   ],
+   "after": [
+    62043,
+    63089
+   ]
+  }
+ },
+ "change": {
+  "change_type": "MODIFIED",
+  "provision": {
+   "act": {
+    "corpus": "eu",
+    "key": "32006R1907",
+    "display_name": "Regulation (EC) No 1907/2006 of the European Parliament and of the Council of 18 December 2006 concerning the Registration, Evaluation, Authorisation and Restriction of Chemicals (REACH), establishing a European Chemicals Agency, amending Directive 1999/45/EC and repealing Council Regulation (EEC) No 793/93 and Commission Regulation (EC) No 1488/94 as well as Council Directive 76/769/EEC and Commission Directives 91/155/EEC, 93/67/EEC, 93/105/EC and 2000/21/EC"
+   },
+   "version": "02006R1907-20120605",
+   "location": "AN XVII"
+  },
+  "heading": "RESTRICTIONS ON THE MANUFACTURE, PLACING ON THE MARKET AND USE OF CERTAIN DANGEROUS SUBSTANCES, MIXTURES AND ARTICLES",
+  "before": "Restricted to industrial use and to professionals approved in certain EU Member States — verify where use is allowed.\n\n\n\n60. Acrylamide\nCAS No 79-06-1\nShall not be placed on the market or used as a substance or constituent of mixtures in a concentration, equal to or greater than 0,1 % by weight for grouting applications after 5 November 2012.\n\n\n\n\nAppendices 1 to 6\n\n\nFOREWORD\nExplanations of column headings\n\nSubstances:\nThe name corresponds to the International Chemical Identification used for the substance in Part 3 of Annex VI to Regulation (EC) No 1272/2008 of the European Parliament and of the Council on classification, labelling and packaging of substances and mixtures, amending and repealing Directives 67/548/EEC and 1999/45/EC, and amending Regulation (EC) No 1907/2006.",
+  "after": "Restricted to industrial use and to professionals approved in certain EU Member States — verify where use is allowed.\n60. Acrylamide\nCAS No 79-06-1 Shall not be placed on the market or used as a substance or constituent of mixtures in a concentration, equal to or greater than 0,1 % by weight for grouting applications after 5 November 2012.\n61. Dimethylfumarate (DMF)\nCAS No 624-49-7\nEC 210-849-0 Shall not be used in articles or any parts thereof in concentrations greater than 0,1 mg/kg.\nArticles or any parts thereof containing DMF in concentrations greater than 0,1 mg/kg shall not be placed on the market.\nAppendices 1 to 6\nFOREWORD\nExplanations of column headings\nSubstances:\nThe name corresponds to the International Chemical Identification used for the substance in Part 3 of Annex VI to Regulation (EC) No 1272/2008 of the European Parliament and of the Council on classification, labelling and packaging of substances and mixtures, amending and repealing Directives 67/548/EEC and 1999/45/EC, and amending Regulation (EC) No 1907/2006.",
+  "previous_location": null,
+  "changed_within": [
+   "AN XVII"
+  ],
+  "table_entries": {
+   "tables": [
+    {
+     "unit": "AN XVII",
+     "container": "AN XVII",
+     "table": 1,
+     "key_label": "Entry",
+     "header": [
+      [
+       "Column 1\nDesignation of the substance, of the group of substances or of the mixture",
+       "Column 2\nConditions of restriction"
+      ]
+     ]
+    },
+    {
+     "unit": "AN XVII",
+     "container": "AN XVII APP 1",
+     "table": 1,
+     "key_label": "Index No",
+     "header": [
+      [
+       "Substances",
+       "Index No",
+       "EC No",
+       "CAS No",
+       "Notes"
+      ]
+     ]
+    },
+    {
+     "unit": "AN XVII",
+     "container": "AN XVII APP 2",
+     "table": 1,
+     "key_label": "Index No",
+     "header": [
+      [
+       "Substances",
+       "Index No",
+       "EC No",
+       "CAS No",
+       "Notes"
+      ]
+     ]
+    },
+    {
+     "unit": "AN XVII",
+     "container": "AN XVII APP 4",
+     "table": 1,
+     "key_label": "Index No",
+     "header": [
+      [
+       "Substances",
+       "Index No",
+       "EC No",
+       "CAS No",
+       "Notes"
+      ]
+     ]
+    },
+    {
+     "unit": "AN XVII",
+     "container": "AN XVII APP 5",
+     "table": 1,
+     "key_label": "Index No",
+     "header": [
+      [
+       "Substances",
+       "Index No",
+       "EC No",
+       "CAS No",
+       "Notes"
+      ]
+     ]
+    },
+    {
+     "unit": "AN XVII",
+     "container": "AN XVII APP 6",
+     "table": 1,
+     "key_label": "Index No",
+     "header": [
+      [
+       "Substances",
+       "Index No",
+       "EC No",
+       "CAS No",
+       "Notes"
+      ]
+     ]
+    },
+    {
+     "unit": "AN XVII",
+     "container": "AN XVII APP 8",
+     "table": 1,
+     "key_label": "No",
+     "header": [
+      [
+       "",
+       "CAS No",
+       "Index No",
+       "EC No",
+       "Substances"
+      ]
+     ]
+    }
+   ],
+   "changes": [
+    {
+     "kind": "added",
+     "container": "AN XVII",
+     "table": 1,
+     "key": "61",
+     "occurrence": 1,
+     "typography_only": false,
+     "before": null,
+     "after": {
+      "unit": "AN XVII",
+      "container": "AN XVII",
+      "table": 1,
+      "key": "61",
+      "occurrence": 1,
+      "group": null,
+      "rows": [
+       [
+        "61. Dimethylfumarate (DMF)\nCAS No 624-49-7\nEC 210-849-0",
+        "Shall not be used in articles or any parts thereof in concentrations greater than 0,1 mg/kg.\nArticles or any parts thereof containing DMF in concentrations greater than 0,1 mg/kg shall not be placed on the market."
+       ]
+      ],
+      "identifiers": [
+       {
+        "scheme": "cas",
+        "value": "624-49-7"
+       },
+       {
+        "scheme": "ec",
+        "value": "210-849-0"
+       }
+      ],
+      "failed_check_digits": 0,
+      "name": "Dimethylfumarate (DMF)"
+     }
+    }
+   ],
+   "unchanged": 1502,
+   "whitespace_only": 33,
+   "unpaired": [],
+   "gaps_before": {
+    "unrecognised_tables": 0,
+    "unkeyed_rows": 2,
+    "failed_check_digits": 8,
+    "repeated_keys": []
+   },
+   "gaps_after": {
+    "unrecognised_tables": 0,
+    "unkeyed_rows": 2,
+    "failed_check_digits": 8,
+    "repeated_keys": []
+   }
+  },
+  "amending_acts": [
+   {
+    "corpus": "eu",
+    "key": "32012R0412",
+    "display_name": null
+   }
+  ],
+  "corrected_by": [],
+  "dates_removed": [],
+  "dates_added": [],
+  "in_force": "2012-06-05",
+  "applies_from": {
+   "kind": "unchanged"
+  },
+  "signals": {
+   "structural_diff": {
+    "status": "observed",
+    "detail": "structural_diff",
+    "change_types": [
+     "MODIFIED"
+    ]
+   },
+   "corpus_metadata": {
+    "status": "observed",
+    "detail": "32012R0412 M",
+    "change_types": [
+     "MODIFIED"
+    ]
+   },
+   "instruction_parse": {
+    "status": "unavailable",
+    "detail": "32012R0412, 0.000 of its instruction clauses read, 0 dated outside the window, 0 undated and claimed, nothing claimed in this window, so this signal has no reading of it",
+    "change_types": []
+   }
+  },
+  "disputed": false
+ }
+}

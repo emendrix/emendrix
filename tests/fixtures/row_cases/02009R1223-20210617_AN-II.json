@@ -1,0 +1,161 @@
+{
+ "source": {
+  "act": "32009R1223",
+  "version": "02009R1223-20210617",
+  "unit": "AN II",
+  "keys": [
+   "1427"
+  ],
+  "cut": {
+   "before": [
+    130244,
+    131042
+   ],
+   "after": [
+    130360,
+    131042
+   ]
+  }
+ },
+ "change": {
+  "change_type": "MODIFIED",
+  "provision": {
+   "act": {
+    "corpus": "eu",
+    "key": "32009R1223",
+    "display_name": "Regulation (EC) No 1223/2009 of the European Parliament and of the Council of 30 November 2009 on cosmetic products (recast) (Text with EEA relevance)"
+   },
+   "version": "02009R1223-20210617",
+   "location": "AN II"
+  },
+  "heading": "LIST OF SUBSTANCES PROHIBITED IN COSMETIC PRODUCTS",
+  "before": "Perboric acid (HBO(O2)), sodium salt, tetrahydrate sodium peroxoborate hexahydrate [3] 10486-00-7 [3] 231-556-4 [3]\n1399 Perboric acid, sodium salt [1] 11138-47-9 [1] 234-390-0 [1]\nPerboric acid, sodium salt, monohydrate [2] 12040-72-1 [2] 234-390-0 [2]\nPerboric acid (HBO(O2)), sodium salt, monohydrate [3] 10332-33-9 [3] 231-556-4 [3]\n1400 Dibutyltin hydrogen borate 75113-37-0 401-040-5\n1401 Nickel bis(tetrafluoroborate) 14708-14-6 238-753-4\n1402 Mancozeb (ISO); manganese ethylenebis(dithiocarbamate) (polymeric) complex with zinc salt 8018-01-7 616-995-5\n1403 Maneb (ISO); manganese ethylenebis(dithiocarbamate) (polymeric) 12427-38-2 235-654-8\n1404 Benfuracarb (ISO); ethyl N-[2,3-dihydro-2,2-dimethylbenzofuran-7-yloxycarbonyl(methyl)aminothio]-N-isopropyl- β-alaninate 82560-54-1 617-356-3",
+  "after": "1399 Perboric acid, sodium salt [1] 11138-47-9 [1] 234-390-0 [1]\nPerboric acid, sodium salt, monohydrate [2] 12040-72-1 [2] 234-390-0 [2]\nPerboric acid (HBO(O2)), sodium salt, monohydrate [3] 10332-33-9 [3] 231-556-4 [3]\n1400 Dibutyltin hydrogen borate 75113-37-0 401-040-5\n1401 Nickel bis(tetrafluoroborate) 14708-14-6 238-753-4\n1402 Mancozeb (ISO); manganese ethylenebis(dithiocarbamate) (polymeric) complex with zinc salt 8018-01-7 616-995-5\n1403 Maneb (ISO); manganese ethylenebis(dithiocarbamate) (polymeric) 12427-38-2 235-654-8\n1404 Benfuracarb (ISO); ethyl N-[2,3-dihydro-2,2-dimethylbenzofuran-7-yloxycarbonyl(methyl)aminothio]-N-isopropyl- β-alaninate 82560-54-1 617-356-3",
+  "previous_location": null,
+  "changed_within": [
+   "AN II"
+  ],
+  "table_entries": {
+   "tables": [
+    {
+     "unit": "AN II",
+     "container": "AN II",
+     "table": 1,
+     "key_label": "Reference number",
+     "header": [
+      [
+       "Reference number",
+       "Substance identification",
+       null,
+       null
+      ],
+      [
+       null,
+       "Chemical name/INN",
+       "CAS number",
+       "EC number"
+      ],
+      [
+       "a",
+       "b",
+       "c",
+       "d"
+      ]
+     ]
+    }
+   ],
+   "changes": [
+    {
+     "kind": "removed",
+     "container": "AN II",
+     "table": 1,
+     "key": "1427",
+     "occurrence": 1,
+     "typography_only": false,
+     "before": {
+      "unit": "AN II",
+      "container": "AN II",
+      "table": 1,
+      "key": "1427",
+      "occurrence": 1,
+      "group": null,
+      "rows": [
+       [
+        "1427",
+        "Nickel bis(tetrafluoroborate)",
+        "14708-14-6",
+        "238-753-4"
+       ]
+      ],
+      "identifiers": [
+       {
+        "scheme": "cas",
+        "value": "14708-14-6"
+       },
+       {
+        "scheme": "ec",
+        "value": "238-753-4"
+       }
+      ],
+      "failed_check_digits": 0,
+      "name": "Nickel bis(tetrafluoroborate)"
+     },
+     "after": null
+    }
+   ],
+   "unchanged": 1642,
+   "whitespace_only": 0,
+   "unpaired": [],
+   "gaps_before": {
+    "unrecognised_tables": 0,
+    "unkeyed_rows": 3,
+    "failed_check_digits": 4,
+    "repeated_keys": []
+   },
+   "gaps_after": {
+    "unrecognised_tables": 0,
+    "unkeyed_rows": 3,
+    "failed_check_digits": 4,
+    "repeated_keys": []
+   }
+  },
+  "amending_acts": [
+   {
+    "corpus": "eu",
+    "key": "32021R0850",
+    "display_name": null
+   }
+  ],
+  "corrected_by": [],
+  "dates_removed": [],
+  "dates_added": [],
+  "in_force": "2021-06-17",
+  "applies_from": {
+   "kind": "unchanged"
+  },
+  "signals": {
+   "structural_diff": {
+    "status": "observed",
+    "detail": "structural_diff",
+    "change_types": [
+     "MODIFIED"
+    ]
+   },
+   "corpus_metadata": {
+    "status": "observed",
+    "detail": "32021R0850 A",
+    "change_types": [
+     "MODIFIED"
+    ]
+   },
+   "instruction_parse": {
+    "status": "observed",
+    "detail": "AR 001; AR 002",
+    "change_types": [
+     "MODIFIED"
+    ]
+   }
+  },
+  "disputed": false
+ }
+}
