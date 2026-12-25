@@ -129,10 +129,9 @@ def test_a_title_lists_the_article_whose_text_did_not_change() -> None:
     assert rows(agencies)["AR 22a"].signals.corpus_metadata.observed
     assert "AR 22" not in rows(agencies)
     assert len(rows(agencies)) == 53
-    assert reasons(agencies) == {
-        DisputeReason.INSTRUCTION_SILENT: 3,
-        DisputeReason.KIND_MISMATCH: 6,
-    }
+    assert reasons(agencies) == {DisputeReason.KIND_MISMATCH: 6}
+    for annex in ("AN I", "AN III", "AN IV"):
+        assert rows(agencies)[annex].signals.instruction_parse.observed
 
 
 def test_a_latin_suffix_ships_no_row_for_the_article_it_follows() -> None:

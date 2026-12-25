@@ -266,7 +266,7 @@ def test_nothing_is_dropped_across_the_whole_corpus(run: EvalRun) -> None:
     assert sum(len(case.report.disagreements) for case in run.cases if case.report) == 2
 
 
-SILENT_THIRD_SIGNAL = (
+DELEGATED_TO_AN_ANNEX = (
     "32006R1907@20121009",
     "32006R1907@20160308",
     "32006R1907@20190702",
@@ -274,7 +274,7 @@ SILENT_THIRD_SIGNAL = (
     "32006R1907@20240606",
     "32006R1907@20260511",
 )
-"""The REACH windows whose amending act was read and claimed nothing inside them."""
+"""The REACH windows whose amending act changes one annex "in accordance with" its own."""
 
 
 def test_both_disputed_changes_are_the_metadata_falling_silent(run: EvalRun) -> None:
@@ -291,42 +291,41 @@ def test_both_disputed_changes_are_the_metadata_falling_silent(run: EvalRun) -> 
     }
 
 
-def test_a_third_signal_that_claims_nothing_in_its_window_takes_no_part(run: EvalRun) -> None:
-    """Both instruction pairings over 7 transitions, where they were over 13 until 2026-10-08.
+def test_a_third_signal_that_reads_a_delegated_annex_takes_part(run: EvalRun) -> None:
+    """Both instruction pairings over 13 transitions and 72 units since 2026-12-25.
 
-    Until then the six windows above each entered both pairings with an empty instruction set,
-    scoring 0.000 against one unit, and read diff against instruction parse P 0.917 / R 1.000 /
+    They read 7 transitions and 66 units from 2026-10-08 until then. The six windows above were
+    read and claimed nothing, because "Annex XVII … is amended in accordance with the Annex to
+    this Regulation" held no verb the parse knew, so their third signal was `UNAVAILABLE`. It is
+    a modification of the annex it names now, and each of the six claims that one annex.
+
+    Until 2026-10-08 the same six entered both pairings with an empty instruction set, scoring
+    0.000 against one unit each, and read diff against instruction parse P 0.917 / R 1.000 /
     F1 0.957, macro 0.538, and metadata against instruction parse P 0.889 / R 0.970 / F1 0.928,
-    macro 0.462. Those signals are `UNAVAILABLE` now and leave the denominator. **The figures
-    below are not the instruction parse getting more accurate**: they are computed over a
-    smaller set of transitions, the seven where the third signal claimed something, and the
-    right-hand side of each pairing is the same 66 units it was before. The parse still read
-    all thirteen windows, which is what the coverage line counts.
+    macro 0.462. That day also re-keyed the metadata's legacy `AN 4` and `AN 5` as the markup's
+    units, before which metadata against instruction parse read 64 shared.
 
-    Metadata against instruction parse read 64 shared, 0.970 / 0.970 / 0.970, macro 0.857,
-    until the metadata's location codes were read as the markup's units, also on 2026-10-08:
-    REACH's legacy `AN 4` and `AN 5` are now the `AN IV` and `AN V` the parse already named.
-    The two signals named the same annexes before and after; only the metadata's spelling of
-    them moved.
+    **The figures of the three periods are not comparable**: each is computed over a different
+    set of transitions, and a pairing at 1.000 before and after is not the parse getting more
+    accurate.
     """
-    for case_id in SILENT_THIRD_SIGNAL:
+    for case_id in DELEGATED_TO_AN_ANNEX:
         case = next(item for item in run.cases if item.case_id == case_id)
         assert case.report is not None
         assert (case.changes, case.disputed) == (1, 0), case_id
-        assert case.instruction_coverage is not None, case_id
         third = next(s for s in case.report.signals if s.signal is Signal.INSTRUCTION_PARSE)
-        assert third.available is False, case_id
-        assert third.note is not None and "nothing claimed in this window" in third.note
+        assert third.available is True, case_id
+        assert third.units == case.report.units_of(Signal.STRUCTURAL_DIFF), case_id
 
     prose = run.metrics.instruction_agreement
     assert prose is not None
-    assert (prose.cases, prose.left_units, prose.right_units, prose.shared) == (7, 66, 66, 66)
+    assert (prose.cases, prose.left_units, prose.right_units, prose.shared) == (13, 72, 72, 72)
     assert (prose.micro_precision, prose.micro_recall, prose.micro_f1) == (1.0, 1.0, 1.0)
     assert prose.macro_f1 == 1.0
 
     meta = run.metrics.metadata_instruction
     assert meta is not None
-    assert (meta.cases, meta.left_units, meta.right_units, meta.shared) == (7, 66, 66, 66)
+    assert (meta.cases, meta.left_units, meta.right_units, meta.shared) == (13, 72, 72, 72)
     assert (meta.micro_precision, meta.micro_recall, meta.micro_f1) == (1.0, 1.0, 1.0)
     assert meta.macro_f1 == 1.0
 
@@ -417,19 +416,16 @@ def test_the_committed_floors_are_cleared(run: EvalRun) -> None:
 def test_the_third_signal_publishes_its_own_coverage(run: EvalRun) -> None:
     """Read on 13 of 18 windows; the rest name several amending acts, and say so.
 
-    Read is not the same as available: since 2026-10-08 six of the thirteen claim nothing in
-    their window and are `UNAVAILABLE`, so the pairings count seven while this counts thirteen.
+    All thirteen claim something in their window, so the pairings count thirteen as well.
 
-    The six unread instructions are one shape: a REACH annex amender whose article delegates the
-    work to its own annex ("Annex XVII to Regulation (EC) No 1907/2006 is amended in accordance
-    with the Annex to this Regulation"), which states no instruction verb and so describes no
-    change to read. A gap in a cross-check is counted, never approximated. The six did not move
-    on 2026-09-04, when an amending article's own heading stopped being read as the provision
-    its instruction points at: that changed which location a clause resolves to, not whether the
-    clause states an instruction at all.
+    Nothing is unread since 2026-12-25. Until then six instructions were, all of one shape: a
+    REACH annex amender whose article delegates the work to its own annex ("Annex XVII to
+    Regulation (EC) No 1907/2006 is amended in accordance with the Annex to this Regulation").
+    That clause is read as a modification of the annex it names. What the own annex orders in
+    detail is still not read, and no figure here counts it.
     """
     assert run.metrics.instruction_cases == 13
-    assert run.metrics.instruction_unread == 6
+    assert run.metrics.instruction_unread == 0
     silent = [case for case in run.cases if case.instruction_coverage is None]
     assert len(silent) == 5
     assert all(case.instruction_note for case in silent)

@@ -9,13 +9,19 @@ from __future__ import annotations
 from typing import Final
 from xml.etree.ElementTree import Element
 
-from emendrix.core import ProvisionLocation
+from emendrix.core import LocationCode, ProvisionLocation
 from emendrix.eu.formex.amending import quoted_location
 from emendrix.eu.formex.locations import annex_segment
+from emendrix.eu.instructions.targets import Target
 from emendrix.eu.packages import FormexPackage
 from emendrix.eu.xml_ import NOT_WELL_FORMED, fromstring
 
-__all__ = ["quoted_locations"]
+__all__ = ["CLAUSE_SKIPPED", "hosted", "one_article", "quoted_locations"]
+
+CLAUSE_SKIPPED: Final = frozenset({"NO.P", "LIST", "QUOT.S", "TI.ART", "STI.ART"})
+"""Excluded from a clause: its heading, its enumerator, its sub-instructions, and the text it
+quotes. The heading carries the amending article's own number, and the reference grammar keeps
+only the first coordinate at each depth, so a heading left in speaks before the instruction does."""
 
 _QUOTED_TAGS: Final = frozenset({"ARTICLE", "PARAG", "INCL.ELEMENT"})
 
@@ -59,7 +65,7 @@ def _included_annex(element: Element, package: FormexPackage) -> ProvisionLocati
 def _quoted_elements(node: Element) -> list[Element]:
     """Outermost quoted provisions this instruction holds, sub-lists excluded.
 
-    An item quotes inside its own `P`; an article that is one instruction, inside its alineas.
+    An item quotes inside its own `P`; anything larger read as one instruction, anywhere in it.
     """
     found: list[Element] = []
 
@@ -73,6 +79,26 @@ def _quoted_elements(node: Element) -> list[Element]:
             else:
                 walk(child, inside)
 
-    for part in (node,) if node.tag == "ARTICLE" else node.findall("P"):
+    for part in node.findall("P") if node.tag == "NP" else (node,):
         walk(part, False)
     return found
+
+
+def one_article(targets: tuple[Target, ...]) -> ProvisionLocation | None:
+    """The one article an instruction is about, or `None` when it names several or none."""
+    units = {target.location.top_level for target in targets}
+    if len(units) != 1 or any(target.through is not None for target in targets):
+        return None
+    (unit,) = units
+    return unit if unit.segments[0].code is LocationCode.AR else None
+
+
+def hosted(quoted: ProvisionLocation, host: ProvisionLocation | None) -> ProvisionLocation:
+    """`quoted` in the article its instruction names, when it is a paragraph.
+
+    The quoted paragraph's own identifier can carry a mistyped article: point 24 of `32024R1183`
+    inserts into Article 26 and marks the text as Article 24. A quoted article stands for itself.
+    """
+    if host is None or quoted.depth == 1 or quoted.segments[0].code is not LocationCode.AR:
+        return quoted
+    return ProvisionLocation(segments=(*host.segments, *quoted.segments[1:]))

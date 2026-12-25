@@ -16,7 +16,7 @@ from pydantic import BaseModel, ConfigDict
 from emendrix.core import LocationCode, LocationSegment, ProvisionLocation
 from emendrix.eu.references import DIVISIONS, TOP_LEVEL, read_range, reference_segments, resolve
 
-__all__ = ["Target", "read_targets", "target_words"]
+__all__ = ["Target", "inside_unit", "read_targets", "target_words"]
 
 
 class Target(BaseModel):
@@ -26,6 +26,11 @@ class Target(BaseModel):
 
     location: ProvisionLocation
     through: ProvisionLocation | None = None
+
+    @property
+    def names_unit(self) -> bool:
+        """Whether this is a whole article or annex, rather than a place inside one."""
+        return self.location.depth == 1 and self.location.segments[0].code in TOP_LEVEL
 
 
 _CUTS: Final = (
@@ -68,6 +73,9 @@ _UNFOLLOWED: Final = re.compile(r"\s*(?:,\s*and\b|,|\band\b|\bto\b)?\s*[\d(]")
 """The list goes on in a form not read here, as in "Articles 26 and 27, Article 28(1) and (2)"."""
 
 
+_INSIDE: Final = re.compile(r"\b(?:in|from|of|to)\s+(?:the\s+)?$", re.IGNORECASE)
+
+
 def target_words(clause: str) -> str:
     """The part of `clause` that says what is changed, or all of it when no cut leaves a place."""
     for cut in _CUTS:
@@ -75,6 +83,17 @@ def target_words(clause: str) -> str:
         if found is not None and _PLACE.search(clause, 0, found.start()) is not None:
             clause = clause[: found.start()]
     return clause
+
+
+def inside_unit(clause: str) -> bool:
+    """Whether `clause` is about something in an article or annex, not about the whole of it.
+
+    "In Annex II, the entry 1427 is deleted" is, and "Annex II is deleted" is not. A clause that
+    names no unit takes it from the item it sits under, so what it orders is inside that unit.
+    """
+    words = target_words(clause)
+    unit = _FIRST_UNIT.search(words)
+    return unit is None or _INSIDE.search(words, 0, unit.start()) is not None
 
 
 def read_targets(clause: str, context: ProvisionLocation | None) -> tuple[Target, ...]:
@@ -90,6 +109,11 @@ def read_targets(clause: str, context: ProvisionLocation | None) -> tuple[Target
     if location is None:
         return ()
     first, through = read_range(words, location)
+    unit, *rest = first.segments
+    if unit.code is LocationCode.AR:
+        # "in Part V, Chapter III, containing Article 226": the division it sits in.
+        rest = [segment for segment in rest if segment.code not in DIVISIONS]
+        first = ProvisionLocation(segments=(unit, *rest))
     return (Target(location=first, through=through),)
 
 
