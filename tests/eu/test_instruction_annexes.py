@@ -39,7 +39,7 @@ from places_pins import CRR_AMENDER, PLANT_HEALTH_AMENDER, RATING_AGENCIES_AMEND
 
 INSERTED, MODIFIED, DELETED = ChangeType.INSERTED, ChangeType.MODIFIED, ChangeType.DELETED
 
-Claimed = list[tuple[str, ChangeType]]
+Claimed = list[tuple[str, ChangeType | None]]
 
 
 def read(client: CellarClient, celex: str) -> InstructionParse:

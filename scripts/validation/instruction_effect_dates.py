@@ -124,8 +124,8 @@ def read(client: CellarClient, key: str) -> tuple[InstructionParse, ActDates] | 
 
 def report(key: str, parse: InstructionParse, *, verbose: bool) -> Counter[str]:
     """One act's line, and its records by which answer dated them."""
-    tiers = Counter(str(record.effect_source) for record in parse.records)
-    dates = {record.effect_date for record in parse.records if record.effect_date is not None}
+    tiers = Counter(str(record.effect_source) for record in parse.orders)
+    dates = {record.effect_date for record in parse.orders if record.effect_date is not None}
     print(
         f"{key}  records {parse.matched:4d}  dated {parse.dated:4d} "
         f"({parse.effect_date_coverage:.3f})  "
@@ -137,6 +137,11 @@ def report(key: str, parse: InstructionParse, *, verbose: bool) -> Counter[str]:
             print(
                 f"    {record.source_ref:24s} {record.location.canonical:28s} "
                 f"{record.effect_date or '-'!s:12s} {record.effect_source}"
+            )
+        for division in parse.divisions:
+            print(
+                f"    {division.source_ref:24s} {division.name:28s} "
+                f"{division.effect_date or '-'!s:12s} {division.effect_source}"
             )
     return tiers
 
@@ -183,7 +188,7 @@ def main() -> int:
         acts_dated += 1 if parse.dated else 0
         acts_defaulted += (
             1
-            if any(record.effect_source is EffectDateSource.ACT_DEFAULT for record in parse.records)
+            if any(record.effect_source is EffectDateSource.ACT_DEFAULT for record in parse.orders)
             else 0
         )
         if dates.unplaced:

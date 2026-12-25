@@ -140,7 +140,7 @@ def instruction_signal_for(
     caller holding none claims the whole act under the unbounded window, and the note counts
     what that window excluded either way. `dates` is the amending act's own published dates,
     read here when a caller does not already hold them. `outlines` gives the two versions'
-    structure and is called only when a claimed instruction names a range of articles.
+    structure and is called only when a claimed instruction names a range or a division.
     """
     fetched = client.fetch_formex(celex, celex.version, allow_original_fallback=False)
     if not isinstance(fetched, FormexPackage):
@@ -154,7 +154,7 @@ def instruction_signal_for(
         act,
         window=window,
         note=f"{celex}, {parsed.coverage:.3f} of its instruction clauses read",
-        outlines=outlines() if outlines and parsed.in_window(act, window).names_ranges else None,
+        outlines=outlines() if outlines and parsed.in_window(act, window).needs_outlines else None,
     )
 
 

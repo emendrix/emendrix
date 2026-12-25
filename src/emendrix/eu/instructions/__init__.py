@@ -43,6 +43,14 @@ amended act's own outline holds between the two. What an insertion quotes is rea
 quotation instead. A range the outline cannot resolve is claimed as its first member and counted
 in the signal's note.
 
+**A division is a group, and a heading is nothing** (`divisions.py`). *"In Title IV of Part Three,
+Chapter 1 is replaced"* (`32019R0876`) confirms a change found in an article of that chapter and
+adds none. *"The heading of Chapter I … is replaced"* (`32011R0513`) is counted as unread.
+
+**A replacement can quote more articles than it names.** Each one it does not name is a claim with
+no kind, because nothing says whether it is new or replaced: *"Article 172a is replaced by the
+following"* quotes Article 172b as well (`32021R2117`).
+
 **An annex is often changed by delegation** (`annexes.py`): *"Annexes VI to X … are amended in
 accordance with the Annex to this Regulation"* (`32022R0477`) modifies the annexes it names. An
 annex of the amending act itself is never a target. It is opened only for the whole annexes it adds

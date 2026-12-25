@@ -81,6 +81,7 @@ def lead_in(host: Element) -> ProvisionLocation | None:
 
 
 def targets_of(clause: str, context: ProvisionLocation | None) -> tuple[Target, ...]:
+    """What `clause` points at. A division is one too here, because it scopes the list under it."""
     words = without_own_annexes(clause, context)
     if verb_of(clause) == DELEGATE:
         return delegated_targets(words, context)

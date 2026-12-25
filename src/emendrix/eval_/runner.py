@@ -125,7 +125,7 @@ class CorpusReader:
         selects its annotations with, and `dates` is what that act's own notice publishes about
         its dates, both read exactly as the shipped signal source reads them: a harness with its
         own copy of the pipeline scores a pipeline nobody runs. `outlines` is called only when
-        a claimed instruction names a range.
+        a claimed instruction names a range or a division.
         """
         parsed = Celex.parse(celex)
         fetched = self.client.fetch_formex(parsed, parsed.version)
@@ -136,7 +136,7 @@ class CorpusReader:
             read,
             amended,
             window=window,
-            outlines=outlines() if read.in_window(amended, window).names_ranges else None,
+            outlines=outlines() if read.in_window(amended, window).needs_outlines else None,
         )
         return signal, read.coverage, len(read.unread)
 

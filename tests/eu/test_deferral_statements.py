@@ -117,7 +117,9 @@ def test_every_unit_of_an_unread_statement_is_guarded() -> None:
 def test_the_acts_already_read_in_full_keep_their_dates(client: CellarClient) -> None:
     """`32021R2117` Article 6, `32024R1860` Article 3, and `32026R1744`, which defers nothing."""
     markets = pinned(MARKETS_AMENDER)
-    assert len(markets) == 20
+    assert len(markets) == 18
+    # Point 8(a) replaces a title and 8(b) deletes a heading: neither is a claim to date.
+    assert not {"AR 001 (8) (a)", "AR 001 (8) (b)"} & markets.keys()
     assert markets["AR 001 (8) (d) (i)"] == date(2021, 1, 1)
     assert markets["AR 002 (19) (b)"] == date(2022, 6, 8)
     assert markets["AR 001 (73)"] == date(2023, 1, 1)

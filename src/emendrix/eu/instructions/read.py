@@ -13,7 +13,7 @@ from datetime import date
 from typing import Final
 from xml.etree.ElementTree import Element
 
-from emendrix.core import ActId, ChangeType, ProvisionLocation
+from emendrix.core import ActId, ChangeType, LocationCode, ProvisionLocation
 from emendrix.eu.formex.amending import named_act
 from emendrix.eu.formex.documents import act_documents, documents_of, unit_elements
 from emendrix.eu.formex.locations import decode_identifier
@@ -26,24 +26,32 @@ from emendrix.eu.instructions.annexes import (
     without_own_annexes,
 )
 from emendrix.eu.instructions.clauses import (
-    AMEND,
     DELEGATE,
     clause_of,
     lead_in,
     targets_of,
     verb_of,
 )
+from emendrix.eu.instructions.divisions import (
+    DivisionInstruction,
+    DivisionPath,
+    names_heading,
+    read_divisions,
+)
 from emendrix.eu.instructions.effect import EffectDates, EffectDateSource
 from emendrix.eu.instructions.final_provisions import read_effect_dates
+from emendrix.eu.instructions.hosts import instructing, numbered_hosts
 from emendrix.eu.instructions.model import InstructionParse, InstructionRecord, UnreadInstruction
 from emendrix.eu.instructions.notice_dates import ActDates
 from emendrix.eu.instructions.quotations import (
     hosted,
     one_article,
+    quoted_articles,
     quoted_locations,
 )
 from emendrix.eu.instructions.targets import Target, inside_unit
 from emendrix.eu.packages import FormexPackage
+from emendrix.eu.references import DIVISIONS
 
 __all__ = ["parse_instructions"]
 
@@ -54,6 +62,10 @@ _INSTRUCTION_HINT: Final = re.compile(
 )
 """What makes a clause *look like* an instruction. A clause that looks like one and yields no
 record is an unread instruction and is counted; a clause that does not is simply not one."""
+
+
+_NO_UNIT: Final = DIVISIONS | {LocationCode.TIT}
+"""A part, a section or a heading with no article before it names no unit to claim."""
 
 
 def parse_instructions(
@@ -77,6 +89,7 @@ def parse_instructions(
     return InstructionParse(
         act=package.act,
         records=tuple(reader.records),
+        divisions=tuple(reader.divisions),
         unread=tuple(reader.unread),
         targets=tuple(dict.fromkeys(target for _, target in articles if target is not None)),
         scoped=scoped,
@@ -99,6 +112,7 @@ class _Reader:
         self.scoped = scoped
         self.effect = effect
         self.records: list[InstructionRecord] = []
+        self.divisions: list[DivisionInstruction] = []
         self.unread: list[UnreadInstruction] = []
 
     def read_article(self, article: Element, target: ActId | None) -> None:
@@ -117,13 +131,13 @@ class _Reader:
             for element in lists:
                 self._read_list(element, None, source, target)
             return
-        numbered = _numbered_hosts(article)
+        numbered = numbered_hosts(article)
         for paragraph, host in numbered:
             where = f"{source}({decode_identifier(paragraph.get('IDENTIFIER')) or '?'})"
             for element in host.findall("LIST"):
                 self._read_list(element, lead_in(host), where, target)
         if not numbered:
-            for host, where in _instructing(article, source):
+            for host, where in instructing(article, source):
                 self._read_clause(host, None, where, target)
 
     def _read_list(
@@ -172,7 +186,11 @@ class _Reader:
             # "X is amended as follows:" with no sub-list is a replacement of X, quoted below
             # it, and a delegation changes X as well: the verb stands for the change itself.
             kind = ChangeType.MODIFIED
-        targets = targets_of(clause, context)
+        targets = tuple(
+            target
+            for target in targets_of(clause, context)
+            if target.location.segments[0].code not in _NO_UNIT
+        )
         words = without_own_annexes(clause, context)
         dated = self.effect.for_clause(clause, where)
         inserts = kind is ChangeType.INSERTED
@@ -190,9 +208,15 @@ class _Reader:
             return
         follows = delegates if targets else names_annexes_only(words)
         followed = whole_annexes(clause, self.annexes, self.package) if follows else ()
-        if not targets and not added and not followed:
-            self._miss(clause, where, "no provision reference")
+        divisions = () if targets or added or followed else read_divisions(words, context)
+        if not (targets or added or followed or divisions):
+            heading = names_heading(words)
+            self._miss(
+                clause, where, "names a heading only" if heading else "no provision reference"
+            )
             return
+        for path in divisions:
+            self._record_division(path, kind, where, act, dated)
         # The prose never names what it inserts, so a lone top-level reference is the host of
         # the insertion. A deletion inside a unit leaves the unit standing in the same way.
         holds = inserts or (kind is ChangeType.DELETED and inside_unit(words))
@@ -205,11 +229,39 @@ class _Reader:
                 self._record(
                     Target(location=location), change, where, act, dated, from_quotation=True
                 )
+        if (
+            kind is ChangeType.MODIFIED
+            and not delegates
+            and all(target.names_article for target in targets)
+        ):
+            for location in quoted_articles(node, self.package, targets):
+                quote = Target(location=location)
+                self._record(quote, None, where, act, dated, from_quotation=True)
+
+    def _record_division(
+        self,
+        path: DivisionPath,
+        kind: ChangeType,
+        where: str,
+        act: ActId | None,
+        dated: tuple[date | None, EffectDateSource],
+    ) -> None:
+        effective, source = dated
+        self.divisions.append(
+            DivisionInstruction(
+                path=path,
+                change_type=kind,
+                source_ref=where,
+                amended_act=act,
+                effect_date=effective,
+                effect_source=source,
+            )
+        )
 
     def _record(
         self,
         target: Target,
-        kind: ChangeType,
+        kind: ChangeType | None,
         where: str,
         act: ActId | None,
         dated: tuple[date | None, EffectDateSource],
@@ -233,35 +285,3 @@ class _Reader:
     def _miss(self, clause: str, where: str, reason: str) -> None:
         if _INSTRUCTION_HINT.search(clause):
             self.unread.append(UnreadInstruction(source_ref=where, clause=clause, reason=reason))
-
-
-def _numbered_hosts(article: Element) -> list[tuple[Element, Element]]:
-    """The numbered paragraphs whose own lead-in opens an instruction list, with that alinea.
-
-    The lead-in is required because the next paragraph may list what is *not* amended:
-    `32017R0625` Article 164(2) lists provisions that "shall continue to apply".
-    """
-    return [
-        (paragraph, alinea)
-        for paragraph in article.findall("PARAG")
-        for alinea in paragraph.findall("ALINEA")
-        if alinea.find("LIST") is not None and verb_of(clause_of(alinea)) == AMEND
-    ]
-
-
-def _instructing(article: Element, source: str) -> list[tuple[Element, str]]:
-    """What to read as one instruction in an article without a list, and where it stands.
-
-    The article whole, because the text it quotes can stand in the alinea after its instruction.
-    Only where two alineas or more each order a change to something they name are they read apart.
-    """
-    alineas = [(alinea, source) for alinea in article.findall("ALINEA")]
-    for paragraph in article.findall("PARAG"):
-        number = decode_identifier(paragraph.get("IDENTIFIER")) or "?"
-        alineas.extend((alinea, f"{source}({number})") for alinea in paragraph.findall("ALINEA"))
-    ordering = [
-        alinea
-        for alinea, _ in alineas
-        if verb_of(clause_of(alinea)) is not None and targets_of(clause_of(alinea), None)
-    ]
-    return alineas if len(ordering) > 1 else [(article, source)]

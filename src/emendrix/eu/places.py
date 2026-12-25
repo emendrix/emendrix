@@ -37,7 +37,7 @@ from emendrix.eu.formex import (
 if TYPE_CHECKING:  # `modmeta` builds its signal through this module
     from emendrix.eu.modmeta import ModificationRecord
 
-__all__ = ["ResolvedPlaces", "needs_outlines", "path_of", "resolve_places"]
+__all__ = ["ResolvedPlaces", "division_members", "needs_outlines", "path_of", "resolve_places"]
 
 _DIVISIONS: Final = {
     LocationCode.PRT.value: DivisionKind.PART,
@@ -126,7 +126,8 @@ def resolve_places(
             if not covered:
                 gaps.append(gap)
         elif isinstance(gap, ContainerKey):
-            members = _members(gap, record.change_type, texts)
+            path = path_of(gap)
+            members = () if path is None else division_members(path, record.change_type, texts)
             if not members:
                 gaps.append(gap)
                 continue
@@ -177,13 +178,10 @@ def _range(
     )
 
 
-def _members(
-    key: ContainerKey, kind: ChangeType | None, outlines: Outlines
+def division_members(
+    path: tuple[DivisionStep, ...], kind: ChangeType | None, outlines: Outlines
 ) -> tuple[ProvisionLocation, ...]:
     """The articles of the division on the sides its change is read from, or none for a gap."""
-    path = path_of(key)
-    if path is None:
-        return ()
     found: set[ProvisionLocation] = set()
     for outline in _sides(kind, outlines):
         if outline is None:

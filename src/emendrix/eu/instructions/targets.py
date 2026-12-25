@@ -32,6 +32,19 @@ class Target(BaseModel):
         """Whether this is a whole article or annex, rather than a place inside one."""
         return self.location.depth == 1 and self.location.segments[0].code in TOP_LEVEL
 
+    @property
+    def names_article(self) -> bool:
+        """Whether this is a whole article."""
+        return self.names_unit and self.location.segments[0].code is LocationCode.AR
+
+    def covers(self, unit: ProvisionLocation) -> bool:
+        """Whether the clause names `unit`, on its own or between the ends of a range."""
+        first = self.location.top_level
+        if self.through is None:
+            return unit == first
+        same = unit.segments[0].code == first.segments[0].code
+        return same and first.sort_key <= unit.sort_key <= self.through.sort_key
+
 
 _CUTS: Final = (
     # "in points (i) and (j), the words …", "in Article 3, the reference to Articles 5 to 9 …"

@@ -16,7 +16,7 @@ from emendrix.eu.instructions.targets import Target
 from emendrix.eu.packages import FormexPackage
 from emendrix.eu.xml_ import NOT_WELL_FORMED, fromstring
 
-__all__ = ["CLAUSE_SKIPPED", "hosted", "one_article", "quoted_locations"]
+__all__ = ["CLAUSE_SKIPPED", "hosted", "one_article", "quoted_articles", "quoted_locations"]
 
 CLAUSE_SKIPPED: Final = frozenset({"NO.P", "LIST", "QUOT.S", "TI.ART", "STI.ART"})
 """Excluded from a clause: its heading, its enumerator, its sub-instructions, and the text it
@@ -38,6 +38,22 @@ def quoted_locations(node: Element, package: FormexPackage) -> tuple[ProvisionLo
         if location is not None:
             found.append(location)
     return tuple(found)
+
+
+def quoted_articles(
+    node: Element, package: FormexPackage, targets: tuple[Target, ...]
+) -> tuple[ProvisionLocation, ...]:
+    """The whole articles this instruction quotes and its clause does not name.
+
+    `32021R2117` replaces "Article 172a" by a text that holds Article 172b as well.
+    """
+    return tuple(
+        location
+        for location in dict.fromkeys(quoted_locations(node, package))
+        if location.depth == 1
+        and location.segments[0].code is LocationCode.AR
+        and not any(target.covers(location) for target in targets)
+    )
 
 
 def _included_annex(element: Element, package: FormexPackage) -> ProvisionLocation | None:

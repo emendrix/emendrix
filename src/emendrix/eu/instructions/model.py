@@ -8,20 +8,20 @@ shape, not one more rule about the markup.
 
 from __future__ import annotations
 
-from datetime import date
-
 from pydantic import BaseModel, ConfigDict, Field
 
 from emendrix.core import (
     ActId,
     ChangeType,
+    GroupClaim,
     ProvisionLocation,
     Signal,
     SignalClaim,
     SignalReport,
 )
 from emendrix.eu.formex import Outlines, between
-from emendrix.eu.instructions.effect import EffectDateSource
+from emendrix.eu.instructions.divisions import DivisionInstruction
+from emendrix.eu.instructions.order import InstructionOrder, Window
 
 __all__ = [
     "InstructionParse",
@@ -32,56 +32,26 @@ __all__ = [
     "instruction_signal",
 ]
 
-type Window = tuple[date | None, date]
-"""One consolidation's window, `(after, until]`, exactly as `eu/signals.py` computes it.
 
-A value passed down from the composition root, never a clock read. `None` for the lower bound
-is the act as published, where everything up to the later version belongs to the pair.
-"""
+class InstructionRecord(InstructionOrder):
+    """One instruction, as read: what it points at, what it orders, and where it was said.
 
-
-class InstructionRecord(BaseModel):
-    """One instruction, as read: what it points at, what it orders, and where it was said."""
-
-    model_config = ConfigDict(frozen=True)
+    `change_type` is `None` for an article the clause does not name and its quoted text holds:
+    whether that article is new or replaced is said nowhere.
+    """
 
     location: ProvisionLocation
     through: ProvisionLocation | None = Field(
         default=None,
         description="The last unit of the range `location` opens, where the clause names one.",
     )
-    change_type: ChangeType
-    source_ref: str = Field(description="Where the instruction sits, e.g. `AR 1 (7)(a)`.")
-    amended_act: ActId | None = Field(
-        default=None, description="The act its instruction article names, where it names one."
-    )
     from_quotation: bool = Field(
         default=False, description="True when the identifier came from the quoted provision."
-    )
-    effect_date: date | None = Field(
-        default=None,
-        description="When this instruction takes effect, read from its own act.",
-    )
-    effect_source: EffectDateSource = Field(
-        default=EffectDateSource.UNREAD,
-        description="Which of the five answers the date came from, `unread` for none.",
     )
 
     @property
     def unit(self) -> ProvisionLocation:
         return self.location.top_level
-
-    def claimed_in(self, window: Window | None) -> bool:
-        """Whether this instruction belongs to `(after, until]`, the window's own convention.
-
-        A record the act dated nowhere belongs to every window: the reader that could not date
-        it is a counted gap, and dropping a claim on the strength of a date nobody read would
-        be guessing in the one direction that loses a finding.
-        """
-        if window is None or self.effect_date is None:
-            return True
-        after, until = window
-        return (after is None or after < self.effect_date) and self.effect_date <= until
 
     def members(self, outlines: Outlines | None) -> tuple[ProvisionLocation, ...] | None:
         """Every location this instruction orders changed, or `None` for a range not resolved.
@@ -135,6 +105,7 @@ class WindowedInstructions(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     records: tuple[InstructionRecord, ...] = ()
+    divisions: tuple[DivisionInstruction, ...] = ()
     excluded: int = Field(
         default=0,
         description="Records this act dates outside the window. No window excludes nothing.",
@@ -144,9 +115,13 @@ class WindowedInstructions(BaseModel):
     )
 
     @property
-    def names_ranges(self) -> bool:
-        """Whether any claimed record needs the amended act's outlines to be read in full."""
-        return any(record.through is not None for record in self.records)
+    def orders(self) -> tuple[InstructionOrder, ...]:
+        return (*self.records, *self.divisions)
+
+    @property
+    def needs_outlines(self) -> bool:
+        """Whether a range or a division needs the amended act's outlines to be read in full."""
+        return bool(self.divisions) or any(record.through is not None for record in self.records)
 
     @property
     def summary(self) -> str:
@@ -166,6 +141,9 @@ class InstructionParse(BaseModel):
 
     act: ActId
     records: tuple[InstructionRecord, ...] = ()
+    divisions: tuple[DivisionInstruction, ...] = Field(
+        default=(), description="The instructions that name a division and no article."
+    )
     unread: tuple[UnreadInstruction, ...] = ()
     targets: tuple[ActId, ...] = Field(
         default=(), description="The acts its instruction articles name, in document order."
@@ -175,8 +153,13 @@ class InstructionParse(BaseModel):
     )
 
     @property
+    def orders(self) -> tuple[InstructionOrder, ...]:
+        """Every instruction read, whichever of the two kinds it is."""
+        return (*self.records, *self.divisions)
+
+    @property
     def matched(self) -> int:
-        return len(self.records)
+        return len(self.orders)
 
     @property
     def coverage(self) -> float:
@@ -187,7 +170,7 @@ class InstructionParse(BaseModel):
     @property
     def dated(self) -> int:
         """Records whose effect date the act's own text yielded."""
-        return sum(1 for record in self.records if record.effect_date is not None)
+        return sum(1 for order in self.orders if order.effect_date is not None)
 
     @property
     def undated(self) -> int:
@@ -215,12 +198,19 @@ class InstructionParse(BaseModel):
         `None` is the unbounded window and claims the act whole, which is what a caller holding
         no dates can honestly say. It excludes nothing, and the count says so.
         """
-        wanted = self.for_act(act)
-        claimed = tuple(record for record in wanted if record.claimed_in(window))
-        return WindowedInstructions(
-            records=claimed,
-            excluded=len(wanted) - len(claimed),
-            undated=sum(1 for record in claimed if record.effect_date is None),
+        records = self.for_act(act)
+        divisions = tuple(
+            item for item in self.divisions if not self.scoped or item.amended_act == act
+        )
+        claimed = WindowedInstructions(
+            records=tuple(record for record in records if record.claimed_in(window)),
+            divisions=tuple(item for item in divisions if item.claimed_in(window)),
+        )
+        return claimed.model_copy(
+            update={
+                "excluded": len(records) + len(divisions) - len(claimed.orders),
+                "undated": sum(1 for order in claimed.orders if order.effect_date is None),
+            }
         )
 
     def units(self, act: ActId) -> tuple[ProvisionLocation, ...]:
@@ -243,7 +233,8 @@ def instruction_signal(
     caller holding no dates can honestly say, and the note counts the nothing it excluded.
 
     `outlines` are the two versions' own structure, which is what says which articles a range
-    covers. A range they cannot resolve is claimed as its first member and counted in the note.
+    covers and which a division holds. A range they cannot resolve is claimed as its first member,
+    a division they cannot resolve is not claimed, and the note counts both.
 
     **An amending act that claims nothing in the window is unavailable, not silent.** It was
     read and has no reading of this consolidation, so there is nothing for the diff to disagree
@@ -256,14 +247,8 @@ def instruction_signal(
     claimed = parse.in_window(act, window)
     head = (
         note
-        or f"{parse.act.key}: {len(claimed.records)} instructions read, {len(parse.unread)} unread"
+        or f"{parse.act.key}: {len(claimed.orders)} instructions read, {len(parse.unread)} unread"
     )
-    if not claimed.records:
-        return SignalReport.unavailable(
-            Signal.INSTRUCTION_PARSE,
-            note=f"{head}, {claimed.summary}, nothing claimed in this window, "
-            "so this signal has no reading of it",
-        )
     claims: list[SignalClaim] = []
     unresolved = 0
     for record in claimed.records:
@@ -272,9 +257,17 @@ def instruction_signal(
             unresolved += 1
             members = (record.location,)
         claims.extend(claim.model_copy(update={"location": member}) for member in members)
-    ranges = f"; {unresolved} ranges read as their first member" if unresolved else ""
+    found = [item.to_group(outlines, amending_act=parse.act) for item in claimed.divisions]
+    groups: tuple[GroupClaim, ...] = tuple(group for group in found if group is not None)
+    gaps = f"; {unresolved} ranges read as their first member" if unresolved else ""
+    if lost := len(found) - len(groups):
+        gaps += f"; {lost} divisions not resolved to one place"
+    note = f"{head}, {claimed.summary}{gaps}"
+    if not claims and not groups:
+        return SignalReport.unavailable(
+            Signal.INSTRUCTION_PARSE,
+            note=f"{note}, nothing claimed in this window, so this signal has no reading of it",
+        )
     return SignalReport(
-        signal=Signal.INSTRUCTION_PARSE,
-        claims=tuple(claims),
-        note=f"{head}, {claimed.summary}{ranges}",
+        signal=Signal.INSTRUCTION_PARSE, claims=tuple(claims), groups=groups, note=note
     )
