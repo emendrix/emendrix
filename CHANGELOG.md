@@ -2157,3 +2157,10 @@ Named rather than discovered later; the eval report's disagreement list is the l
   CLP Regulation named by hand because they contradict the texts beside them (Annex IV at 2015-01-01
   and Annex III at 2022-12-17). Some of what goes is true as far as it went. No text, signal or
   dispute moves, and no model is called.
+- **The hosted record was brought under that rule on 2026-12-25** with `emendrix repair withdraw`,
+  published at `19bcb75e` where the record stood at `4cb86d8`. 116 explanations were taken back in 82
+  of 467 entries, one commit each, as rehearsed: 3 615 changes carry an explanation where 3 731 did.
+  Changes stay 3 878 and disputed changes 457, no text or signal moved, and no model was called. A
+  second pass found nothing to do. The withdrawn sentences stay readable in that repository's
+  history. A changelogs repository published before that date keeps such explanations until the same
+  command is run over it.
