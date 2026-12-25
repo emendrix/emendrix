@@ -2079,3 +2079,14 @@ Named rather than discovered later; the eval report's disagreement list is the l
   with both changes gives `reports/eval/2026-12-24-4f90ed3` figure for figure. No title in the corpus
   is closed early, and neither label is a figure. No prompt changed, no recording was made, and
   `human review` stays `pending`.
+- **The published record was repaired under both readings on 2026-12-25.** `emendrix repair places`
+  and then `emendrix repair corrections` ran over the hosted record at `30fd58e` (72 acts, 467
+  entries), and `emendrix index rebuild` after them. One entry of the CRR stopped disputing 44
+  changes, and 48 entries gained 451 `corrected_by` labels. The record holds 3 878 changes, as before,
+  and 577 disputed where it held 621; the CRR reads 179 where it read 223 and no other act moved. The
+  two counts are not comparable, because a title had been read as shorter than it is. 88 of the
+  corrected changes are disputed and stay so. 91 changes read `same_letters`, 32 of them disputed. No
+  change started being disputed, no text or explanation moved, and no model was called.
+  `02008R1272-20270101` was skipped again, because its notice has changed. The repaired record was
+  published at `ecbe889`, and a last dry run of each repair found nothing left. A service database
+  loaded before the index carried `same_letters` needs one `load --rebuild` to show it.

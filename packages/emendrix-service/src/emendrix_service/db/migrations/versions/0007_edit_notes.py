@@ -1,8 +1,9 @@
 """`content.changes.same_letters` and `corrected_by`, what kind of edit a change is. Revision 0007.
 
 Both are copied from the act index's row. An existing row takes the value an older index row
-reads as, `false` and none, until the next load: an index written with the two fields has
-another hash, which is what makes the loader read an act again.
+reads as, `false` and none. A load reads an event again only when its payload's hash moves, and
+`same_letters` moves the index alone, so an existing database needs one `load --rebuild` after the
+index carries the fields.
 
 The revision adds two columns with constant defaults, so it rewrites nothing that exists and is
 safe to run against a live database. The reading role's grant is on the table and covers them.
