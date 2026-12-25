@@ -14,18 +14,18 @@ from typing import Final
 from xml.etree.ElementTree import Element
 
 from emendrix.core import ActId, ChangeType, ProvisionLocation
-from emendrix.eu.formex.amending import named_act, quoted_location
+from emendrix.eu.formex.amending import named_act
 from emendrix.eu.formex.documents import act_documents, documents_of, unit_elements
-from emendrix.eu.formex.locations import annex_segment, decode_identifier
+from emendrix.eu.formex.locations import decode_identifier
 from emendrix.eu.formex.model import CoverageCounter
 from emendrix.eu.formex.text import flat_text
 from emendrix.eu.instructions.effect import EffectDates, EffectDateSource, prose
 from emendrix.eu.instructions.final_provisions import read_effect_dates
 from emendrix.eu.instructions.model import InstructionParse, InstructionRecord, UnreadInstruction
 from emendrix.eu.instructions.notice_dates import ActDates
+from emendrix.eu.instructions.quotations import quoted_locations
 from emendrix.eu.packages import FormexPackage
 from emendrix.eu.references import parse_reference, read_range, resolve
-from emendrix.eu.xml_ import NOT_WELL_FORMED, fromstring
 
 __all__ = ["AMEND", "INSTRUCTION_VERBS", "parse_instructions"]
 
@@ -60,8 +60,6 @@ _CLAUSE_SKIPPED: Final = frozenset({"NO.P", "LIST", "QUOT.S", "TI.ART", "STI.ART
 """Excluded from a clause: its heading, its enumerator, its sub-instructions, and the text it
 quotes. The heading carries the amending article's own number, and the reference grammar keeps
 only the first coordinate at each depth, so a heading left in speaks before the instruction does."""
-
-_QUOTED_TAGS: Final = frozenset({"ARTICLE", "PARAG", "INCL.ELEMENT"})
 
 
 def parse_instructions(
@@ -203,7 +201,7 @@ class _Reader:
             self._miss(clause, where, "no instruction verb")
             return
         dated = self.effect.for_clause(clause, where)
-        quoted = self._quoted_locations(node)
+        quoted = quoted_locations(node, self.package)
         if kind is ChangeType.INSERTED and quoted:
             for target in quoted:
                 self._record(target, kind, where, act, dated, from_quotation=True)
@@ -247,40 +245,6 @@ class _Reader:
         if _INSTRUCTION_HINT.search(clause):
             self.unread.append(UnreadInstruction(source_ref=where, clause=clause, reason=reason))
 
-    def _quoted_locations(self, node: Element) -> tuple[ProvisionLocation, ...]:
-        """The identifiers of what this instruction quotes, outermost quotation first."""
-        found: list[ProvisionLocation] = []
-        for element in _quoted_elements(node):
-            location = (
-                self._included_annex(element)
-                if element.tag == "INCL.ELEMENT"
-                else quoted_location(element)
-            )
-            if location is not None:
-                found.append(location)
-        return tuple(found)
-
-    def _included_annex(self, element: Element) -> ProvisionLocation | None:
-        """`<INCL.ELEMENT FILEREF="…003601.fmx.xml">` — the annex the act ships as its own member.
-
-        *"the following Annex is added:"* quotes by reference rather than inline, so the
-        identifier `AN XIV` is in the referenced document's title (verified 2026-08-06 on
-        `32026R1744`). A reference that resolves to nothing readable yields `None` — including
-        a member the hardened parser declines to expand, which is unreadable in the same sense.
-        """
-        member = self.package.member(element.get("FILEREF") or "")
-        if member is None:
-            return None
-        try:
-            document = fromstring(member.data)
-        except NOT_WELL_FORMED:
-            return None
-        segment = annex_segment(document)
-        if segment is None:
-            return None
-        code, value = segment
-        return ProvisionLocation.parse(f"{code} {value}")
-
 
 def _numbered_hosts(article: Element) -> list[tuple[Element, Element]]:
     """The numbered paragraphs whose own lead-in opens an instruction list, with that alinea.
@@ -294,25 +258,3 @@ def _numbered_hosts(article: Element) -> list[tuple[Element, Element]]:
         for alinea in paragraph.findall("ALINEA")
         if alinea.find("LIST") is not None and _verb(_clause(alinea)) == AMEND
     ]
-
-
-def _quoted_elements(node: Element) -> list[Element]:
-    """Outermost quoted provisions this instruction holds, sub-lists excluded.
-
-    An item quotes inside its own `P`; an article that is one instruction, inside its alineas.
-    """
-    found: list[Element] = []
-
-    def walk(element: Element, quoted: bool) -> None:
-        for child in element:
-            if child.tag == "LIST":
-                continue
-            inside = quoted or child.tag == "QUOT.S"
-            if inside and child.tag in _QUOTED_TAGS:
-                found.append(child)
-            else:
-                walk(child, inside)
-
-    for part in (node,) if node.tag == "ARTICLE" else node.findall("P"):
-        walk(part, False)
-    return found
