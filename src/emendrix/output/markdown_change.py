@@ -9,8 +9,9 @@ where they are first needed.
 The rules the block keeps are the format's, stated in `markdown.py`'s docstring: verbatim
 quotes framed and visibly capped, applicability on the headline, the type as fact, a disputed
 change marked with what disagreed, the gate's sentences told apart from the model's. One line
-is deterministic detail of a newer kind: a unit holding a profiled table says how many of its
-keyed entries moved, read off `Change.table_entries`, which no model ever saw.
+is deterministic detail of a newer kind, read off `Change.table_entries`, which no model ever
+saw: a unit holding a profiled table names the rows that moved (`row_note.py`), or counts them
+where naming them could mislead.
 """
 
 from __future__ import annotations
@@ -31,6 +32,7 @@ from emendrix.core.changes import DisputeReason
 from emendrix.graph.report import EmittedChange, EmittedSentence
 from emendrix.output.edit_notes import edit_notes
 from emendrix.output.json_out import ChangelogEntry
+from emendrix.output.row_note import row_note
 
 __all__ = [
     "FALLBACK_PREFIX",
@@ -272,7 +274,7 @@ def change_block(emitted: EmittedChange, entry: ChangelogEntry) -> list[str]:
     for note in edit_notes(change):
         lines.extend(("", f"*{note}*"))
     if change.table_entries is not None:
-        lines.extend(("", table_entries_line(change.table_entries)))
+        lines.extend(("", row_note(change) or table_entries_line(change.table_entries)))
     lines.extend(_prose(emitted, entry))
     lines.extend(_texts(change, entry))
     return lines

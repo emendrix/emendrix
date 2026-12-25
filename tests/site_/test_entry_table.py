@@ -1,20 +1,38 @@
 """The entry table a change block shows: its three states, its counts, its rows and its caps.
 
-Every delta here is built from invented keys and cell text (`toy_table_entries.py`), because
-the renderer reads only the delta and a typed legal row would be content nobody fetched.
+The deltas are built from invented keys and cell text (`toy_table_entries.py`), because the
+renderer reads only the delta and a typed legal row would be content nobody fetched.
+
+The last tests are about the sentence naming the moved rows, which stands in place of the count:
+it is said once wherever the change is shown, or not at all. Their rows come from `row_cases.py`,
+which cuts them from published changes.
 """
 
 from __future__ import annotations
 
+import html as markup
 import re
 
+import pytest
 from helpers import text_of
+from test_provision_feeds import _site, _toy_entry
 from toy_table_entries import TABLE, added, amended, delta, removed, unpaired
 
-from emendrix.core import EntryGaps
+from emendrix.core import Change, EntryGaps
+from emendrix.graph.report import EmittedSentence
+from emendrix.output import ChangelogEntry, row_note
 from emendrix.site_.entry_table import LISTED, OPEN, entry_table
-from emendrix.site_.markup import join
+from emendrix.site_.history import histories
+from emendrix.site_.markup import escape, join
+from emendrix.site_.pages.event import render_event_page
+from emendrix.site_.pages.provision import render_provision_page
+from emendrix.site_.pages.texts import text_blocks
+from emendrix.site_.provision_feeds import render_provision_feed
+from row_cases import REFUSED, SHOWN, UNIT, row_case, toy_change, toy_move
+from row_cases import toy_entry as toy_row
 
+PROSE = "Something about this provision changed."
+COMPUTED = "computed from the table rows"
 _HREF = "../../../api/v1/eu/k/changes/v2.json"
 _EN_DASHED_B = "a\u2013b"
 _EN_DASHED_C = "a\u2013c"
@@ -158,3 +176,78 @@ def test_the_rendering_is_byte_stable_and_carries_no_inline_style() -> None:
 def test_a_short_row_s_missing_cells_are_empty_rather_than_spanned() -> None:
     html = _html(added("k1", ("k1", "only")))
     assert "<td>k1</td><td>only</td><td></td><td></td></tr>" in html
+
+
+def _event(rows: Change) -> tuple[ChangelogEntry, int]:
+    """A toy event whose first two-sided change moved the rows of `rows` and carries prose."""
+    plain = _toy_entry(1)
+    at = next(i for i, item in enumerate(plain.changes) if item.change.before and item.change.after)
+    item = plain.changes[at]
+    moved = {name: getattr(rows, name) for name in ("before", "after", "table_entries")}
+    edited = item.model_copy(
+        update={
+            "change": item.change.model_copy(update=moved),
+            "sentences": (EmittedSentence(text=PROSE),),
+        }
+    )
+    changes = (*plain.changes[:at], edited, *plain.changes[at + 1 :])
+    return plain.model_copy(update={"changes": changes}), at
+
+
+def _surfaces(rows: Change) -> tuple[str, str, str]:
+    """The version page, the provision page and the provision's feed, as written."""
+    entry, at = _event(rows)
+    site = _site(entry)
+    act = site.acts[0]
+    texts = text_blocks(entry, act.entries)
+    history = next(found for found in histories(act) if found.steps[0].index == at)
+    return (
+        str(render_event_page(site, act, entry, texts)),
+        str(render_provision_page(site, act, history, texts)),
+        render_provision_feed(site, act, history),
+    )
+
+
+@pytest.mark.parametrize("name", SHOWN)
+def test_a_shown_case_says_the_sentence_once_on_each_surface_above_the_prose(name: str) -> None:
+    rows = row_case(name)
+    said = escape(row_note(rows))
+    assert said
+    version, provision, feed = _surfaces(rows)
+    for page in (version, provision):
+        assert page.count(f'<p class="small">{said}</p>') == page.count(COMPUTED) == 1
+        assert page.index(said) < page.index(PROSE) < page.index('<section class="entries"')
+    assert feed.count(said) == feed.count(COMPUTED) == 1
+
+
+@pytest.mark.parametrize("name", SHOWN)
+def test_the_sentence_replaces_the_count_and_keeps_only_the_whitespace_clause(name: str) -> None:
+    rows = row_case(name)
+    assert rows.table_entries is not None
+    delta = rows.table_entries.model_copy(update={"whitespace_only": 12})
+    for page in _surfaces(rows.model_copy(update={"table_entries": delta}))[:2]:
+        assert re.findall(r'<p class="entries-count">(.*?)</p>', page) == [
+            "12 more changed only in whitespace and are not listed."
+        ]
+
+
+@pytest.mark.parametrize("name", REFUSED)
+def test_a_refused_case_keeps_its_count_and_gains_nothing(name: str) -> None:
+    rows = row_case(name)
+    version, provision, feed = _surfaces(rows)
+    for surface in (version, provision, feed):
+        assert COMPUTED not in surface
+    counted = str(join(entry_table(rows.table_entries, "x")[:2]))
+    assert "entries-count" in counted
+    for page in (version, provision):
+        assert counted in page.replace("\n", "")
+        assert '<p class="small"></p>' not in page
+
+
+def test_a_name_is_escaped_on_every_surface() -> None:
+    rows = toy_change(toy_move(None, toy_row("1", "alpha <b> & beta", at=(UNIT, 1))))
+    assert "alpha <b> & beta" in row_note(rows)
+    for surface in _surfaces(rows):
+        assert escape(row_note(rows)) in surface
+        assert "alpha <b>" not in surface
+        assert "alpha <b> & beta" in markup.unescape(surface)

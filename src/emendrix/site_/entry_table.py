@@ -3,7 +3,8 @@
 When a change carries `table_entries`, the keyed diff of a table's rows read from the act's own
 markup, its block shows them above the text: a count line, then each entry by its key and
 identifiers under the table's own header rows. Every cell is the row as printed and every count
-is read off the delta; no model wrote any of it, and nothing says what a row means. `None`
+is read off the delta; no model wrote any of it, and nothing says what a row means. Where the
+block names the rows in one sentence (`moved_rows`), the count line gives way to it. `None`
 renders nothing; a delta with no changes says no keyed entry moved.
 
 Nothing is hidden without its count: per kind, the first `OPEN` entries are open, the rest up
@@ -17,16 +18,17 @@ build wrote one; every other identifier is printed as text.
 from __future__ import annotations
 
 from collections.abc import Sequence
+from functools import lru_cache
 from itertools import groupby
 from typing import Final
 
-from emendrix.core import EntryChange, EntryDelta, EntryKind, EntryTable
-from emendrix.output import ChangelogEntry
+from emendrix.core import Change, EntryChange, EntryDelta, EntryKind, EntryTable
+from emendrix.output import ChangelogEntry, row_note
 from emendrix.site_.entry_grid import grid_rows, head_rows, spans
 from emendrix.site_.markup import Html, escape, join
 from emendrix.site_.substance_inputs import NO_LINKS, SubstanceLinks
 
-__all__ = ["LISTED", "OPEN", "SCHEMES", "change_table", "entry_table", "first_table"]
+__all__ = ["LISTED", "OPEN", "SCHEMES", "change_table", "entry_table", "first_table", "moved_rows"]
 
 OPEN: Final = 50
 """Entries of one kind shown open; the rest are folded or listed by key."""
@@ -52,24 +54,30 @@ def _n(number: int, one: str, many: str) -> str:
 
 def _count_line(delta: EntryDelta) -> str:
     added, amended, removed = (delta.count(kind) for kind in _KINDS)
-    typography, spaced = delta.typography_only, delta.whitespace_only
+    typography = delta.typography_only
     if not delta.changes:
         line = (
             "No keyed table entry changed between these two versions. "
             "The text below shows where the provision did change."
         )
-        if spaced:
-            line += f" {_n(spaced, 'entry changed', 'entries changed')} only in whitespace."
+        if delta.whitespace_only:
+            spaced = _n(delta.whitespace_only, "entry changed", "entries changed")
+            line += f" {spaced} only in whitespace."
         return line
     line = f"{_n(added, 'entry', 'entries')} added, {amended} amended, {removed} removed"
     if typography:
         verb = "differs" if typography == 1 else "differ"
         line += f" ({typography} of the amended {verb} only in {_TYPOGRAPHY})"
-    line += "."
-    if spaced:
-        verb = "is" if spaced == 1 else "are"
-        line += f" {spaced} more changed only in whitespace and {verb} not listed."
-    return line
+    return " ".join(filter(None, (f"{line}.", _spaced_line(delta))))
+
+
+def _spaced_line(delta: EntryDelta) -> str:
+    """The entries set aside as whitespace alone, which no other line of the block mentions."""
+    spaced = delta.whitespace_only
+    if not spaced:
+        return ""
+    verb = "is" if spaced == 1 else "are"
+    return f"{spaced} more changed only in whitespace and {verb} not listed."
 
 
 _GAPS: Final = (
@@ -226,7 +234,12 @@ def change_table(
 
 
 def entry_table(
-    delta: EntryDelta | None, rows_href: str, links: SubstanceLinks = NO_LINKS, kept: Kept = None
+    delta: EntryDelta | None,
+    rows_href: str,
+    links: SubstanceLinks = NO_LINKS,
+    kept: Kept = None,
+    *,
+    counted: bool = True,
 ) -> list[Html]:
     """The entry table of one change, or nothing where the change carries no delta.
 
@@ -234,14 +247,15 @@ def entry_table(
     listed by key alone are; the caller builds it from the layout the record is served under.
     `links` names the substance pages the build wrote, under the page's own climb to the root.
     `kept` is the alinea set of the change's version, which a caption's coordinate is labelled
-    with; `None` prints every level.
+    with; `None` prints every level. `counted` is false where the block already names the moved
+    rows in a sentence (`moved_rows`), and leaves of the count only its whitespace clause.
     """
     if delta is None:
         return []
-    lines = [
-        Html('<section class="entries" aria-label="Table entries">'),
-        Html(f'<p class="entries-count">{escape(_count_line(delta))}</p>'),
-    ]
+    lines = [Html('<section class="entries" aria-label="Table entries">')]
+    count = _count_line(delta) if counted else _spaced_line(delta)
+    if count:
+        lines.append(Html(f'<p class="entries-count">{escape(count)}</p>'))
     gaps = _gap_line(delta)
     if gaps is not None:
         lines.append(Html(f'<p class="small muted">{escape(gaps)}</p>'))
@@ -262,6 +276,18 @@ def entry_table(
             lines.append(Html("</details>"))
     lines.append(Html("</section>"))
     return lines
+
+
+def moved_rows(change: Change) -> str:
+    """The sentence naming the rows `change` moved (`output.row_note`), or nothing.
+
+    One change is shown on two pages and in a feed, and reading the sentence off a large annex is
+    slow, so one build computes it once.
+    """
+    return _moved_rows(change) if change.table_entries is not None else ""
+
+
+_moved_rows = lru_cache(maxsize=1024)(row_note)
 
 
 def first_table(entry: ChangelogEntry) -> int | None:

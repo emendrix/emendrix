@@ -49,7 +49,7 @@ from emendrix.core import (
 from emendrix.core.changes import DisputeReason
 from emendrix.gate import GateOutcome
 from emendrix.graph.report import EmittedChange
-from emendrix.output import ChangelogEntry, render_entry, render_standalone
+from emendrix.output import ChangelogEntry, render_entry, render_standalone, row_note
 from emendrix.output.markdown import (
     QUOTE_CHAR_CAP,
     REASON_PHRASES,
@@ -59,6 +59,7 @@ from emendrix.output.markdown import (
 )
 from emendrix.output.markdown_change import KEY_SAMPLE, _detail, table_entries_line
 from eu_pins import FIXTURE_DIR, OBSERVED_ON
+from row_cases import REFUSED, SHOWN, row_case
 from run_pins import RUN_CASSETTE_DIR, TRANSITION
 
 runner = CliRunner()
@@ -518,5 +519,37 @@ def test_the_line_is_rendered_under_the_headline_and_above_the_prose() -> None:
         update={"change": first.change.model_copy(update={"table_entries": delta})}
     )
     rendered = render_entry(entry.model_copy(update={"changes": (replaced, *rest)}))
-    assert "\n\nTable entries: 1 added, 0 amended, 0 removed: Index No k1\n\n*before*" in rendered
-    assert rendered.count("Table entries:") == 1
+    assert (
+        "\n\nThe table now has a row it did not have before: Index No k1. Text outside these rows "
+        "also changed. As printed in the consolidated text; computed from the table rows, not "
+        "written by a model.\n\n*before*"
+    ) in rendered
+    assert "Table entries:" not in rendered
+
+
+def _moving_rows(name: str) -> tuple[str, Change]:
+    """An explained toy entry whose first change moved a recorded case's rows, and that case."""
+    entry = explained_entry()
+    first, *rest = entry.changes
+    rows = row_case(name)
+    moved = {name: getattr(rows, name) for name in ("before", "after", "table_entries")}
+    replaced = first.model_copy(update={"change": first.change.model_copy(update=moved)})
+    return render_entry(entry.model_copy(update={"changes": (replaced, *rest)})), rows
+
+
+@pytest.mark.parametrize("name", SHOWN)
+def test_rows_that_can_be_named_are_named_in_place_of_the_count(name: str) -> None:
+    rendered, rows = _moving_rows(name)
+    said = row_note(rows)
+    assert said
+    assert f"\n\n{said}\n\nSomething about this provision changed." in rendered
+    assert rendered.count(said) == 1
+    assert "Table entries:" not in rendered
+
+
+@pytest.mark.parametrize("name", REFUSED)
+def test_rows_that_could_mislead_keep_the_count(name: str) -> None:
+    rendered, rows = _moving_rows(name)
+    assert rows.table_entries is not None
+    assert f"\n\n{table_entries_line(rows.table_entries)}\n\n" in rendered
+    assert "computed from the table rows" not in rendered

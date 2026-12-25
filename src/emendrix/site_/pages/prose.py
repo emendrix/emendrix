@@ -40,6 +40,7 @@ from emendrix.output import ChangelogEntry
 from emendrix.output.edit_notes import edit_notes
 from emendrix.output.markdown import FALLBACK_PREFIX, applies_text, short_label
 from emendrix.site_.dispute import dispute_note
+from emendrix.site_.entry_table import moved_rows
 from emendrix.site_.markup import Html, escape, join
 from emendrix.site_.outbound import external
 from emendrix.site_.subject import is_capitals, provision_title
@@ -135,8 +136,9 @@ def differ_note(signals: SignalSet, root: str) -> list[Html]:
 
 
 def edit_lines(change: Change) -> list[Html]:
-    """What kind of edit this is, where that could be read; nothing for an ordinary change."""
-    return [Html(f'<p class="small">{escape(note)}</p>') for note in edit_notes(change)]
+    """What kind of edit this is and which table rows it moved, each where that could be read."""
+    notes = (*edit_notes(change), moved_rows(change))
+    return [Html(f'<p class="small">{escape(note)}</p>') for note in notes if note]
 
 
 def permalink(anchor: str) -> Html:

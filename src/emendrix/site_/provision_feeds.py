@@ -17,9 +17,11 @@ The framing is written again here rather than shared with `feeds.py`, whose ids 
 promise that no edit made for this module may risk; a test holds the two framings to the same
 declaration, namespace and author lines.
 
-No entry carries verbatim text or a cited sentence. A provision touched by many versions would
-repeat the heaviest part of the site once per step, and the version page the entry links holds
-both. Nothing here reads a clock: an entry is dated by `event_dated`, as the act feed's are.
+No entry carries a provision's text or a cited sentence. A provision touched by many versions
+would repeat the heaviest part of the site once per step, and the version page the entry links
+holds both. Where `output.row_note` names the table rows a change moved, the entry repeats that
+one computed sentence, whose row names are the law's words. Nothing here reads a clock: an entry
+is dated by `event_dated`, as the act feed's are.
 
 The OPML file is OPML 2.0 with no `dateCreated`, which would be either a clock read or a date
 that is not when the file was made. The disclaimer is both an XML comment, for a reader of the
@@ -37,6 +39,7 @@ from emendrix.output.markdown import applies_text
 from emendrix.site_.amending import amenders
 from emendrix.site_.clocks import event_date, event_dated
 from emendrix.site_.dispute import REASON_SENTENCES
+from emendrix.site_.entry_table import moved_rows
 from emendrix.site_.feeds import feed_title
 from emendrix.site_.history import ProvisionHistory, ProvisionStep, histories
 from emendrix.site_.inputs import ActSite, SiteInputs
@@ -107,6 +110,9 @@ def _summary(site: SiteInputs, step: ProvisionStep) -> str:
             else "Sources differ."
         )
     parts.extend(edit_notes(change))
+    rows = moved_rows(change)
+    if rows:
+        parts.append(rows)
     numbers = ", ".join(act.number or act.key for act in amenders(site.amending, step.entry))
     if numbers:
         parts.append(f"Amended by {numbers}.")

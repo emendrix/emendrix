@@ -40,7 +40,7 @@ from emendrix.site_.chrome import page
 from emendrix.site_.clocks import version_heading
 from emendrix.site_.diffview import summary_words
 from emendrix.site_.dispute import SHAPE_CLASS, dispute_shape
-from emendrix.site_.entry_table import entry_table
+from emendrix.site_.entry_table import entry_table, moved_rows
 from emendrix.site_.feeds import feed_path, feed_title
 from emendrix.site_.history import ProvisionHistory, ProvisionStep
 from emendrix.site_.identity import masthead
@@ -205,7 +205,8 @@ def _step(site: SiteInputs, step: ProvisionStep, text: RenderedText | None) -> l
         )
     else:
         rows = f"{up(_DEPTH)}{API_ROOT}{payload_for(entry.act, entry.to_version)}"
-        lines.extend(entry_table(change.table_entries, rows, site.substances.links(up(_DEPTH))))
+        links = site.substances.links(up(_DEPTH))
+        lines.extend(entry_table(change.table_entries, rows, links, counted=not moved_rows(change)))
         lines.extend(
             (
                 Html(f"<details open><summary>{escape(summary_words(change))}</summary>"),

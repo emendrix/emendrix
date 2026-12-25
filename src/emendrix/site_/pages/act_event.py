@@ -66,7 +66,7 @@ from emendrix.output.json_out import payload_for
 from emendrix.site_.api_files import API_ROOT
 from emendrix.site_.diffview import summary_words
 from emendrix.site_.dispute import QUIET_NOTE, SHAPE_CLASS, dispute_shape, named_by, quiet_heading
-from emendrix.site_.entry_table import entry_table, first_table
+from emendrix.site_.entry_table import entry_table, first_table, moved_rows
 from emendrix.site_.magnitude import magnitude_html
 from emendrix.site_.markup import Html, escape
 from emendrix.site_.pages.event_index import INDEX_ABOVE, INDEX_ID, touched
@@ -190,7 +190,8 @@ def _change_block(
     rows = f"{up(_DEPTH)}{API_ROOT}{payload_for(entry.act, entry.to_version)}"
     if door:
         lines.append(Html(f'<p class="lookup">{escape(EVENT_DOOR)}</p>'))
-    lines.extend(entry_table(change.table_entries, rows, links, kept))
+    counted = not moved_rows(change)
+    lines.extend(entry_table(change.table_entries, rows, links, kept, counted=counted))
     lines.extend(
         (
             Html(

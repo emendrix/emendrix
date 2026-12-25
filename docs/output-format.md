@@ -241,6 +241,21 @@ label or, where the key is the entry's name, the name in quotes, then `and N mor
 parenthesis appears only when it counts something; a delta with no changes reads
 `Table entries: none changed.`, and a change whose field is `null` has no line at all.
 
+**Where the rows can be named without misleading, a computed sentence stands in that line's
+place**: which rows are new, which read differently and which are gone, each by its key, its name
+and one identifier, the first ten by name and the rest counted, then what was not compared. No
+model writes it, and it ends by saying so. It is not shown for a unit inserted or deleted whole,
+nor in three cases, and there the `Table entries:` line stays:
+
+- a row that is gone has an identifier the later text still prints, so the row may only have moved;
+- a row that differs holds the same letters and digits on both sides;
+- ten or more changed words are not accounted for by the listed rows.
+
+Below ten, changed words outside the rows are said: `Text outside these rows also changed.` The
+sentence never ranks rows, never says what a row means and never says that the listed rows are all
+that changed. An entry already committed keeps its bytes, so one written before the sentence was
+added, on 2026-12-25, keeps `Table entries:` on every change.
+
 **Size.** Measured on 2026-10-16 over every consecutive pair of cached versions of the eight
 profiled acts, the largest `table_entries` a single change carries is 4 700 505 bytes at the
 payload's indentation: CLP `32008R1272`, the original text to the consolidation of 2010-12-01,

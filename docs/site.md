@@ -449,6 +449,21 @@ listed, with their identifiers and a link to the change's file under `api/v1/`, 
 is. A wide table scrolls inside its own box, never the page. A provision page's newest step shows
 the same table above its text; an older step's table is on its version page, one link away.
 
+**Where the rows can be named without misleading, one computed sentence names them**, above the
+prose on the version page and on every step of a provision page, and in the provision's feed
+(`output/row_note.py`). It says which rows are new, which read differently and which are gone, by
+key, name and one identifier, ten by name at most and the rest counted, then what was not compared;
+no model writes it, and it ends by saying so. It takes the place of the count line, of which only
+`12 more changed only in whitespace and are not listed.` stays, because the sentence does not carry
+that. The gap sentence, the headings and the rows stay too. The gap sentence gives both versions'
+counts where they differ, and the computed one gives the larger. The sentence is left out, and the
+count line stays whole, for a provision inserted or deleted whole and in three cases more: a row
+that is gone has an identifier the later text still prints, so it may only have moved; a row that
+differs holds the same letters and digits on both sides; or ten or more changed words are not
+accounted for by the listed rows. Fewer than ten are said, as `Text outside these rows also
+changed.` It never ranks rows, says what a row means or says that the listed rows are all that
+changed.
+
 **A provision page whose unit has a twin names it in its header**, one line per sister act under
 the facts lines: `Twin in IVDR: Art. 106, textually similar (0.946), paired on both acts' texts
 of 10 January 2025.` It names the unit's own twin with the unit pair's score, linked as the
@@ -734,8 +749,10 @@ Every provision with at least one committed change has an Atom feed at
 the same provision history the page renders: one entry per change, newest first, titled with the
 coordinate, the kind and the version's clock and date, summarised as the kind, the in-force and
 applies-from dates, the dates added and removed, where the sources differ the one-line reason the
-change's `dispute_reason` names, the amending acts' numbers and the disclaimer. **No entry carries
-verbatim text or a cited sentence**; the version page holds both, and the entry links it. An
+change's `dispute_reason` names, the computed sentence naming moved table rows where there is one,
+the amending acts' numbers and the disclaimer. **No entry carries a provision's text or a cited
+sentence**; the version page holds both, and the entry links it. The words of the law an entry can
+carry are the names and numbers of the rows that sentence lists. An
 entry's id is the change's own block on its version page, `<site>/acts/<celex>/<key>/#<anchor>`,
 with the anchor the version page and the provision page already share. The act feed's id is
 `<site>/acts/<celex>/#<key>`, an address on the act page with no version directory in it, so
