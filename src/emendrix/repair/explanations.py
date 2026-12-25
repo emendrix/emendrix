@@ -2,8 +2,8 @@
 
 A change the model answered about, where the answer was unusable, is the one gap a repair can
 close. The other three counted reasons are answers rather than failures: the diff saw no text
-to ask about, or the whole difference fell past the prompt's character cap so the two texts
-would be identical, and a provider that never answered leaves the entry unfinished, which the
+to ask about, or an edit fell past the prompt's character cap so the model would not be
+shown it, and a provider that never answered leaves the entry unfinished, which the
 resume path completes on its own. Only the first is selected here, and the other three are
 never touched.
 

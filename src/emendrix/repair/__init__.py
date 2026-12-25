@@ -49,6 +49,8 @@ cli_entries   `emendrix repair tables`, mounted on the same app
 cli_places    `emendrix repair places`, mounted on the same app
 corrections   the label for a change its version puts down to a correction; no signal read
 cli_corrections  `emendrix repair corrections`, mounted on the same app
+withdraw      prose written from part of a change, or named as false, taken back
+cli_withdraw  `emendrix repair withdraw`, mounted on the same app
 ```
 
 Everything except `cli` is generic over any corpus, exactly as `backfill/` is: core types, the

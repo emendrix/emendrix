@@ -5,9 +5,6 @@ uv run emendrix repair corroboration --dry-run                  # what would mov
 uv run emendrix repair explanations --cassettes live --limit 20 # a tranche of the changes
 uv run emendrix repair unexplained --dry-run                    # notes quoting a library
 uv run emendrix repair evidence --dry-run                       # stale evidence, and the price
-uv run emendrix repair signals --dry-run                        # the signal rules, as counts
-uv run emendrix repair places --dry-run                         # ranges and divisions, resolved
-uv run emendrix repair tables --dry-run                         # table entries, per act
 ```
 
 This module is the EU composition root for the repair commands: it reads the clock once, here,
@@ -15,9 +12,8 @@ and passes the date down as a value, and it is the one module under `repair/` al
 that a CELLAR client and a Formex package exist. Everything below it sees the committed document
 and core types only, so the whole package would run over a corpus that is not law.
 
-**A repair is explicitly invoked and is never reached from a resume**, because
-`OutputRepo.holds_finished` treats a settled change as settled on purpose. **`--dry-run` reads,
-prints, and writes nothing at all.**
+**A repair is never reached from a resume**: `OutputRepo.holds_finished` treats a settled change
+as settled on purpose. **`--dry-run` reads, prints, and writes nothing at all.**
 
 `corroboration` recomputes the third signal, the parse of the amending act's own instructions,
 against the entry's stored delta, through the cache or a pinned `--fixture-dir`, over the window
@@ -32,9 +28,8 @@ counted kind beside it; `signals` rebuilds both second opinions from the claims 
 carries, under today's rules. Both read the committed document alone: no network, no model.
 
 `evidence` re-parses both versions and re-derives the delta, because its defect is in the stored
-text itself; it asks again only where evidence moved, so `--limit` counts changes. `tables`
-(`cli_entries.py`) re-parses both to set the keyed diff of table entries on published changes,
-and `places` (`cli_places.py`) asks for both second opinions again; both take their stamp from here.
+text itself; it asks again only where evidence moved, so `--limit` counts changes. `tables`,
+`places`, `corrections` and `withdraw` are documented in the `cli_` modules mounted at the end.
 """
 
 from __future__ import annotations
@@ -327,4 +322,9 @@ def evidence(
     report_summary(summary, results, kind=kind, examined=counts.examined, written=written)
 
 
-from emendrix.repair import cli_corrections, cli_entries, cli_places  # noqa: E402, F401
+from emendrix.repair import (  # noqa: E402, F401  # noqa: E402, F401, I001
+    cli_corrections,
+    cli_entries,
+    cli_places,
+    cli_withdraw,
+)

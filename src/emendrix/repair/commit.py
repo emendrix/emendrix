@@ -49,6 +49,7 @@ __all__ = [
     "repository",
     "restated_subject",
     "signalled_subject",
+    "withdrawn_subject",
     "write_all",
 ]
 
@@ -66,6 +67,7 @@ _REDERIVED = (
     "The verbatim texts are today's parse of the same two versions; the explanations beside "
     "the corrected ones and the detection date did not move."
 )
+_WITHDRAWN = "The verbatim texts, the other explanations and the detection date did not move."
 """What a subject says did not move. One repair rebuilds the texts and the rest may not."""
 
 
@@ -214,6 +216,14 @@ def corrected_subject(entry: ChangelogEntry, result: RepairResult) -> str:
     """`32013R0575: 02013R0575-20210930 corrections repaired (42 of 61 changes)`."""
     phrase = f"{corrections_repair.KIND} repaired ({result.repaired} of {result.addressed} changes)"
     return _message(entry, phrase)
+
+
+def withdrawn_subject(entry: ChangelogEntry, result: RepairResult) -> str:
+    """`32006R1907: 02006R1907-20120605 explanation withdrawn (1 change)`."""
+    count = result.repaired
+    noun = "explanation" if count == 1 else "explanations"
+    phrase = f"{noun} withdrawn ({count} change{'' if count == 1 else 's'})"
+    return _message(entry, phrase, footer=_WITHDRAWN)
 
 
 def _message(entry: ChangelogEntry, phrase: str, *, footer: str = _UNMOVED) -> str:
