@@ -2075,3 +2075,7 @@ Named rather than discovered later; the eval report's disagreement list is the l
   none read. `emendrix repair corrections` labels entries published before. The service gains
   migration `0007`. The MCP server's row descriptions were shortened to make room: `tools/list`
   measures 149,919 bytes over the test fixtures.
+- **No evaluation figure moved on 2026-12-25, so no new report was written.** The corpus run again
+  with both changes gives `reports/eval/2026-12-24-4f90ed3` figure for figure. No title in the corpus
+  is closed early, and neither label is a figure. No prompt changed, no recording was made, and
+  `human review` stays `pending`.
