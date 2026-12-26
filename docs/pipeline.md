@@ -197,6 +197,14 @@ explanation that a person has read against its two texts and found false is name
 'VERSION UNIT'` and carries a reason of its own, with the kind `withdrawn`. It reads the committed
 entries alone and calls no model. Start with `--dry-run`; a second run commits nothing.
 
+**A retired reason for an unknown application date is replaced by `emendrix repair reasons`.**
+Entries published before 2026-12-26 say of an inserted provision that it "states its own application
+date only in prose". That was a claim about the law's text, and nobody had read the text for it. The
+repair puts today's sentence in its place, "no application date was read for this inserted
+provision", which says only what the pipeline did. The answer stays `unknown`, and no text, verdict
+or explanation moves. It matches the old sentence exactly, reads the committed entries alone and
+calls no model. Start with `--dry-run`; a second run commits nothing.
+
 **Entries published before corrections were read are labelled by `emendrix repair corrections`.**
 Since 2026-12-25 a change carries `corrected_by` when the newer version marks every new edit in the
 provision as a corrigendum's. The repair reads the edit marks of both versions' packages, from the

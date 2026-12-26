@@ -9,8 +9,7 @@ uv run emendrix repair evidence --dry-run                       # stale evidence
 
 This module is the EU composition root for the repair commands: it reads the clock once, here,
 and passes the date down as a value, and it is the one module under `repair/` allowed to know
-that a CELLAR client and a Formex package exist. Everything below it sees the committed document
-and core types only, so the whole package would run over a corpus that is not law.
+that CELLAR and Formex exist. Everything below it sees the committed document and core types only.
 
 **A repair is never reached from a resume**: `OutputRepo.holds_finished` treats a settled change
 as settled on purpose. **`--dry-run` reads, prints, and writes nothing at all.**
@@ -29,7 +28,7 @@ carries, under today's rules. Both read the committed document alone: no network
 
 `evidence` re-parses both versions and re-derives the delta, because its defect is in the stored
 text itself; it asks again only where evidence moved, so `--limit` counts changes. `tables`,
-`places`, `corrections` and `withdraw` are documented in the `cli_` modules mounted at the end.
+`places`, `corrections`, `withdraw` and `reasons`: see the `cli_` modules mounted at the end.
 """
 
 from __future__ import annotations
@@ -326,5 +325,6 @@ from emendrix.repair import (  # noqa: E402, F401  # noqa: E402, F401, I001
     cli_corrections,
     cli_entries,
     cli_places,
+    cli_reasons,
     cli_withdraw,
 )
