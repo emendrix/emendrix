@@ -49,7 +49,7 @@ from emendrix.diff.entries import diff_entries, profiled_units
 from emendrix.diff.sub_localise import changed_sublocations
 from emendrix.diff.tree_diff import UnitMatch, diff_units
 
-__all__ = ["STRUCTURAL_ONLY", "compute_delta"]
+__all__ = ["INSERTED_REASON", "STRUCTURAL_ONLY", "compute_delta"]
 
 STRUCTURAL_ONLY = SignalSet(
     structural_diff=SignalObservation(
@@ -58,7 +58,9 @@ STRUCTURAL_ONLY = SignalSet(
 )
 """What the diff alone can claim: it saw the change, and it does not speak for the others."""
 
-_INSERTED_REASON = "an inserted provision states its own application date only in prose"
+INSERTED_REASON = "no application date was read for this inserted provision"
+"""What was read, never that no date exists or where one is."""
+
 _DELETED_REASON = "a deleted provision has no application date to move"
 
 
@@ -141,7 +143,7 @@ class _Builder:
             before=None if inserted else node.text,
             after=node.text if inserted else None,
             applies_from=ApplicabilityUnknown(
-                reason=_INSERTED_REASON if inserted else _DELETED_REASON
+                reason=INSERTED_REASON if inserted else _DELETED_REASON
             ),
             in_force=self.in_force,
             signals=STRUCTURAL_ONLY,

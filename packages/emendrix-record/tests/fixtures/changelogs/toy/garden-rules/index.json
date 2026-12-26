@@ -13,7 +13,7 @@
       "updated_on": "2026-08-06",
       "schema_version": "1.5",
       "path": "toy/garden-rules/changes/v2.json",
-      "sha256": "27f5d0afb3d7f1778d40f62380fad13847603ec615947547ff73801e7b747417",
+      "sha256": "791f12573d371b572221648694c6c3e1668b8ed3e93fcc5af9123e7d65a47a31",
       "diff_only": true,
       "counts": {
         "touched": 5,

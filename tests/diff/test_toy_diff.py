@@ -27,7 +27,7 @@ from emendrix.core import (
     Signal,
     VersionId,
 )
-from emendrix.diff import RENUMBER_MIN_LENGTH, compute_delta
+from emendrix.diff import INSERTED_REASON, RENUMBER_MIN_LENGTH, compute_delta
 from toy_corpus import HOUSE_RULES, V1, V2, ToyCorpusAdapter
 
 OBSERVED_ON = date(2026, 8, 6)
@@ -118,7 +118,8 @@ def test_a_change_that_moves_no_date_says_so_rather_than_saying_unknown(
 ) -> None:
     changes = {c.location.canonical: c for c in compute_delta(tree(toy, V1), tree(toy, V2)).changes}
     assert changes["AR 2"].applies_from == ApplicabilityUnchanged()
-    assert isinstance(changes["AR 4"].applies_from, ApplicabilityUnknown)
+    assert changes["AR 4"].applies_from == ApplicabilityUnknown(reason=INSERTED_REASON)
+    assert INSERTED_REASON == "no application date was read for this inserted provision"
 
 
 def test_the_clock_that_the_diff_cannot_see_is_passed_in(toy: ToyCorpusAdapter) -> None:

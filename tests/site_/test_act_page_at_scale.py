@@ -179,7 +179,7 @@ on the cards moved.
 82 bytes heavier on 2026-12-04, when every footer gained the links to the privacy and terms
 pages. Nothing on the cards moved."""
 
-_TOTAL_BYTES: Final = 4178218
+_TOTAL_BYTES: Final = 4173818
 """The whole tree's exact bytes over 201 pages, measured 2026-08-31: the number that catches
 weight quietly spreading back onto the index without any one page growing past the heaviest.
 Before the split this input rendered as one page, which is the shape 6.1 MB arrived in.
@@ -368,7 +368,11 @@ figure moved with it.
 
 
 52 970 bytes heavier on 2026-12-04, when every footer gained the links to the privacy and terms
-pages: 88 bytes on each of 601 pages and 82 on the act's, at its depth. No anchor or id moved."""
+pages: 88 bytes on each of 601 pages and 82 on the act's, at its depth. No anchor or id moved.
+
+4400 bytes lighter on 2026-12-26, when an inserted provision's unknown application date began
+saying that none was read: 11 bytes on each of the 400 lines that print the reason. No anchor or
+id moved."""
 
 _IDS: Final = re.compile(r'\sid="([^"]*)"')
 _LINKS: Final = re.compile(r'href="([^"]*)"')
@@ -583,7 +587,7 @@ def test_the_tree_weight_is_a_reviewed_number() -> None:
     )
 
 
-_TABLE_EVENT: Final = 296_444
+_TABLE_EVENT: Final = 296_433
 """The event page carrying a change with 2,000 amended entries of eleven cells, in bytes.
 
 Measured 2026-10-16, when event pages began showing a change's table entries, at 198 173. The
@@ -605,7 +609,10 @@ of the table moved.
 
 
 88 bytes heavier on 2026-12-04, when every footer gained the links to the privacy and terms
-pages. The cap's share of the page did not move."""
+pages. The cap's share of the page did not move.
+
+11 bytes lighter on 2026-12-26: the one inserted provision's reason for its unknown application
+date is a shorter sentence. No row of the table moved."""
 
 
 def test_an_event_with_two_thousand_amended_entries_is_held_by_the_cap() -> None:

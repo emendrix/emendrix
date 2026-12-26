@@ -13,7 +13,7 @@
       "updated_on": "2026-08-10",
       "schema_version": "1.5",
       "path": "toy/house-rules/changes/v3.json",
-      "sha256": "14657b951052e008a1d43fd3fa79ee0c1e06e0aa61b35734218ff9a9a858ee06",
+      "sha256": "4f1b33f002bc49db2706e84aa99df316621a34317ce32005be95955b1d3d6694",
       "diff_only": true,
       "counts": {
         "touched": 5,
@@ -47,7 +47,7 @@
       "updated_on": "2026-08-06",
       "schema_version": "1.5",
       "path": "toy/house-rules/changes/v2.json",
-      "sha256": "ea856499141591b44d43a9a15a44cda583eaea79594afcd5fb6553e168b19467",
+      "sha256": "c602b9dc8e9de052b76fce3e1eff6b22e506a2767f94fa43deabfeaeea7ee900",
       "diff_only": false,
       "counts": {
         "touched": 4,

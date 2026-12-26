@@ -11,7 +11,7 @@ is what keeps the corpus seam honest.
 
 from __future__ import annotations
 
-from emendrix.diff.api import STRUCTURAL_ONLY, compute_delta
+from emendrix.diff.api import INSERTED_REASON, STRUCTURAL_ONLY, compute_delta
 from emendrix.diff.deferred import DateVerdict, read_dates
 from emendrix.diff.entries import diff_entries
 from emendrix.diff.sub_localise import changed_sublocations, residual_text
@@ -26,6 +26,7 @@ from emendrix.diff.tree_diff import (
 )
 
 __all__ = [
+    "INSERTED_REASON",
     "RENUMBER_CANDIDATE_CAP",
     "RENUMBER_MIN_LENGTH",
     "RENUMBER_PREFIX_LIMIT",
