@@ -795,9 +795,10 @@ Named rather than discovered later; the eval report's disagreement list is the l
   exchanges plus one judgement earlier on 2026-08-12 for the `disputed` correction. None of it is
   a claim about models in general. The explanation-faithfulness rate is the weakest number
   published: 16 of 20 (0.800), which is one model's opinion of another's sentences at n = 20,
-  where a single entry moves the rate by 0.05. Since 2026-09-19 the published rate is 15 of 20 (0.750), over the
+  where a single entry moves the rate by 0.05. From 2026-09-19 the published rate was 15 of 20 (0.750), over the
   recording in which the annex-subject heading re-recorded three subset explanations and one
-  judgement; the entry above dated that day says what moved.
+  judgement; the entry above dated that day says what moved. Since 2026-12-26 it is 14 of 20
+  (0.700), over the recording the entry below of that date describes.
 - **The published faithfulness rate has been 0.800, 0.850 and 0.800 in turn, and no two of those
   are comparable.** Nothing in the sequence is evidence that the model improved or declined, and
   it must never be published as though it were. Three things have moved under it, and each changes
@@ -2200,3 +2201,29 @@ Named rather than discovered later; the eval report's disagreement list is the l
   provisions before and after that date. The number on a folded run was short by the line breaks
   inside it, on every page, and is right now. The first build after the upgrade computes every
   comparison again.
+- **The reason on an inserted provision's unknown application date says only what was read, since
+  2026-12-26.** It said that "an inserted provision states its own application date only in prose".
+  That is a claim about the law's text, and nobody had checked it. It now reads "no application date
+  was read for this inserted provision", which does not say that no date exists or where one is.
+  `applies_from` moved nowhere: every date that was `unknown` still is. The sentence is also in the
+  explain prompt, so eight explanations and two judgements of the AI Act were recorded again. The
+  explanations cost USD 0.077 by the provider's reported tokens at the published rates; a
+  judgement's tokens are not stored, so its cost is not stated.
+- **Judged faithfulness reads 14 of 20 (0.700) over the recording of 2026-12-26, and 15 of 20 over
+  the one before it.** They are readings of two recordings, at n = 20 where one entry is worth 0.05,
+  and neither is adjusted for the other. The entry that differs is the AI Act's Article 60a: the
+  judge says the new explanation misstates its paragraph 6, which has nothing to do with dates.
+  Article 75b, judged again too, passes as before. Citation validity is 1.000 over 184 keys where the
+  earlier recording offered 186, and grounding 1.000 and fallback 0.000 read as they did. No
+  deterministic figure moved, no committed floor was breached or changed, the sample digest moved,
+  and `human review` stays `pending`. The reports are `reports/eval/2026-12-25-cf88efb.md` and
+  `reports/eval/2026-12-26-787e18d.md`.
+- **`emendrix repair reasons` was rehearsed on 2026-12-26 over a copy of the public record at
+  `02962b09`** (72 acts, 467 entries, 3 878 changes). Nothing was published, so these are figures of
+  a rehearsal. It would replace the old sentence on 643 changes in 96 entries, one commit each, and
+  in 44 Markdown files. No date, verdict, text or explanation moves: disputed changes stay 457 and
+  explained changes 3 615. The entries are written in today's format, so 59 payloads of an older
+  schema become `1.5`, and 26 further Markdown lines in 8 entries take the words the current writer
+  uses for a dispute, an edit of punctuation only, moved table rows and a summary. A second pass
+  found nothing to do. Until the command is run over it, a changelogs repository published before
+  that date keeps the old sentence.

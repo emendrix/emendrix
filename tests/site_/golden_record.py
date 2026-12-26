@@ -1558,4 +1558,13 @@ words either side of a line break counted as one, and Article 1 said 1,204 where
 left out. **No inserted or deleted span moved**, no `id=` is new or gone, no `<title>` or
 description moved, the tree holds 97 HTML files as before, no measured figure moved, and the
 stylesheet and the script did not move.
+
+Read again on 2026-12-26, later the same day, when the evaluation was run again over ten new
+recordings, made because the reason for an inserted provision's unknown application date had changed
+in their prompts. One file moved and none was added: the methodology page, which weighs 21 877 bytes
+as before. Its faithfulness row reads 0.700 where it read 0.750, which is a reading of another
+recording and not the old one moving, and its provenance line names the report of 2026-12-26 at
+revision `787e18d` where it named the one of 2026-12-25 at `cf88efb`. Every other figure reads as
+before. **No `id=` is new or gone**, no `<title>` or description moved, the tree holds 97 HTML files
+as before, and the stylesheet and the script did not move.
 """

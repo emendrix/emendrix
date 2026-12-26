@@ -257,7 +257,9 @@ or a row moves. Two things stay as published:
 binding that says which provision they govern is prose. It is populated only when the change
 itself moves a date in the act's own application article; otherwise the answer is `unknown`, with
 the applicable prose quoted verbatim. It is never inferred by the model. Many unknowns is the
-correct outcome, and the metrics count them. The site lists the machine-readable dates a change
+correct outcome, and the metrics count them. On an inserted provision the reason reads "no
+application date was read for this inserted provision". It says what the pipeline did, and it is not
+a statement that the provision has no such date. The site lists the machine-readable dates a change
 added to and removed from a provision's text, per change and gathered per act, as facts about the
 text and nothing more: which of them a provision applies from is this field's answer, and where
 it is `unknown` the site says so rather than picking one of the dates it just printed.
@@ -280,8 +282,11 @@ because the prompt of a REACH annex no longer said its change was disputed: the 
 faithful as the old one was, the rate still reads 15 of 20, and the sample digest moved, so the
 hand review stays owed. And it holds on 2026-12-24, when four explanations and one judgement were
 recorded again because their prompts had shown deleted text as current: 15 of 20 again, the same
-five entries failing, and a digest that moved once more. [`./evaluation.md`](./evaluation.md)
-reads the whole sequence, and [`../CHANGELOG.md`](../CHANGELOG.md) states which of those figures
+five entries failing, and a digest that moved once more. On 2026-12-26 eight explanations and two
+judgements were recorded again, because the reason for an unknown application date changed in their
+prompts. The rate reads 14 of 20 over that recording: the judge failed the new explanation of the AI
+Act's Article 60a over its paragraph 6, not over a date. [`./evaluation.md`](./evaluation.md) reads
+the whole sequence, and [`../CHANGELOG.md`](../CHANGELOG.md) states which of those figures
 may be compared with which.
 
 **A modified provision with an edit past the character cap ships without sentences.** The model is

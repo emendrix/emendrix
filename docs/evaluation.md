@@ -93,10 +93,10 @@ comments. It is generated, and there is one of it: a second copy here would be a
 with nothing regenerating it, which is the failure this project exists to avoid.
 
 Corpus coverage is **18 of the 70 transitions the four acts offer**, and in the reports of
-2026-10-08, 2026-12-24 and 2026-12-25 98 changes ship, 2 of them marked `disputed`, both because
-the metadata of a window it did annotate does not name a unit the diff found. The reports of
-2026-09-04 and 2026-09-19 read 13 of 101 and 12 of 100; why those figures and these answer
-different questions is below.
+2026-10-08, 2026-12-24, 2026-12-25 and 2026-12-26 98 changes ship, 2 of them marked `disputed`,
+both because the metadata of a window it did annotate does not name a unit the diff found. The
+reports of 2026-09-04 and 2026-09-19 read 13 of 101 and 12 of 100; why those figures and these
+answer different questions is below.
 
 What those numbers do *not* mean is written into the report itself, in fixed text that does not
 soften when a result is flattering. The short version: precision is dragged down by a named class
@@ -396,7 +396,10 @@ Annex VIII and of Article 122 of the Medical Devices Regulation, and the four ex
 one judgement among them were recorded again. The judged rate reads 15 of 20 (0.750) with the same
 five entries failing, over a sample whose digest moved. Citation validity counts 186 individual
 keys where the recording before it offered 179, which is how many keys this prose cited and not a
-rate.
+rate. The report of 2026-12-26 reads 14 of 20 (0.700), over a recording in which eight explanations
+and two judgements of the AI Act were made again because their prompts give another reason for an
+unknown application date: the judge failed the new explanation of Article 60a, which is one verdict
+on new prose and not a decline, the digest moved, and `human review` stays `pending`.
 `uv run emendrix eval sample-digest` prints the digest and the entries the next review has to
 cover.
 

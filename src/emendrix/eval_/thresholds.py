@@ -53,7 +53,7 @@ class Floors(BaseModel):
 
 
 FLOORS: Final = Floors(
-    source="reports/eval/2026-12-25-cf88efb.md",
+    source="reports/eval/2026-12-26-787e18d.md",
     # Recall is the number that matters most: across every transition traced since 2026-08-05 the
     # structural diff has missed exactly the provisions the two location vocabularies spell
     # differently (`AN 4` vs `AN IV`, that report's known-class 3) and no others. Micro precision
@@ -102,6 +102,9 @@ FLOORS: Final = Floors(
     #
     # `source` moved again on 2026-12-25 and no floor value moved with it. The instruction parse
     # reads more of what a clause names since that date, and nothing floored here consults it.
+    #
+    # `source` moved again on 2026-12-26 and no floor value moved with it. Ten recordings were made
+    # again for a reworded reason in their prompts, and no deterministic layer reads a recording.
     localisation_micro_f1=0.988,
     localisation_micro_recall=1.000,
     localisation_macro_f1=0.974,
