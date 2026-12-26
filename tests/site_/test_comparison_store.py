@@ -51,7 +51,7 @@ def test_the_bytes_are_deterministic(tmp_path: Path) -> None:
         assert first.endswith(b"}\n") and first.count(b"\n") == 1
         assert b", " not in first and b": " not in first
         payload = json.loads(first)
-        assert list(payload) == sorted(payload) == ["a", "b", "granularity", "opcodes", "schema"]
+        assert list(payload) == sorted(payload) == ["a", "b", "opcodes", "schema"]
         assert payload["schema"] == 1
 
 
@@ -62,15 +62,14 @@ def test_a_key_never_written_is_absent_and_not_unreadable(tmp_path: Path) -> Non
 
 _BROKEN: dict[str, bytes] = {
     "empty": b"",
-    "truncated": b'{"a":6,"b":6,"granularity":"word","opcodes":[["equal",0,',
+    "truncated": b'{"a":6,"b":6,"opcodes":[["equal",0,',
     "not json": b"\x00\xffnot json at all",
     "an empty object": b"{}\n",
-    "another schema": b'{"a":0,"b":0,"granularity":"word","opcodes":[],"schema":2}\n',
-    "no schema": b'{"a":0,"b":0,"granularity":"word","opcodes":[]}\n',
-    "a wrong type": b'{"a":"many","b":0,"granularity":"word","opcodes":[],"schema":1}\n',
-    "an unknown tag": b'{"a":1,"b":1,"granularity":"word","opcodes":[["swap",0,1,0,1]],'
-    b'"schema":1}\n',
-    "a negative count": b'{"a":-1,"b":0,"granularity":"word","opcodes":[],"schema":1}\n',
+    "another schema": b'{"a":0,"b":0,"opcodes":[],"schema":2}\n',
+    "no schema": b'{"a":0,"b":0,"opcodes":[]}\n',
+    "a wrong type": b'{"a":"many","b":0,"opcodes":[],"schema":1}\n',
+    "an unknown tag": b'{"a":1,"b":1,"opcodes":[["swap",0,1,0,1]],"schema":1}\n',
+    "a negative count": b'{"a":-1,"b":0,"opcodes":[],"schema":1}\n',
     "a list": b"[1, 2, 3]\n",
 }
 

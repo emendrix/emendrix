@@ -35,11 +35,11 @@ from typing import Final, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from emendrix.site_ import worddiff
+from emendrix.site_.aligning import KEEP_FLOOR
 from emendrix.site_.inputs import ActSite
 from emendrix.site_.worddiff import (
-    LINE_TOKEN_CEILING,
+    ALIGN_ABOVE,
     Comparison,
-    Granularity,
     Opcode,
     Tokens,
     assemble,
@@ -60,15 +60,15 @@ __all__ = [
 ]
 
 ALGORITHM: Final = (
-    f"cydifflib-autojunk-off/ceiling-{LINE_TOKEN_CEILING}/tokens-1"
+    f"cydifflib-autojunk-off/align-1-above-{ALIGN_ABOVE}-keep-{KEEP_FLOOR}/tokens-2"
     f"/py{sys.version_info[0]}.{sys.version_info[1]}"
 )
 """Everything that decides what the matcher returns for two texts, as one string in the key.
 
 The interpreter's version is in it because `difflib`, which `cydifflib` compiles, ships with the
-interpreter. `tokens-1` moves whenever tokenisation or the choice of granularity changes
-behaviour. Any change to what the matcher returns for a given input must change this string: it
-is the only way stored answers are invalidated, and it is safe because an old entry is then
+interpreter. `tokens-2` moves whenever tokenisation changes behaviour, and `align-1` whenever
+`aligning` does. Any change to what the matcher returns for a given input must change this string:
+it is the only way stored answers are invalidated, and it is safe because an old entry is then
 simply never asked for.
 """
 
@@ -82,11 +82,10 @@ class Stored(BaseModel):
         alias="schema",
         description="The entry format; an entry without it, or with another, is unread.",
     )
-    granularity: Granularity = Field(description="Whether the tokens were words or lines.")
     a: int = Field(ge=0, description="How many tokens the older text had.")
     b: int = Field(ge=0, description="How many tokens the newer text had.")
     opcodes: tuple[Opcode, ...] = Field(
-        description="`SequenceMatcher.get_opcodes()` verbatim, as `[tag, a0, a1, b0, b1]` rows."
+        description="What `worddiff.opcodes` returned, as `[tag, a0, a1, b0, b1]` rows."
     )
 
 
@@ -121,8 +120,6 @@ def fits(stored: Stored, tokens: Tokens) -> bool:
     entry that passes describes a correct diff of these texts; the key is what says it is the
     one this algorithm produces.
     """
-    if stored.granularity != tokens.granularity:
-        return False
     if stored.a != len(tokens.a) or stored.b != len(tokens.b):
         return False
     i = j = 0
@@ -148,9 +145,7 @@ def fits(stored: Stored, tokens: Tokens) -> bool:
 
 
 def _store(tokens: Tokens, ops: tuple[Opcode, ...]) -> Stored:
-    return Stored(
-        schema=1, granularity=tokens.granularity, a=len(tokens.a), b=len(tokens.b), opcodes=ops
-    )
+    return Stored(schema=1, a=len(tokens.a), b=len(tokens.b), opcodes=ops)
 
 
 def compare_known(before: str, after: str, known: Comparisons) -> Comparison:

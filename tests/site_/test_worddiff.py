@@ -8,8 +8,11 @@ renders as a wall of struck-through text, which is worse than showing the two te
 
 from __future__ import annotations
 
+import random
+
+from emendrix.site_.comparisons import Stored, fits
 from emendrix.site_.worddiff import (
-    LINE_TOKEN_CEILING,
+    ALIGN_ABOVE,
     SIMILARITY_FLOOR,
     DiffSpan,
     assemble,
@@ -114,63 +117,93 @@ def test_two_calls_produce_identical_output() -> None:
     assert word_diff(a, b) == word_diff(a, b)
 
 
-# ------------------------------------------------------------------ line granularity
+# ------------------------------------------------------------------ large texts
 
 
 def _big(lines: int, width: int = 12) -> str:
-    """A text with more tokens than `LINE_TOKEN_CEILING`, laid out one row per line."""
+    """A text with more words than `ALIGN_ABOVE`, laid out one row per line."""
     return "\n".join(" ".join(f"r{row}c{col}" for col in range(width)) for row in range(lines))
 
 
-def test_a_text_within_the_ceiling_is_compared_word_by_word() -> None:
-    assert compare("pay within one month", "pay within two weeks").granularity == "word"
+def _changed(before: str, after: str) -> list[tuple[str, str]]:
+    return [(span.kind, span.text) for span in word_diff(before, after) if span.kind != "equal"]
 
 
-def test_a_text_over_the_ceiling_is_compared_line_by_line() -> None:
+def _rebuilt(before: str, after: str) -> tuple[list[str], list[str]]:
+    """Both texts' words, read back out of the comparison of them."""
+    spans = word_diff(before, after)
+    old = " ".join(span.text for span in spans if span.kind != "inserted")
+    new = " ".join(span.text for span in spans if span.kind != "deleted")
+    return old.split(), new.split()
+
+
+def test_a_large_text_marks_the_word_that_changed_and_not_its_row() -> None:
     before = _big(3000)
-    assert len(before.split()) > LINE_TOKEN_CEILING
-    assert compare(before, before).granularity == "line"
+    assert len(before.split()) > ALIGN_ABOVE
+    after = before.replace("r1500c0 ", "CHANGED ", 1)
+    assert _changed(before, after) == [("deleted", "r1500c0"), ("inserted", "CHANGED")]
 
 
-def test_line_granularity_reports_the_row_that_changed_and_no_other() -> None:
+def test_a_large_text_broken_into_lines_differently_has_not_changed() -> None:
+    """One consolidation prints a table row on a line, the next prints each cell on its own."""
     before = _big(3000)
-    after = before.replace("r1500c0", "CHANGED", 1)
-    result = compare(before, after)
-    assert result.granularity == "line"
-    changed = [span for span in result.spans if span.kind != "equal"]
-    assert len(changed) == 2
-    assert "CHANGED" in changed[1].text
-    assert "r1500c0" in changed[0].text
-    # the whole row is the unit, so the untouched columns ride along with it
-    assert "r1500c11" in changed[0].text and "r1500c11" in changed[1].text
+    after = before.replace(" ", "\n")
+    assert _changed(before, after) == []
+    assert similarity(before, after) == 1.0
 
 
-def test_line_granularity_leaves_untouched_rows_in_equal_spans() -> None:
+def test_a_new_entry_is_all_that_is_marked_when_the_line_breaks_moved_too() -> None:
     before = _big(3000)
-    after = before.replace("r1500c0", "CHANGED", 1)
-    equal_text = "\n".join(s.text for s in compare(before, after).spans if s.kind == "equal")
-    assert "r0c0" in equal_text and "r2999c11" in equal_text
+    new = "61. Dimethylfumarate CAS No 624-49-7"
+    rows = before.split("\n")
+    after = "\n\n".join([*rows[:1500], new, *rows[1500:]]).replace("c5 ", "c5\n")
+    assert _changed(before, after) == [("inserted", new)]
 
 
-def test_identical_large_texts_are_one_equal_span_and_ratio_one() -> None:
-    before = _big(3000)
-    result = compare(before, before)
-    assert result.ratio == 1.0
-    assert len(result.spans) == 1 and result.spans[0].kind == "equal"
+def test_a_large_row_replaced_by_an_unrelated_one_is_marked_whole() -> None:
+    """The two rows share the word `H350`; marking around it would tell a reader nothing."""
+    rows = _big(3000).split("\n")
+    old, new = "lead oxide 1317-36-8 H350 Danger", "zinc borate 1332-07-6 H350 Warning"
+    before = "\n".join([*rows[:1500], old, *rows[1500:]])
+    after = "\n".join([*rows[:1500], new, *rows[1500:]])
+    assert _changed(before, after) == [("deleted", old), ("inserted", new)]
 
 
-def test_compare_is_deterministic_at_line_granularity() -> None:
-    before = _big(3000)
-    after = before.replace("r10c0", "CHANGED", 1)
-    assert compare(before, after) == compare(before, after)
+def test_a_stretch_too_large_for_the_matcher_is_cut_at_words_that_occur_once() -> None:
+    before = _big(4000).replace("\n", " ")
+    after = before.replace("r9c3 ", "", 1).replace("r3999c1 ", "NEW ", 1)
+    assert _changed(before, after) == [
+        ("deleted", "r9c3"),
+        ("deleted", "r3999c1"),
+        ("inserted", "NEW"),
+    ]
 
 
-def test_similarity_and_word_diff_agree_with_compare_on_a_large_text() -> None:
-    before = _big(3000)
-    after = before.replace("r10c0", "CHANGED", 1)
-    result = compare(before, after)
-    assert similarity(before, after) == result.ratio
-    assert word_diff(before, after) == result.spans
+def test_a_large_comparison_gives_back_every_word_of_both_texts() -> None:
+    rng = random.Random(20261226)
+    words = [rng.choice(("shall", "H350", "or", f"id{at}")) for at in range(24_000)]
+    for _ in range(4):
+        edited = list(words)
+        for _ in range(300):
+            at = rng.randrange(len(edited))
+            edited[at : at + rng.randint(0, 4)] = ["shall", "not"][: rng.randint(0, 2)]
+        block = edited[2_000:5_000]
+        edited[2_000:5_000] = []
+        edited[9_000:9_000] = block
+        before = "".join(word + rng.choice((" ", "\n", "\n\n")) for word in words)
+        after = "".join(word + rng.choice((" ", "\n")) for word in edited)
+        assert _rebuilt(before, after) == (words, edited)
+        tokens = tokenise(before, after)
+        ops = opcodes(tokens)
+        assert fits(Stored(schema=1, a=len(tokens.a), b=len(tokens.b), opcodes=ops), tokens)
+        assert ops == opcodes(tokens)
+
+
+def test_a_large_text_against_an_empty_one_is_all_inserted_or_all_deleted() -> None:
+    big = _big(3000)
+    assert _changed("", big) == [("inserted", big)]
+    assert _changed(big, "") == [("deleted", big)]
+    assert _changed(big, big) == []
 
 
 # ------------------------------------------------------------------ the matcher seam

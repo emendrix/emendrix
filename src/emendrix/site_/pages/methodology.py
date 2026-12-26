@@ -92,8 +92,7 @@ _LOOP_NOTE = (
 _MAGNITUDE = (
     "Each change carries a figure such as <code>+1,204 −318</code>. Those are <b>characters</b>: "
     "the characters inside the inserted and deleted spans of the word-level comparison shown "
-    "under that change, or, for a provision too large to compare word by word, the characters "
-    "in the whole lines that changed. The site computes it at build time from the committed "
+    "under that change. The site computes it at build time from the committed "
     "texts, which is why it is not in the table above: it measures this page's own rendering "
     "and evaluates nothing. <b>It is not a measure of legal effect.</b> A two-character change "
     "can move a deadline by sixteen months and a two-thousand-character one can renumber a "

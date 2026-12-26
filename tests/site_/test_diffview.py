@@ -79,7 +79,7 @@ def test_verbatim_blocks_preserve_stored_whitespace() -> None:
 
 
 def _table(rows: int) -> str:
-    """A text past `LINE_TOKEN_CEILING`, one row per line, so the diff runs line by line."""
+    """A text past `ALIGN_ABOVE`, one row per line."""
     return "\n".join(" ".join(f"r{row}c{col}" for col in range(12)) for row in range(rows))
 
 
@@ -89,12 +89,13 @@ def _texts(before: str, after: str) -> tuple[Change, ChangelogEntry]:
     return change.model_copy(update={"before": before, "after": after}), entry
 
 
-def test_a_line_diff_elides_long_runs_of_unchanged_rows() -> None:
+def test_a_diff_elides_long_runs_of_unchanged_words() -> None:
     before = _table(3000)
     after = before.replace("r1500c0", "CHANGED", 1)
     html = render_texts(*_texts(before, after)).html
-    assert "compared line by line" in html
-    assert "unchanged lines" in html
+    # 36 000 words, one of them changed, and forty kept at each end of both unchanged runs
+    assert "17,920 unchanged words" in html and "17,919 unchanged words" in html
+    assert "r1c0" in html and "r1c0 r1c1" in html and "r0c11\nr1c0" in html
     # the changed row and its neighbours survive, as do the head and tail of the run
     assert "CHANGED" in html and "r1499c0" in html and "r1501c0" in html
     assert "r0c0" in html and "r2999c0" in html
@@ -109,10 +110,9 @@ def test_eliding_keeps_the_page_a_small_fraction_of_the_text() -> None:
     assert len(html) < len(before) // 10
 
 
-def test_a_word_diff_is_never_elided() -> None:
+def test_a_short_diff_is_never_elided() -> None:
     html = render_texts(*_texts("pay within one month", "pay within two weeks")).html
-    assert "unchanged lines" not in html
-    assert "compared line by line" not in html
+    assert "unchanged words" not in html
 
 
 def test_the_unified_block_names_both_sides_above_it() -> None:
@@ -176,7 +176,6 @@ def test_a_two_sided_change_counts_the_characters_of_the_comparison_it_shows() -
         len(span.text) for span in comparison.spans if span.kind == "deleted"
     )
     assert rendered.inserted and rendered.deleted
-    assert rendered.granularity == "word"
 
 
 def test_a_stacked_rewrite_still_reports_the_comparison_that_was_made() -> None:
@@ -188,7 +187,6 @@ def test_a_stacked_rewrite_still_reports_the_comparison_that_was_made() -> None:
     rendered = render_texts(rewritten, entry)
     assert "shown separately" in rendered.html
     assert rendered.inserted and rendered.deleted
-    assert rendered.granularity == "word"
 
 
 def test_an_insertion_counts_the_whole_new_text_and_a_deletion_the_whole_old_one() -> None:
@@ -198,28 +196,22 @@ def test_an_insertion_counts_the_whole_new_text_and_a_deletion_the_whole_old_one
     assert after is not None
     inserted = render_texts(change, entry)
     assert (inserted.inserted, inserted.deleted) == (len(after), 0)
-    assert inserted.granularity is None
 
     removed = render_texts(change.model_copy(update={"before": after, "after": None}), entry)
     assert (removed.inserted, removed.deleted) == (0, len(after))
-    assert removed.granularity is None
 
 
 def test_a_unit_with_no_text_on_either_side_counts_nothing() -> None:
     change, entry = _change("MODIFIED")
     rendered = render_texts(change.model_copy(update={"before": None, "after": None}), entry)
-    assert (rendered.inserted, rendered.deleted, rendered.granularity) == (0, 0, None)
+    assert (rendered.inserted, rendered.deleted) == (0, 0)
 
 
-def test_a_line_comparison_says_so_and_counts_whole_lines() -> None:
-    """Above the token ceiling a line is the unit, so one changed word costs a whole row."""
+def test_a_large_text_counts_the_word_that_changed_and_not_its_row() -> None:
     before = _table(3000)
-    after = before.replace("r1500c0", "CHANGED", 1)
+    after = before.replace("r1500c0 ", "CHANGED ", 1)
     rendered = render_texts(*_texts(before, after))
-    assert rendered.granularity == "line"
-    row = before.split("\n")[1500]
-    assert rendered.deleted == len(row)
-    assert rendered.inserted == len(row.replace("r1500c0", "CHANGED", 1))
+    assert (rendered.deleted, rendered.inserted) == (len("r1500c0"), len("CHANGED"))
 
 
 def test_eliding_an_unchanged_run_never_moves_the_count() -> None:
@@ -227,5 +219,5 @@ def test_eliding_an_unchanged_run_never_moves_the_count() -> None:
     before = _table(3000)
     after = before.replace("r1500c0", "CHANGED", 1)
     rendered = render_texts(*_texts(before, after))
-    assert "unchanged lines" in rendered.html
+    assert "unchanged words" in rendered.html
     assert rendered.inserted + rendered.deleted < len(rendered.html)

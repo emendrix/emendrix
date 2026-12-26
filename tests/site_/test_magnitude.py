@@ -11,16 +11,13 @@ from __future__ import annotations
 import pytest
 
 from emendrix.site_.diffview import Rendered
-from emendrix.site_.magnitude import LINE_TITLE, TITLE, magnitude_html, weight_class
+from emendrix.site_.magnitude import TITLE, magnitude_html, weight_class
 from emendrix.site_.markup import Html
 from emendrix.site_.style import STYLE
-from emendrix.site_.worddiff import Granularity
 
 
-def _block(inserted: int, deleted: int, granularity: Granularity | None = "word") -> Rendered:
-    return Rendered(
-        html=Html("<p></p>"), inserted=inserted, deleted=deleted, granularity=granularity
-    )
+def _block(inserted: int, deleted: int) -> Rendered:
+    return Rendered(html=Html("<p></p>"), inserted=inserted, deleted=deleted)
 
 
 @pytest.mark.parametrize(
@@ -68,19 +65,13 @@ def test_the_figure_carries_a_thousands_separator_and_the_minus_sign() -> None:
 
 def test_a_change_that_moved_nothing_says_so_in_one_mark() -> None:
     """Reachable where a unit carries no text at all, which is a real class in the corpus."""
-    assert ">±0</span>" in magnitude_html(_block(0, 0, None))
+    assert ">±0</span>" in magnitude_html(_block(0, 0))
 
 
-def test_the_title_says_what_was_counted_and_the_line_case_says_it_differently() -> None:
-    """The unit changes with the comparison, so the sentence does too, rather than silently.
-
-    A one-sided change names no granularity and gets the same sentence as a word comparison:
-    it is phrased over the texts a change carries, which is one of them there.
-    """
+def test_the_title_says_what_was_counted() -> None:
+    """Phrased over the texts a change carries, so it holds where only one side has a text."""
     assert f'title="{TITLE}"' in magnitude_html(_block(12, 4))
-    assert f'title="{TITLE}"' in magnitude_html(_block(12, 0, None))
-    assert f'title="{LINE_TITLE}"' in magnitude_html(_block(12, 4, "line"))
-    assert "line by line" in LINE_TITLE and "line by line" not in TITLE
+    assert f'title="{TITLE}"' in magnitude_html(_block(12, 0))
 
 
 def test_the_count_is_never_turned_into_a_word_about_importance() -> None:
@@ -89,8 +80,6 @@ def test_the_count_is_never_turned_into_a_word_about_importance() -> None:
     A count of characters is not a reading of legal weight, and the moment a class name or a
     title says `minor` or `substantive` the site is making a claim nobody measured.
     """
-    emitted = "".join(
-        (TITLE, LINE_TITLE, *(magnitude_html(_block(n, n)) for n in (0, 1, 500, 50_000)))
-    )
+    emitted = "".join((TITLE, *(magnitude_html(_block(n, n)) for n in (0, 1, 500, 50_000))))
     for judgement in ("minor", "major", "significant", "substantive", "typographic", "trivial"):
         assert judgement not in emitted.casefold()

@@ -30,7 +30,7 @@ from emendrix.site_.comparisons import (
     pairs,
     resolve,
 )
-from emendrix.site_.worddiff import LINE_TOKEN_CEILING, Opcode, compare, tokenise
+from emendrix.site_.worddiff import ALIGN_ABOVE, Opcode, compare, tokenise
 from eu_pins import OBSERVED_ON
 
 _VOCABULARY = ("shall", "may", "Article", "5", "the", "of", "Member", "States", "(a)", "and")
@@ -56,7 +56,7 @@ def _edited(rng: random.Random, words: list[str]) -> list[str]:
 
 
 def _corpus() -> list[tuple[str, str]]:
-    """Seeded text pairs, from empty against empty to a line-granularity table."""
+    """Seeded text pairs, from empty against empty to a table too large for one matcher run."""
     rng = random.Random(20261007)
     texts: list[tuple[str, str]] = [("", ""), ("", "shall apply"), ("shall apply", "")]
     texts.append(("the Member States shall", "the Member States shall"))
@@ -72,10 +72,9 @@ def _corpus() -> list[tuple[str, str]]:
 CORPUS = _corpus()
 
 
-def test_the_corpus_reaches_line_granularity() -> None:
+def test_the_corpus_reaches_a_text_aligned_in_two_steps() -> None:
     before, _ = CORPUS[-1]
-    assert len(before.split()) > LINE_TOKEN_CEILING
-    assert tokenise(*CORPUS[-1]).granularity == "line"
+    assert len(before.split()) > ALIGN_ABOVE
 
 
 def test_the_ratio_derived_from_the_opcodes_is_difflibs_own_float() -> None:
@@ -152,7 +151,6 @@ def test_the_honest_entry_fits() -> None:
 _WRONG: dict[str, dict[str, object]] = {
     "a wrong a": {"a": 7},
     "a wrong b": {"b": 5},
-    "the wrong granularity": {"granularity": "line"},
     "a gap": {"opcodes": (("equal", 0, 2, 0, 2), ("replace", 3, 4, 2, 4), ("equal", 4, 6, 4, 6))},
     "an overlap": {
         "opcodes": (("equal", 0, 2, 0, 2), ("replace", 1, 4, 2, 4), ("equal", 4, 6, 4, 6))

@@ -34,6 +34,7 @@ only one that does not need a second matcher. Every other branch marks exactly w
 
 from __future__ import annotations
 
+import re
 from typing import Final, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -42,7 +43,7 @@ from emendrix.core import Change
 from emendrix.output import ChangelogEntry
 from emendrix.site_.comparisons import NO_COMPARISONS, Comparisons, compare_known
 from emendrix.site_.markup import Html, escape, join
-from emendrix.site_.worddiff import SIMILARITY_FLOOR, Comparison, Granularity
+from emendrix.site_.worddiff import SIMILARITY_FLOOR, Comparison
 
 __all__ = ["Rendered", "Sides", "render_texts", "summary_words"]
 
@@ -90,10 +91,6 @@ class Rendered(BaseModel):
     deleted: int = Field(
         default=0, ge=0, description="Characters in deleted spans, or the whole text of a deletion."
     )
-    granularity: Granularity | None = Field(
-        default=None,
-        description="What a counted unit was; None where no comparison was made.",
-    )
 
 
 def _side(which: Literal["before", "after"], name: str, code: object) -> Html:
@@ -110,43 +107,45 @@ def _verbatim(label: Html, text: str, extra_class: str = "") -> Html:
     return Html(f'<p class="lbl">{label}</p><pre class="verbatim{suffix}">{escape(text)}</pre>')
 
 
-CONTEXT: Final[dict[Granularity, int]] = {"word": 40, "line": 3}
-"""How much unchanged text to keep either side of a change, in the granularity's own unit.
+CONTEXT: Final = 40
+"""How many unchanged words to keep either side of a change: roughly a sentence.
 
 A diff view exists to show what changed, and rendering the unchanged remainder in full is not
 neutral. Measured over the committed corpus on 2026-08-13, doing so makes one act's page 64MB,
 because CLP's Annex VI is two million characters that appear, all but identical, in thirty
-transitions. Three lines is enough to place a changed row in a table; forty words is roughly a
-sentence either side, which is enough to place a changed phrase in a provision.
+transitions.
 """
 
-ELIDE_ABOVE: Final[dict[Granularity, int]] = {"word": 400, "line": 20}
-"""How long an unchanged run must be before it is worth replacing with a count.
+ELIDE_ABOVE: Final = 400
+"""How many words an unchanged run must have before it is worth replacing with a count.
 
 Deliberately far above `CONTEXT` rather than just above it. The pages this exists to fix
-carry unchanged runs of tens of thousands of units; a provision that reads normally carries
+carry unchanged runs of tens of thousands of words; a provision that reads normally carries
 runs of tens. Hiding the second kind would make every ordinary page worse to read in order
 to fix two extraordinary ones, so the threshold is set where no ordinary provision reaches
 it: the committed golden's MDR page has a run of 87 unchanged words and is rendered whole.
 """
 
+_WORD: Final = re.compile(r"\S+")
 
-def _kept(text: str, granularity: Granularity) -> Html:
-    """An unchanged run: whole if short, else its two ends with the middle counted out."""
-    context = CONTEXT[granularity]
-    units = text.split("\n") if granularity == "line" else text.split(" ")
-    if len(units) <= ELIDE_ABOVE[granularity]:
+
+def _kept(text: str) -> Html:
+    """An unchanged run: whole if short, else its two ends with the middle counted out.
+
+    A word is counted as the comparison counts one, so a table cell on a line of its own is a
+    word too, and the lines of what stays are kept.
+    """
+    words = [match.span() for match in _WORD.finditer(text)]
+    if len(words) <= ELIDE_ABOVE:
         return escape(text)
-    joiner = "\n" if granularity == "line" else " "
-    hidden = len(units) - 2 * context
-    noun = "lines" if granularity == "line" else "words"
+    hidden = len(words) - 2 * CONTEXT
     return join(
         (
-            escape(joiner.join(units[:context])),
-            Html(f'<span class="elided">… {hidden:,} unchanged {noun} …</span>'),
-            escape(joiner.join(units[-context:])),
+            escape(text[: words[CONTEXT - 1][1]]),
+            Html(f'<span class="elided">… {hidden:,} unchanged words …</span>'),
+            escape(text[words[-CONTEXT][0] :]),
         ),
-        joiner,
+        " ",
     )
 
 
@@ -161,7 +160,7 @@ def _unified(comparison: Comparison, entry: ChangelogEntry, sides: Sides) -> Htm
     parts: list[Html] = []
     for index, span in enumerate(spans):
         if span.kind == "equal":
-            parts.append(_kept(span.text, comparison.granularity))
+            parts.append(_kept(span.text))
         elif span.kind == "deleted":
             parts.append(Html(f"<del>{escape(span.text)}</del>"))
         else:
@@ -174,21 +173,6 @@ def _unified(comparison: Comparison, entry: ChangelogEntry, sides: Sides) -> Htm
         f'<p class="lbl">{_side("before", sides.before, entry.from_version)} → '
         f"{_side('after', sides.after, entry.to_version)}</p>"
     )
-    # Said, not left to be inferred. At line granularity a whole row is marked because one
-    # cell in it moved, and a reader who assumed word granularity would read the untouched
-    # cells as changed too.
-    if comparison.granularity == "line":
-        label = join(
-            (
-                label,
-                Html(
-                    '<p class="none">compared line by line: this provision is too large to '
-                    "compare word by word, so a marked line is a line that changed somewhere"
-                    "</p>"
-                ),
-            ),
-            "\n",
-        )
     return join((label, Html(f'<p class="diff">{join(parts, "")}</p>')), "\n")
 
 
@@ -252,11 +236,9 @@ def render_texts(
             ),
             inserted=_characters(comparison, "inserted"),
             deleted=_characters(comparison, "deleted"),
-            granularity=comparison.granularity,
         )
     # One side, so no comparison was made and none is claimed: the whole stored text is what
-    # arrived or what went, and `granularity` stays absent rather than naming a unit nothing
-    # was measured in.
+    # arrived or what went.
     if after is not None:
         return Rendered(
             html=_verbatim(

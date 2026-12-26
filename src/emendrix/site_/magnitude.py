@@ -19,10 +19,6 @@ under ten thousand, and above. Decades because that is the span the corpus cover
 single apostrophe to an annex of two million characters, and a linear scale over that range
 would put every ordinary provision in one bucket. The index spends weight on them and no
 colour: colour is spent on diffs, disputes and links, and a heavier link is still a link.
-
-The unit follows the comparison. Above `worddiff.LINE_TOKEN_CEILING` two texts are compared
-line by line, so a line one word of which moved is counted whole, and the title says that
-rather than leaving a reader to assume words.
 """
 
 from __future__ import annotations
@@ -40,17 +36,6 @@ TITLE: Final = "characters inserted and deleted between the stored texts this ch
 Phrased over the texts a change *carries* rather than over two of them, because a change with
 text on one side has one and the count is then that text whole; the sentence stays true of an
 insertion, of a deletion and of a unit no text-carrying signal saw.
-"""
-
-LINE_TITLE: Final = (
-    "characters in the lines that changed, compared line by line because the texts are too "
-    "large to compare word by word"
-)
-"""Said rather than left to be inferred, for the reason the diff block itself says it.
-
-At line granularity a whole line counts because one word in it moved, so a one-word change in a
-table can read as thousands of characters. Silently switching units would make the two numbers
-on one page mean different things without saying so.
 """
 
 _NOTHING: Final = "±0"
@@ -71,13 +56,12 @@ def magnitude_html(rendered: Rendered) -> Html:
     being the character a coordinate uses; `white-space: nowrap` in the sheet keeps them on one
     line, since `+1,204` alone on the end of a row would read as the whole count.
     """
-    title = LINE_TITLE if rendered.granularity == "line" else TITLE
     moved = (
         _NOTHING
         if not rendered.inserted and not rendered.deleted
         else f"+{rendered.inserted:,} −{rendered.deleted:,}"
     )
-    return Html(f'<span class="mag" title="{escape(title)}">{escape(moved)}</span>')
+    return Html(f'<span class="mag" title="{escape(TITLE)}">{escape(moved)}</span>')
 
 
 def weight_class(rendered: Rendered) -> str:

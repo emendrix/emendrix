@@ -195,7 +195,7 @@ def test_the_build_section_says_what_the_character_count_is_and_is_not() -> None
     section = render_methodology(_site()).split("How this site is built")[1]
     assert "It is not a measure of legal effect." in section
     assert "the characters inside the inserted and deleted spans" in section
-    assert "the characters in the whole lines that changed" in section
+    assert "whole lines" not in section
     assert "computes it at build time from the committed" in section
 
 

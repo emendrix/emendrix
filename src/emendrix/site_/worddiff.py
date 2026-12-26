@@ -20,6 +20,9 @@ pin.
 produces a wall of struck-through text interleaved with insertions, which reads worse than
 the two texts shown whole. Below the floor the page falls back to stacked before/after
 blocks and says so.
+
+Every comparison is word by word. Above `ALIGN_ABOVE` the words are aligned in two steps by
+`aligning`, because one matcher run over a classification table takes tens of seconds.
 """
 
 from __future__ import annotations
@@ -27,17 +30,18 @@ from __future__ import annotations
 import re
 from collections.abc import Sequence
 from difflib import SequenceMatcher
-from typing import Final, Literal
+from typing import Any, Final, Literal
 
 from cydifflib import SequenceMatcher as CompiledMatcher  # type: ignore[import-untyped]
 from pydantic import BaseModel, ConfigDict, Field
 
+from emendrix.site_.aligning import Block, align, line_starts
+
 __all__ = [
-    "LINE_TOKEN_CEILING",
+    "ALIGN_ABOVE",
     "SIMILARITY_FLOOR",
     "Comparison",
     "DiffSpan",
-    "Granularity",
     "Opcode",
     "Tokens",
     "assemble",
@@ -48,20 +52,12 @@ __all__ = [
     "word_diff",
 ]
 
-LINE_TOKEN_CEILING: Final = 20_000
-"""Above this many tokens on either side, the comparison is made line by line instead.
+ALIGN_ABOVE: Final = 20_000
+"""Above this many words on either side, the texts are aligned in two steps rather than one.
 
-`difflib` with `autojunk=False` costs roughly the product of the two token counts, so the
-word-granularity comparison is fine for a provision and hopeless for a table. Measured on
-the committed corpus on 2026-08-13: a 48 815-token provision takes 4.9 seconds a side and
-CLP's Annex VI, at 266 289 tokens, takes 34.6. Annex VI appears in 30 of CLP's transitions,
-which on its own is enough to push a whole-site rebuild past the hour a scheduled run gets.
-
-20 000 is chosen below the knee rather than at it: 39 287 tokens still measured 0.3 seconds
-and 48 815 measured 4.9, so the cost turns sharply somewhere between, and the ceiling sits
-far enough below that the turn is never reached. For a table a line is a row, so above the
-ceiling the unit of change becomes the row, which is what a reader of a classification
-table wants anyway.
+`difflib` with `autojunk=False` costs roughly the product of the two counts: measured on
+2026-08-13, 39 287 words took 0.3 seconds, 48 815 took 4.9 and CLP's Annex VI, at 266 289, took
+34.6. The threshold sits below that knee, so no single run of the matcher over words reaches it.
 """
 
 SIMILARITY_FLOOR: Final = 0.5
@@ -72,9 +68,6 @@ the diff is mostly markup and the reader is better served by two clean texts.
 """
 
 _WHITESPACE: Final = re.compile(r"\s+")
-
-Granularity = Literal["word", "line"]
-"""What a token was, and therefore what a reported change is a change to."""
 
 Opcode = tuple[Literal["equal", "replace", "delete", "insert"], int, int, int, int]
 """One `SequenceMatcher.get_opcodes()` row: what to do, and the two token ranges it covers."""
@@ -103,17 +96,10 @@ class DiffSpan(BaseModel):
 
 
 class Comparison(BaseModel):
-    """One comparison of two texts: the spans, the ratio, and the unit both were measured in.
-
-    `granularity` rides along because it changes what a reported change means. At `word` a
-    span is a run of words; at `line` it is a run of whole lines, so an untouched column of a
-    changed table row is shown as changed with it. A page that marks text without saying
-    which of the two it did would be overstating its own precision.
-    """
+    """One comparison of two texts: the spans, and the share of the words both texts have."""
 
     model_config = ConfigDict(frozen=True)
 
-    granularity: Granularity
     ratio: float = Field(ge=0.0, le=1.0)
     spans: tuple[DiffSpan, ...] = ()
 
@@ -149,26 +135,6 @@ def _following(separators: Sequence[Separator], hi: int) -> Separator:
     return separators[hi - 1] if 0 < hi <= len(separators) else " "
 
 
-def _split_lines(text: str) -> tuple[list[str], list[Separator]]:
-    """The lines, and for each one the separator that followed it: always a break.
-
-    The line-granularity counterpart of `_split`. A line is kept whole, inner whitespace
-    included, which is the one behavioural difference between the two granularities: at word
-    granularity respacing a line is invisible, and here it reports the line as changed. That
-    is the price of comparing a two-million-character table at all, and the page says which
-    granularity it used rather than leaving the reader to infer it.
-    """
-    lines = text.split("\n")
-    breaks: list[Separator] = ["\n"] * (len(lines) - 1)
-    return lines, [*breaks, ""]
-
-
-def _granularity(before: str, after: str) -> Granularity:
-    """Word by word until a text is too large for that to finish, then line by line."""
-    longest = max(before.count(" ") + before.count("\n"), after.count(" ") + after.count("\n"))
-    return "line" if longest > LINE_TOKEN_CEILING else "word"
-
-
 class Tokens(BaseModel):
     """Both texts cut into the tokens the matcher compares, and the separators the page renders.
 
@@ -178,7 +144,6 @@ class Tokens(BaseModel):
 
     model_config = ConfigDict(frozen=True)
 
-    granularity: Granularity = Field(description="What a token is: a word or a whole line.")
     a: tuple[str, ...] = Field(description="The tokens of the older text, in order.")
     a_separators: tuple[Separator, ...] = Field(description="What followed each token of `a`.")
     b: tuple[str, ...] = Field(description="The tokens of the newer text, in order.")
@@ -186,13 +151,10 @@ class Tokens(BaseModel):
 
 
 def tokenise(before: str, after: str) -> Tokens:
-    """Both texts as tokens, at the granularity their size allows."""
-    granularity = _granularity(before, after)
-    split = _split if granularity == "word" else _split_lines
-    a, a_separators = split(before)
-    b, b_separators = split(after)
+    """Both texts as words."""
+    a, a_separators = _split(before)
+    b, b_separators = _split(after)
     return Tokens(
-        granularity=granularity,
         a=tuple(a),
         a_separators=tuple(a_separators),
         b=tuple(b),
@@ -202,7 +164,37 @@ def tokenise(before: str, after: str) -> Tokens:
 
 def opcodes(tokens: Tokens) -> tuple[Opcode, ...]:
     """What the matcher makes of two token sequences. The one place a matcher is run."""
-    return tuple(_matcher(list(tokens.a), list(tokens.b)).get_opcodes())
+    a, b = tokens.a, tokens.b
+    if max(len(a), len(b)) <= ALIGN_ABOVE:
+        return tuple(_matcher(a, b).get_opcodes())
+    shared = align(
+        a,
+        line_starts(tokens.a_separators),
+        b,
+        line_starts(tokens.b_separators),
+        blocks=lambda x, y: _matcher(x, y).get_matching_blocks(),
+        ceiling=ALIGN_ABOVE,
+    )
+    return _as_opcodes(shared, len(a), len(b))
+
+
+def _as_opcodes(shared: Sequence[Block], a_words: int, b_words: int) -> tuple[Opcode, ...]:
+    """Shared runs as `get_opcodes` gives them: no gaps, `equal` alternating with the rest."""
+    ops: list[Opcode] = []
+    i = j = 0
+    for x, y, size in (*shared, (a_words, b_words, 0)):
+        if x > i and y > j:
+            ops.append(("replace", i, x, j, y))
+        elif x > i:
+            ops.append(("delete", i, x, j, y))
+        elif y > j:
+            ops.append(("insert", i, x, j, y))
+        if size and ops and ops[-1][0] == "equal":
+            ops[-1] = ("equal", ops[-1][1], x + size, ops[-1][3], y + size)
+        elif size:
+            ops.append(("equal", x, x + size, y, y + size))
+        i, j = x + size, y + size
+    return tuple(ops)
 
 
 def assemble(tokens: Tokens, ops: Sequence[Opcode]) -> Comparison:
@@ -215,14 +207,13 @@ def assemble(tokens: Tokens, ops: Sequence[Opcode]) -> Comparison:
     matched = sum(a1 - a0 for tag, a0, a1, _, _ in ops if tag == "equal")
     total = len(tokens.a) + len(tokens.b)
     return Comparison(
-        granularity=tokens.granularity,
         ratio=2.0 * matched / total if total else 1.0,
         spans=_spans(ops, tokens.a, tokens.a_separators, tokens.b, tokens.b_separators),
     )
 
 
 def compare(before: str, after: str) -> Comparison:
-    """Both texts as one sequence of spans, plus the ratio and the granularity used.
+    """Both texts as one sequence of spans, plus the ratio.
 
     One `SequenceMatcher` answers both questions. Building two, which is what calling
     `similarity` and then `word_diff` does, doubles the cost of the most expensive thing the
@@ -232,13 +223,13 @@ def compare(before: str, after: str) -> Comparison:
     return assemble(tokens, opcodes(tokens))
 
 
-def _matcher(a: list[str], b: list[str]) -> SequenceMatcher[str]:
+def _matcher(a: Sequence[Any], b: Sequence[Any]) -> SequenceMatcher[Any]:
     # autojunk=False: the heuristic silently degrades matches on long texts and would make
     # the rendering depend on text length in a way no reader could predict. It is also the
-    # reason `LINE_TOKEN_CEILING` exists: with the heuristic off, cost grows with the square
+    # reason `ALIGN_ABOVE` exists: with the heuristic off, cost grows with the square
     # of the token count, and a 266 000-token provision takes tens of seconds a side.
     # `cydifflib` is `difflib` compiled, not another algorithm; a test holds its output equal.
-    matcher: SequenceMatcher[str] = CompiledMatcher(a=a, b=b, autojunk=False)
+    matcher: SequenceMatcher[Any] = CompiledMatcher(a=a, b=b, autojunk=False)
     return matcher
 
 
@@ -263,8 +254,6 @@ def _spans(
     spans: list[DiffSpan] = []
 
     def add(kind: Literal["equal", "deleted", "inserted"], text: str, sep: Separator) -> None:
-        # A run of blank lines renders to nothing at line granularity. It carries no content
-        # to mark, so it is dropped rather than given an empty span the model would reject.
         if text:
             spans.append(DiffSpan(kind=kind, text=text, sep=sep))
 

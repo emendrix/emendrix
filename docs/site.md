@@ -152,9 +152,17 @@ to diff inline, because an inline rendering of a rewrite is noise wearing the cl
 comparison. The stored text is never touched: the diff is a comparison-time rendering, the same
 category as the whitespace handling inside the comparison functions.
 
+**Every comparison is word by word, however large the text.** One run of the matcher over an annex
+of 266 000 words takes half a minute, so above 20 000 words the lines that hold the same words are
+matched first and the matcher runs only between them (`site_/aligning.py`). Lines are compared by
+their words: a consolidation often breaks the same table into lines differently from the one before
+it, and a moved line break is not a change. Where less than half of the shorter side of a stretch
+survives, the stretch is shown as replaced whole. Until 2026-12-26 a large text was compared by its
+lines as printed, so a moved line break marked the whole line, and character counts for large
+provisions before and after that date are not comparable.
+
 Every change, and the index entry that points at it, carries a figure such as `+1,204
-−318`, opening the facts line under the change's heading on an event page: the characters the comparison below it marked inserted and deleted, or for a provision
-compared line by line the characters in the lines that changed. It is measured on that one
+−318`, opening the facts line under the change's heading on an event page: the characters the comparison below it marked inserted and deleted. It is measured on that one
 comparison rather than computed again, it is labelled `characters` wherever it is totalled, and
 it is **not a measure of legal effect**, which the methodology page states in full; the index
 gives each link a weight by decade of characters so a page of forty-five changes shows where
@@ -1405,14 +1413,13 @@ masthead pads its foot by `--space-3` and the heading's top margin is `--space-3
 ## `--comparison-cache`: the one flag that changes speed and not output
 
 Almost all of a build's time is the before/after comparisons the change pages show: a word diff
-of two provision texts, or a line diff where a text is too large for words, and a classification
-table compared line by line takes minutes. The texts of a committed changelog entry never change,
+of two provision texts. The texts of a committed changelog entry never change,
 so neither does their comparison, and without this flag every build computes every one again.
 `--comparison-cache <dir>` keeps them between builds.
 
 **What is stored is the matcher's answer and nothing else.** One JSON file per comparison, at
-`<dir>/<key[:2]>/<key>.json`, holding the two token counts, the granularity and the opcodes
-`difflib` returned: no text, and no ratio, which is derived from the opcodes by `difflib`'s own
+`<dir>/<key[:2]>/<key>.json`, holding the two token counts and the opcodes
+the comparison returned: no text, and no ratio, which is derived from the opcodes by `difflib`'s own
 formula and so is the same float. The key is a SHA-256 over the algorithm's identity and both
 texts in full, so an answer is only ever asked for by the texts it was computed from, under the
 matcher that computed it. The algorithm's identity names the interpreter's version, since
@@ -1422,8 +1429,8 @@ answer. The matcher is `cydifflib`, `difflib` compiled rather than another algor
 makes, and a test holds the two equal; it is why a cold build takes about a minute rather than
 eight.
 
-**A stored answer is checked before it is used, every time.** It must name the granularity the
-current code picks for the two texts and their exact token counts, its opcodes must cover both
+**A stored answer is checked before it is used, every time.** It must name the two texts'
+exact token counts, its opcodes must cover both
 texts from start to end with no gap or overlap and alternate between unchanged and changed runs
 the way `difflib` emits them, and every run it calls unchanged must be token-for-token identical
 on both sides. An entry that fails any of it, or that is missing,

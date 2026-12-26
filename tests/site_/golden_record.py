@@ -1548,4 +1548,14 @@ moved, and that it never says that nothing else changed. The line introducing th
 reasons is a paragraph of its own now, in the same words. **No `id=` is new or gone**, no
 `<title>` or description moved, the tree holds 97 HTML files as before, no measured figure moved,
 and the stylesheet and the script did not move.
+
+Read again on 2026-12-26, when a large text began to be compared word by word like any other,
+where it had been compared line by line. Five files moved and none was added: the MDR event page,
+three of its provision pages and the methodology page (21 980 to 21 877 bytes), which drops its
+clause on a comparison by lines. `_LARGEST_PAGE` moves down by 81 bytes. On the other four only
+the folded runs moved: the count of unchanged words left out was taken between spaces, so two
+words either side of a line break counted as one, and Article 1 said 1,204 where 1,234 words are
+left out. **No inserted or deleted span moved**, no `id=` is new or gone, no `<title>` or
+description moved, the tree holds 97 HTML files as before, no measured figure moved, and the
+stylesheet and the script did not move.
 """

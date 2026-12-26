@@ -2187,3 +2187,16 @@ Named rather than discovered later; the eval report's disagreement list is the l
   it on 2026-12-25, published from `19bcb75e` to `02962b09`: one commit of 72 `index.json` files,
   100 rows with a sentence, and no entry rewritten. A second run found nothing to write, and no
   email went out because of it. The MCP Registry lists `0.9.0` since the same day.
+- **A large provision's redline is made word by word since 2026-12-26.** Above 20 000 words the site
+  compared two texts by their lines as printed, and a consolidation often breaks the same table into
+  lines differently from the one before it, so lines that say the same thing were marked as changed.
+  REACH's Annex XVII of 5 June 2012 gained one entry, and its page said the texts differed too much
+  and printed both in full. Lines are matched by their words now, and the matcher runs only between
+  them. Over the 119 published changes of that size that have an edit past the explain stage's
+  character cap, measured on record `02962b09`, the characters marked fell from 16.6 to 6.1 million
+  and none is shown as two full texts. **It is a fix to how the pages compare and no provision's
+  change moved**: no entry, count of changes, evaluation figure or recording did, and no model was
+  called. The character counts and the weight an index item carries are not comparable for these
+  provisions before and after that date. The number on a folded run was short by the line breaks
+  inside it, on every page, and is right now. The first build after the upgrade computes every
+  comparison again.
